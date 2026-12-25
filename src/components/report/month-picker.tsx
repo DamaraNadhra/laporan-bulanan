@@ -4,8 +4,8 @@ import clsx from "clsx";
 import Link from "next/link";
 import { useState } from "react";
 import { Icon } from "@/components/ui/icons";
-import { Sheet, SheetClose } from "@/components/ui/sheet";
-import type { ReportState } from "@/lib/report/state";
+import { Sheet } from "@/components/ui/sheet";
+import { isEditable, type ReportState } from "@/lib/report/state";
 import { monthLabel, monthName, parseMonthKey } from "@/lib/time";
 import styles from "./month-picker.module.css";
 
@@ -30,6 +30,7 @@ export function MonthPicker({ current, months }: { current: string; months: Mont
   const chosen = parseMonthKey(current);
   const years = [...new Set(months.map((m) => Number(m.key.slice(0, 4))))];
   const [year, setYear] = useState(chosen?.year ?? years.at(-1) ?? 0);
+  const [open, setOpen] = useState(false);
   if (!chosen) return null;
 
   const turn = (to: number, label: string, icon: "chevron-left" | "chevron-right") => (
@@ -40,7 +41,11 @@ export function MonthPicker({ current, months }: { current: string; months: Mont
   return (
     <Sheet
       title="Pilih bulan"
-      onOpenChange={(open) => open && setYear(chosen.year)}
+      open={open}
+      onOpenChange={(next) => {
+        setOpen(next);
+        if (next) setYear(chosen.year);
+      }}
       trigger={
         <button type="button" className={styles.trigger}>
           {monthLabel(chosen)}
@@ -61,23 +66,20 @@ export function MonthPicker({ current, months }: { current: string; months: Mont
             return (
               <li key={i} className={clsx(styles.month, styles.none)}>
                 {name}
-                <span>Belum ada</span>
               </li>
             );
           }
-          const open = choice.state === "draft" || choice.state === "returned" || choice.state === "reopened";
           return (
             <li key={i}>
-              <SheetClose>
-                <Link
-                  className={clsx(styles.month, choice.key === current && styles.chosen)}
-                  href={choice.href}
-                  aria-current={choice.key === current ? "page" : undefined}
-                >
-                  {name}
-                  <span className={clsx(open && styles.open)}>{status(choice)}</span>
-                </Link>
-              </SheetClose>
+              <Link
+                className={clsx(styles.month, choice.key === current && styles.chosen)}
+                href={choice.href}
+                aria-current={choice.key === current ? "page" : undefined}
+                onClick={() => setOpen(false)}
+              >
+                {name}
+                <span className={clsx(isEditable(choice.state) && styles.open)}>{status(choice)}</span>
+              </Link>
             </li>
           );
         })}

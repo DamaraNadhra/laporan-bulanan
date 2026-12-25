@@ -47,7 +47,7 @@ export function SendButton({ name, report }: { name: ReportName; report: ServerR
   const { queue } = useSaveQueue(name, report);
   const send = () =>
     run(
-      { type: "submit" },
+      { type: "submit", revision: report.revision },
       () => router.push(routes.sent(name.kelompok, name.month)),
       async () => ((await queue?.flush()) === false ? "Masih ada isian yang belum tersimpan. Selesaikan dulu, lalu kirim." : null),
     );

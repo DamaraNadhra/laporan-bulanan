@@ -31,12 +31,8 @@ function Figure({
 }) {
   return (
     <div className={styles.figure}>
-      <span>{name}</span>
-      <span className={styles.figureValue}>
-        <strong>
-          {value === null ? "Belum diisi" : formatFigure(kind, value)}
-          {value !== null && people !== undefined && `, ${formatNumber(people)} orang`}
-        </strong>
+      <span>
+        {name}
         {[previous, lastYear].map((earlier) => {
           const text = earlierText(kind, value, earlier, pick);
           return (
@@ -48,6 +44,10 @@ function Figure({
           );
         })}
       </span>
+      <strong className={styles.figureValue}>
+        {value === null ? "Belum diisi" : formatFigure(kind, value)}
+        {value !== null && people !== undefined && `, ${formatNumber(people)} orang`}
+      </strong>
     </div>
   );
 }

@@ -362,6 +362,16 @@
   gap: 8px;
 }
 
+@media (max-width: 359px) {
+  .row {
+    gap: 6px;
+  }
+
+  .rowPeople {
+    min-width: 66px;
+  }
+}
+
 @media (min-width: 800px) {
   .status {
     justify-content: flex-start;

@@ -181,6 +181,7 @@ export class SaveQueue {
       return true;
     }
     if (!fields.length) return false;
+    if (answer.kind === "refused") await this.#catchUp();
     this.#status = answer.kind;
     this.#message = answer.kind === "refused" ? answer.message : null;
     if (answer.kind === "unreachable") {
@@ -188,6 +189,12 @@ export class SaveQueue {
     }
     this.#changed();
     return false;
+  }
+
+  /** Finds out how the report is now, so the form can say why it refused. */
+  async #catchUp() {
+    const answer = await this.deps.send({ patch: {}, bases: {} }).catch(() => null);
+    if (answer?.kind === "saved") this.#stored = { figures: answer.figures, revision: answer.revision, state: answer.state };
   }
 
   #accept(fields: Field[], sent: Edit, answer: Extract<SaveAnswer, { kind: "saved" }>) {

@@ -9,6 +9,7 @@ import { ITEM_LABEL } from "@/lib/labels";
 import { FIELD_ITEM } from "@/lib/report/edit";
 import { stepOf, stepQuery } from "@/lib/report/steps";
 import { routes, withReturn } from "@/lib/routes";
+import { fieldLabel, fieldText } from "./field-text";
 import type { SaveQueue, SaveView, ServerReport } from "./save-queue";
 import { useSaveQueue, type ReportName } from "./use-save-queue";
 import styles from "./report.module.css";
@@ -35,7 +36,12 @@ export function SaveProblem({ name, view, queue }: { name: ReportName; view: Sav
     return (
       <div className={styles.stack}>
         <Warning title={`${count} isian tidak tersimpan`} tone="danger">
-          {view.message}
+          <p>{view.message}</p>
+          {view.unsaved.map((field) => (
+            <div key={field}>
+              {fieldLabel(field)}: {fieldText(field, view.figures[field])}
+            </div>
+          ))}
         </Warning>
         <Button tone="outline" onClick={() => queue?.discard()}>
           Buang isian itu
