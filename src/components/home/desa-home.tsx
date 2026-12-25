@@ -1,25 +1,30 @@
-import clsx from "clsx";
-import Link from "next/link";
+import { DesaTabs } from "@/components/desa/desa-tabs";
+import { desaMonthPicker } from "@/components/desa/month-picker";
+import { StatusBoard } from "@/components/desa/status-board";
 import { AppShell } from "@/components/ui/app-shell";
 import { SummaryLine } from "@/components/ui/item-card";
 import { countAccounts, getAccount } from "@/lib/data/account";
-import { currentPeriod } from "@/lib/data/periods";
+import { currentPeriod, getPeriod } from "@/lib/data/periods";
 import { listReports } from "@/lib/data/reports";
 import { getDb } from "@/lib/db/client";
-import { STATE_LABEL } from "@/lib/labels";
 import { canManageAccounts, type Viewer } from "@/lib/permissions";
 import { routes } from "@/lib/routes";
-import { deadlineText } from "@/lib/time";
+import { deadlineText, type Month } from "@/lib/time";
 import styles from "./home.module.css";
 
-/** Desa and admin: who has sent the report. The full status board and the figures get their own pages. */
-export async function DesaHome({ viewer }: { viewer: Viewer }) {
+function heading(arrived: number, total: number) {
+  if (total > 0 && arrived === total) return "Semua laporan sudah masuk";
+  return `${arrived} dari ${total} laporan sudah masuk`;
+}
+
+/** Desa and admin: the status board of one month, by default the one whose deadline is next. */
+export async function DesaHome({ viewer, month }: { viewer: Viewer; month?: Month }) {
   const db = getDb();
   const now = new Date();
   const account = await getAccount(db, viewer);
-  const period = await currentPeriod(db, now);
+  const shown = month ?? (await currentPeriod(db, now));
   const left = viewer.level === "admin" ? "Admin" : "Desa";
-  if (!period) {
+  if (!shown) {
     return (
       <AppShell left={left} account={account} title="Belum ada bulan yang dibuka">
         <p>Laporan akan muncul di sini saat bulan pertama dibuka.</p>
@@ -27,39 +32,21 @@ export async function DesaHome({ viewer }: { viewer: Viewer }) {
     );
   }
 
+  const period = await getPeriod(db, shown, now);
   const reports = await listReports(db, viewer, period, now);
-  const arrived = reports.filter((r) => r.status === "approved").length;
   return (
     <AppShell
+      wide
       left={left}
-      right={period.label}
+      right={await desaMonthPicker(period, routes.desaStatus, now)}
       account={account}
-      title={`${arrived} dari ${reports.length} laporan sudah masuk`}
+      title={heading(reports.filter((r) => r.status === "approved").length, reports.length)}
       lead={deadlineText(period.deadlineAt, now)}
       leadIcon="calendar-clock"
+      aside={<DesaTabs current="status" month={period.key} />}
     >
       <div className={styles.groups}>
-        <section>
-          <h2 className={styles.heading}>Kelompok</h2>
-          <ul className={styles.rows}>
-            {reports.map((r) => (
-              <li key={r.kelompok.id}>
-                <Link className={styles.row} href={routes.report(r.kelompok.slug, period.key)}>
-                  <span className={styles.rowText}>
-                    <strong className={styles.rowName}>{r.kelompok.name}</strong>
-                    <span className={clsx(styles.rowState, !r.progress.complete && styles.todo)}>
-                      {r.late && "Terlambat. "}
-                      {STATE_LABEL[r.state]}
-                    </span>
-                  </span>
-                  <strong className={styles.rowCount}>
-                    {r.progress.done}/{r.progress.total}
-                  </strong>
-                </Link>
-              </li>
-            ))}
-          </ul>
-        </section>
+        <StatusBoard reports={reports} now={now} />
         {canManageAccounts(viewer) && (
           <section>
             <h2 className={styles.heading}>Akun</h2>

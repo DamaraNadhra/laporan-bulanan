@@ -85,6 +85,15 @@ export async function listOpenPeriods(db: Db, now = new Date()): Promise<PeriodI
   return open;
 }
 
+/** Every month that has started, newest first. For a month picker. */
+export async function listMonths(db: Db, now = new Date()): Promise<Month[]> {
+  const first = parseMonthKey((await getSettings(db)).firstMonth);
+  const months: Month[] = [];
+  if (!first) return months;
+  for (let month = currentMonth(now); compareMonths(month, first) >= 0; month = addMonths(month, -1)) months.push(month);
+  return months;
+}
+
 /** The month whose deadline comes next. This is what desa and admin open on. */
 export async function currentPeriod(db: Db, now = new Date()): Promise<PeriodInfo | null> {
   const open = await listOpenPeriods(db, now);

@@ -106,6 +106,19 @@ export function formatTime(date: Date, timeZone: string) {
   return `${String(w.hour).padStart(2, "0")}.${String(w.minute).padStart(2, "0")}`;
 }
 
+/** `1 April 2027` in `timeZone`. */
+export function formatDate(date: Date, timeZone: string) {
+  const w = wallClock(date, timeZone);
+  return `${w.day} ${monthLabel(w)}`;
+}
+
+/** `30 Maret, 19.30`, or `hari ini, 20.05`, in `timeZone`. */
+export function formatMoment(date: Date, timeZone: string, now: Date) {
+  const day = formatDate(date, timeZone);
+  const w = wallClock(date, timeZone);
+  return `${day === formatDate(now, timeZone) ? "hari ini" : `${w.day} ${monthName(w.month)}`}, ${formatTime(date, timeZone)}`;
+}
+
 /** Calendar days from now to the deadline in Sydney: 0 today, negative once the day has passed. */
 export function daysUntil(deadline: Date, now: Date) {
   const day = (d: Date) => {

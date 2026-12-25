@@ -2,11 +2,13 @@ import {
   CalendarClock,
   ChartColumn,
   Check,
+  ChevronDown,
   ChevronLeft,
   ChevronRight,
   CircleCheck,
   CircleUserRound,
   Clock,
+  Download,
   Eye,
   EyeOff,
   FileText,
@@ -38,10 +40,12 @@ const ICONS = {
   "calendar-clock": CalendarClock,
   "chart-column": ChartColumn,
   check: Check,
+  "chevron-down": ChevronDown,
   "chevron-left": ChevronLeft,
   "chevron-right": ChevronRight,
   "circle-check": CircleCheck,
   clock: Clock,
+  download: Download,
   eye: Eye,
   "eye-off": EyeOff,
   "file-text": FileText,
@@ -77,7 +81,7 @@ export const ITEM_ICON: Record<ItemKey, IconName> = {
 };
 
 /** Decorative by default: put the meaning in text beside it. */
-export function Icon({ name, size = 22, strokeWidth = 2.2 }: { name: IconName; size?: number; strokeWidth?: number }) {
+export function Icon({ name, size = 22, strokeWidth = 2.2 }: { name: IconName; size?: number | string; strokeWidth?: number }) {
   const Drawing = ICONS[name];
   return <Drawing aria-hidden size={size} strokeWidth={strokeWidth} style={{ flex: "none" }} />;
 }

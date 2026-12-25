@@ -1,0 +1,268 @@
+/* A4 at 210mm wide. The phone layout is at the end; parts of a page use `@container paper` for theirs. */
+@page {
+  size: A4;
+  margin: 0;
+}
+
+.papers {
+  display: grid;
+  justify-content: center;
+  gap: 32px;
+}
+
+.page {
+  --scale: 1;
+  container: paper / inline-size;
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  width: 210mm;
+  min-height: 296.8mm;
+  overflow: hidden;
+  background: var(--paper);
+  color: var(--ink);
+  font-size: calc(15px * var(--scale));
+  line-height: 1.4;
+  overflow-wrap: anywhere;
+  print-color-adjust: exact;
+  -webkit-print-color-adjust: exact;
+}
+
+.page[data-paper="measuring"] {
+  min-height: 0;
+}
+
+.header {
+  padding: 2.2em 56px 1.8em;
+  background: var(--deep);
+  color: var(--paper);
+}
+
+.top {
+  display: flex;
+  align-items: center;
+  gap: 1em;
+  font-size: 1.13em;
+}
+
+.top img {
+  height: 1.9em;
+  width: auto;
+  margin-right: auto;
+}
+
+.draft {
+  padding: 0.15em 0.7em;
+  border-radius: 999px;
+  background: var(--danger-tint);
+  color: var(--danger);
+  font-size: 0.88em;
+}
+
+.titleLarge {
+  margin: 0.36em 0 0.2em;
+  font-size: 4em;
+  font-weight: 800;
+  line-height: 1;
+  letter-spacing: -0.03em;
+}
+
+.title {
+  margin: 0.5em 0 0.15em;
+  font-size: 2.6em;
+  font-weight: 800;
+  line-height: 1.05;
+  letter-spacing: -0.02em;
+}
+
+.lead {
+  max-width: 34em;
+  color: var(--on-deep);
+  font-size: 1.33em;
+}
+
+.body {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 1.6em;
+  padding: 1.75em 56px 1.2em;
+}
+
+/* The one-page report fills its page. */
+.spread {
+  justify-content: space-between;
+}
+
+.footer {
+  display: flex;
+  justify-content: space-between;
+  gap: 2em;
+  margin: 0 56px;
+  padding: 0.7em 0 1.8em;
+  border-top: 1px solid var(--line);
+  color: var(--muted);
+  font-size: 0.87em;
+}
+
+.footer > * {
+  display: flex;
+  align-items: center;
+  gap: 0.45em;
+}
+
+.footer svg {
+  color: var(--deep);
+}
+
+.heading {
+  display: flex;
+  align-items: center;
+  gap: 0.4em;
+  margin-bottom: 0.4em;
+  color: var(--deep);
+  font-size: 1.27em;
+  font-weight: 800;
+  line-height: 1.2;
+}
+
+.remark {
+  display: flex;
+  gap: 0.55em;
+  margin-top: 0.65em;
+}
+
+.remark svg {
+  margin-top: 0.1em;
+  color: var(--deep);
+}
+
+.points {
+  display: grid;
+  gap: 0.45em;
+}
+
+.points li {
+  position: relative;
+  padding-left: 1.15em;
+}
+
+.points li::before {
+  content: "";
+  position: absolute;
+  top: 0.5em;
+  left: 0;
+  width: 0.45em;
+  height: 0.45em;
+  border-radius: 50%;
+  background: var(--mid);
+}
+
+.missing {
+  color: var(--danger);
+  font-weight: 700;
+}
+
+/* Over the content, so it cannot be hidden behind a filled area. */
+.watermark {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  overflow: hidden;
+  color: var(--danger);
+  font-size: 58px;
+  font-weight: 800;
+  line-height: 1;
+  white-space: nowrap;
+  opacity: 0.13;
+  pointer-events: none;
+}
+
+.watermark span {
+  transform: rotate(-52deg);
+}
+
+.watermark span + span {
+  display: none;
+}
+
+@media print {
+  .papers {
+    display: block;
+  }
+
+  .page + .page {
+    break-before: page;
+  }
+}
+
+@media screen {
+  .page {
+    border-radius: var(--radius-control);
+    box-shadow: 0 6px 28px rgb(23 33 29 / 14%);
+  }
+}
+
+@media screen and (max-width: 859px) {
+  .papers {
+    display: block;
+  }
+
+  .page + .page {
+    margin-top: 24px;
+  }
+
+  .page:not([data-paper="measuring"]) {
+    width: 100%;
+    min-height: 0;
+    font-size: 1rem;
+  }
+
+  .page:not([data-paper="measuring"]) .header {
+    padding: 20px 20px 22px;
+  }
+
+  .page:not([data-paper="measuring"]) .top {
+    flex-wrap: wrap;
+    font-size: 1rem;
+  }
+
+  .page:not([data-paper="measuring"]) .draft {
+    order: 1;
+    width: 100%;
+    border-radius: var(--radius-small);
+    text-align: center;
+  }
+
+  .page:not([data-paper="measuring"]) .titleLarge,
+  .page:not([data-paper="measuring"]) .title {
+    margin: 18px 0 8px;
+    font-size: 2.25rem;
+  }
+
+  .page:not([data-paper="measuring"]) .lead {
+    font-size: 1.0625rem;
+  }
+
+  .page:not([data-paper="measuring"]) .body {
+    gap: 28px;
+    padding: 24px 20px;
+  }
+
+  .page:not([data-paper="measuring"]) .footer {
+    flex-wrap: wrap;
+    gap: 6px 24px;
+    margin: 0 20px;
+    padding: 14px 0 20px;
+    font-size: 0.9375rem;
+  }
+
+  .page:not([data-paper="measuring"]) .watermark {
+    font-size: 34px;
+  }
+
+  .page:not([data-paper="measuring"]) .watermark span + span {
+    display: inline;
+  }
+}

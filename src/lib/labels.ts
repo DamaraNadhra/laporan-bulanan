@@ -1,5 +1,5 @@
 import type { UserLevel, UserRole } from "@/lib/db/schema";
-import type { ItemKey } from "@/lib/report/types";
+import type { AbsensiField, ItemKey, SensusField } from "@/lib/report/types";
 import type { RefusedReason, ReportState } from "@/lib/report/state";
 
 export const ITEM_LABEL: Record<ItemKey, string> = {
@@ -9,6 +9,20 @@ export const ITEM_LABEL: Record<ItemKey, string> = {
   pembangunan: "Pembangunan",
   kendala: "Kendala",
   usulan: "Usulan",
+};
+
+export const ABSENSI_LABEL: Record<AbsensiField, string> = {
+  hadirPct: "Hadir",
+  terlambatPct: "Terlambat",
+  izinPct: "Izin",
+  tanpaKeteranganPct: "Tanpa keterangan",
+};
+
+export const SENSUS_LABEL: Record<SensusField, string> = {
+  dewasaLaki: "Dewasa laki-laki",
+  dewasaWanita: "Dewasa wanita",
+  generus: "Generus/muda-mudi",
+  balita: "Balita",
 };
 
 /** What is still to be typed, shown under an unfinished item. */
@@ -31,6 +45,9 @@ export const STATE_LABEL: Record<ReportState, string> = {
   locked: "Disetujui, terkunci",
   closed: "Ditutup, tidak dikirim",
 };
+
+/** On every page of a report the KI has not approved. */
+export const DRAFT_MARK = "DRAF - belum disetujui KI";
 
 const ROLE_LABEL: Record<UserRole, string> = {
   penerobos: "Penerobos",

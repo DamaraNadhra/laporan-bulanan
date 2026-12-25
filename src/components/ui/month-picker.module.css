@@ -1,0 +1,45 @@
+.trigger {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  min-height: 44px;
+  padding: 0 4px 0 8px;
+  border-radius: var(--radius-small);
+  font-weight: 700;
+  white-space: nowrap;
+  transition: transform 140ms var(--ease-out);
+}
+
+.trigger:active {
+  transform: scale(0.97);
+}
+
+.list {
+  display: grid;
+  max-height: 60dvh;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
+.month {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  min-height: 52px;
+  padding: 0 14px;
+  border-radius: var(--radius-small);
+  font-size: var(--text-row);
+  text-decoration: none;
+}
+
+.current {
+  background: var(--tint);
+  color: var(--deep);
+  font-weight: 700;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .month:hover:not(.current) {
+    background: color-mix(in srgb, var(--tint) 50%, transparent);
+  }
+}
