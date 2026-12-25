@@ -4,6 +4,7 @@ import {
   reportBullets,
   reportEvents,
   reports,
+  users,
   type Kelompok,
   type ReportEvent,
   type ReportRow,
@@ -20,6 +21,7 @@ import {
   canSeeFigures,
   type Viewer,
 } from "@/lib/permissions";
+import { mergeEdit, type Bases, type Edit, type Field } from "@/lib/report/edit";
 import { progress, type Progress } from "@/lib/report/progress";
 import { isEditable, isLate, reportState, transition, type ReportAction, type ReportState, type ReportTimes } from "@/lib/report/state";
 import { BULLET_SECTIONS, emptyFigures, MAX_BULLET_LENGTH, MAX_BULLETS, type ReportFigures } from "@/lib/report/types";
@@ -27,7 +29,7 @@ import { getSettings } from "@/lib/settings";
 import { addMonths, compareMonths, parseMonthKey, type Month } from "@/lib/time";
 import { queueReportNotice } from "@/lib/whatsapp/notices";
 import { getKelompok, listKelompok } from "./kelompok";
-import { getPeriod, type PeriodInfo } from "./periods";
+import { getPeriod, listPeriods, type PeriodInfo } from "./periods";
 
 /** A report is named by its kelompok and month. It exists even before anyone has typed anything. */
 export interface ReportRef {
@@ -151,6 +153,17 @@ export async function listReports(db: Db, viewer: Viewer, month: Month, now = ne
   });
 }
 
+/** One kelompok's report of every month so far, oldest first. For the month choice and what waits for the KI. */
+export async function listKelompokReports(db: Db, viewer: Viewer, kelompokId: number, now = new Date()): Promise<ReportView[]> {
+  const k = await getKelompok(db, viewer, { id: kelompokId });
+  const rows = await db.select().from(reports).where(eq(reports.kelompokId, k.id));
+  const bullets = rows.length ? await bulletsOf(db, rows.map((r) => r.id)) : [];
+  return (await listPeriods(db, now)).map((period) => {
+    const row = rows.find((r) => r.periodId === period.id);
+    return toView(viewer, k, period, row, bullets.filter((b) => b.reportId === row?.id), now);
+  });
+}
+
 /** The same kelompok's report `back` months earlier, for "v bulan lalu" (1) and "v tahun lalu" (12). Null before the first month. */
 export async function getEarlierReport(db: Db, viewer: Viewer, ref: ReportRef, back = 1, now = new Date()) {
   const month = addMonths(ref.month, -back);
@@ -217,42 +230,65 @@ const refuse = (reason: keyof typeof REFUSED_TEXT) => new RuleError(reason, REFU
 
 /** Saves some fields. Only while the report can be edited, and only by those who fill in this kelompok's report. */
 export async function saveReport(db: Db, viewer: Viewer, ref: ReportRef, patch: ReportPatch, now = new Date()) {
+  const { report } = await writeReport(db, viewer, ref, patch, null, now);
+  return report;
+}
+
+/**
+ * Saves what someone typed without erasing what another person typed meanwhile. `bases` holds, for each field, the
+ * values the editor knew about. Fields that hold something else are left alone and returned as `conflicts`.
+ */
+export async function editReport(db: Db, viewer: Viewer, ref: ReportRef, patch: ReportPatch, bases: Bases, now = new Date()) {
+  return writeReport(db, viewer, ref, patch, bases, now);
+}
+
+async function writeReport(db: Db, viewer: Viewer, ref: ReportRef, patch: ReportPatch, bases: Bases | null, now: Date) {
   assertCanViewKelompok(viewer, ref.kelompokId);
   assertAllowed(canEditReport(viewer, ref.kelompokId));
-  const { pembangunan, kendala, usulan, ...fields } = reportPatch.parse(patch);
-  const lists = { pembangunan, kendala, usulan };
+  const edit: Edit = reportPatch.parse(patch);
   const period = await getPeriod(db, ref.month, now);
+  let conflicts: Field[] = [];
 
-  await db.transaction(async (tx) => {
-    const row = await lockRow(tx, ref.kelompokId, period.id);
-    const state = reportState(row, period, now);
-    if (!isEditable(state)) throw refuse(state === "closed" || state === "upcoming" ? state : "not_editable");
+  if (Object.keys(edit).length) {
+    conflicts = await db.transaction(async (tx) => {
+      const row = await lockRow(tx, ref.kelompokId, period.id);
+      const state = reportState(row, period, now);
+      if (!isEditable(state)) throw refuse(state === "closed" || state === "upcoming" ? state : "not_editable");
 
-    await tx
-      .update(reports)
-      .set({
-        ...fields,
-        ...(pembangunan && { pembangunanNone: pembangunan.none }),
-        ...(kendala && { kendalaNone: kendala.none }),
-        ...(usulan && { usulanNone: usulan.none }),
-        revision: row.revision + 1,
-        updatedBy: viewer.id,
-        updatedAt: now,
-      })
-      .where(eq(reports.id, row.id));
+      const merged = bases
+        ? mergeEdit(toFigures(row, await bulletsOf(tx, [row.id])), edit, bases)
+        : { write: edit, conflicts: [] };
+      const { pembangunan, kendala, usulan, ...fields } = merged.write;
+      const lists = { pembangunan, kendala, usulan };
+      if (!Object.keys(merged.write).length) return merged.conflicts;
 
-    for (const section of BULLET_SECTIONS) {
-      const list = lists[section];
-      if (!list) continue;
-      await tx.delete(reportBullets).where(and(eq(reportBullets.reportId, row.id), eq(reportBullets.section, section)));
-      if (list.points.length) {
-        await tx
-          .insert(reportBullets)
-          .values(list.points.map((body, i) => ({ reportId: row.id, section, position: i + 1, body })));
+      await tx
+        .update(reports)
+        .set({
+          ...fields,
+          ...(pembangunan && { pembangunanNone: pembangunan.none }),
+          ...(kendala && { kendalaNone: kendala.none }),
+          ...(usulan && { usulanNone: usulan.none }),
+          revision: row.revision + 1,
+          updatedBy: viewer.id,
+          updatedAt: now,
+        })
+        .where(eq(reports.id, row.id));
+
+      for (const section of BULLET_SECTIONS) {
+        const list = lists[section];
+        if (!list) continue;
+        await tx.delete(reportBullets).where(and(eq(reportBullets.reportId, row.id), eq(reportBullets.section, section)));
+        if (list.points.length) {
+          await tx
+            .insert(reportBullets)
+            .values(list.points.map((body, i) => ({ reportId: row.id, section, position: i + 1, body })));
+        }
       }
-    }
-  });
-  return getReport(db, viewer, ref, now);
+      return merged.conflicts;
+    });
+  }
+  return { report: await getReport(db, viewer, ref, now), conflicts };
 }
 
 /**
@@ -340,12 +376,22 @@ export async function changeReportPart<T>(
   });
 }
 
-/** Approval and unlock history, oldest first. Only for the kelompok itself and admin. */
-export async function listReportEvents(db: Db, viewer: Viewer, ref: ReportRef, now = new Date()): Promise<ReportEvent[]> {
+/** Approval and unlock history with who did it, oldest first. Only for the kelompok itself and admin. */
+export async function listReportEvents(
+  db: Db,
+  viewer: Viewer,
+  ref: ReportRef,
+  now = new Date(),
+): Promise<(ReportEvent & { actorName: string })[]> {
   assertCanViewKelompok(viewer, ref.kelompokId);
   assertAllowed(viewer.level !== "desa");
   const report = await getReport(db, viewer, ref, now);
   if (report.id === null) return [];
-  return db.select().from(reportEvents).where(eq(reportEvents.reportId, report.id)).orderBy(asc(reportEvents.id));
+  const rows = await db
+    .select({ event: reportEvents, actorName: users.name })
+    .from(reportEvents)
+    .innerJoin(users, eq(users.id, reportEvents.actorId))
+    .where(eq(reportEvents.reportId, report.id))
+    .orderBy(asc(reportEvents.id));
+  return rows.map(({ event, actorName }) => ({ ...event, actorName }));
 }
-
