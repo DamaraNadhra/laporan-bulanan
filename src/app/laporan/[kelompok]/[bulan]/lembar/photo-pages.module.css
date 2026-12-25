@@ -1,0 +1,42 @@
+/* Sizes in `em` like the rest of the paper, so photos shrink with the page when captions are long. */
+.photos {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 1.8em;
+}
+
+.photos[data-count="1"],
+.photos[data-count="2"] {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.photos figure {
+  display: grid;
+  justify-items: start;
+  gap: 0.5em;
+}
+
+/* The size follows from the photo's proportions, so the page is measured right before the photos have loaded. */
+.photos img {
+  width: min(100%, calc(var(--tallest, 24em) * var(--ratio)));
+  height: auto;
+  border-radius: 0.5em;
+}
+
+.photos[data-count="1"] {
+  --tallest: 50em;
+}
+
+.photos figcaption {
+  overflow-wrap: anywhere;
+}
+
+@media screen and (max-width: 859px) {
+  .photos {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .photos img {
+    width: 100%;
+  }
+}

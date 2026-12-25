@@ -13,9 +13,10 @@ export interface MonthChoice {
   /** `2026-12` */
   key: string;
   href: string;
-  state: ReportState;
+  /** Left out where the month is all there is to say, as on the desa pages. */
+  state?: ReportState;
   /** `4/6` */
-  progress: string;
+  progress?: string;
 }
 
 function status({ state, progress }: MonthChoice) {
@@ -78,7 +79,7 @@ export function MonthPicker({ current, months }: { current: string; months: Mont
                 onClick={() => setOpen(false)}
               >
                 {name}
-                <span className={clsx(isEditable(choice.state) && styles.open)}>{status(choice)}</span>
+                <span className={clsx(choice.state && isEditable(choice.state) && styles.open)}>{status(choice)}</span>
               </Link>
             </li>
           );

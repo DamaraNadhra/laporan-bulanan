@@ -164,6 +164,7 @@ export async function ReportPage({
           </section>
         )}
         {figures && <ReportPhotos viewer={viewer} report={report} editable={can.fill} />}
+        {figures && <SummaryLine icon="file-text" name="Lihat lembar laporan" value={report.status === "approved" ? "PDF" : "Draf"} href={routes.sheet(kelompok.slug, period.key)} />}
         <ReportHistory events={events} timezone={kelompok.timezone} />
         {isHome && <NotulenLink />}
       </div>

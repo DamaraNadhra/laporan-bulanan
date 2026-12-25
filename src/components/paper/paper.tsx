@@ -1,0 +1,97 @@
+import clsx from "clsx";
+import type { ReactNode } from "react";
+import { DRAFT_MARK } from "@/lib/labels";
+import { Icon, type IconName } from "@/components/ui/icons";
+import { Logo } from "@/components/ui/logo";
+import { FitPage } from "./fit-page";
+import styles from "./paper.module.css";
+
+/**
+ * One A4 page, on screen and in the PDF. On a phone it reflows to one readable column; printing always gives A4.
+ * Sizes inside are in `em`: when the text does not fit on the page, everything on it shrinks together.
+ * Put several in a row for several pages.
+ */
+export function Paper({
+  title,
+  month,
+  lead,
+  large = false,
+  draft = false,
+  footer,
+  children,
+}: {
+  title: string;
+  month: string;
+  lead?: ReactNode;
+  /** The one-page report: a bigger title, and the parts spread over the whole page. */
+  large?: boolean;
+  /** Marks the page as a draft, in the header and across the page. */
+  draft?: boolean;
+  footer?: ReactNode;
+  children: ReactNode;
+}) {
+  return (
+    <FitPage className={styles.page}>
+      <header className={styles.header}>
+        <div className={styles.top}>
+          <Logo height={32} />
+          {draft && <strong className={styles.draft}>{DRAFT_MARK}</strong>}
+          <strong>{month}</strong>
+        </div>
+        <h2 className={large ? styles.titleLarge : styles.title}>{title}</h2>
+        {lead && <p className={styles.lead}>{lead}</p>}
+      </header>
+      <div className={clsx(styles.body, large && styles.spread)}>{children}</div>
+      {footer && <footer className={styles.footer}>{footer}</footer>}
+      {draft && (
+        <div className={styles.watermark} aria-hidden>
+          <span>{DRAFT_MARK}</span>
+          <span>{DRAFT_MARK}</span>
+          <span>{DRAFT_MARK}</span>
+        </div>
+      )}
+    </FitPage>
+  );
+}
+
+/** Holds the pages, with space between them on screen. */
+export function Papers({ children }: { children: ReactNode }) {
+  return <div className={styles.papers}>{children}</div>;
+}
+
+/** `Absensi, total 125 jamaah` with its icon. */
+export function PaperHeading({ icon, children }: { icon: IconName; children: ReactNode }) {
+  return (
+    <h3 className={styles.heading}>
+      <Icon name={icon} size="1.25em" />
+      <span>{children}</span>
+    </h3>
+  );
+}
+
+/** What someone wrote to explain a figure. */
+export function Remark({ children }: { children: ReactNode }) {
+  return (
+    <p className={styles.remark}>
+      <Icon name="message-square-text" size="1.2em" />
+      <span>{children}</span>
+    </p>
+  );
+}
+
+/** A bullet item: its points, "Tidak ada", or "Belum diisi". */
+export function Points({ item }: { item: { none: boolean; points: string[] } }) {
+  if (item.none) return <p>Tidak ada</p>;
+  if (item.points.length === 0) return <Missing />;
+  return (
+    <ul className={styles.points}>
+      {item.points.map((point, i) => (
+        <li key={i}>{point}</li>
+      ))}
+    </ul>
+  );
+}
+
+export function Missing() {
+  return <p className={styles.missing}>Belum diisi</p>;
+}

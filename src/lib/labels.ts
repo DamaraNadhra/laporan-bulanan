@@ -32,6 +32,9 @@ export const STATE_LABEL: Record<ReportState, string> = {
   closed: "Ditutup, tidak dikirim",
 };
 
+/** On every page of a report the KI has not approved. */
+export const DRAFT_MARK = "DRAF - belum disetujui KI";
+
 /** What each number in the form is called. */
 export const FIGURE_LABEL = {
   totalJamaah: "Total jamaah",

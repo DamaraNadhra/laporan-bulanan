@@ -35,6 +35,14 @@ Atkinson Hyperlegible Next, self-hosted, with tabular figures. Titles are 800 we
 - `ActionForm` keeps what was typed when something is wrong, and says so above its button.
 - Touch targets are at least 44px.
 
+## A4 pages (`src/components/paper`)
+
+`Paper` is one A4 page with a green header, used by the one-page report and the desa report. Sizes inside are in `em`, because a full page shrinks all its text together until it fits (15px down to 10px). On a phone a page becomes one readable column; parts use `@container paper` for that. A report the KI has not approved gets the draft mark across the page and in the header.
+
+## Desa pages
+
+`DesaTabs` (Status, Angka, Laporan) sits beside the title on a desktop and below it on a phone, in `AppShell`'s `aside`. `DesaTable` puts kelompok below each other with the total in green; without room for the columns, each kelompok becomes a block with a label at every figure.
+
 ## Filling in a report
 
 - One question per screen, on the green ground, with the figure it asks for beside its headcount. All steps run in the browser, so they work without a connection.

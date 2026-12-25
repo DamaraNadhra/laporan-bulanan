@@ -60,7 +60,7 @@ html {
 body {
   min-height: 100dvh;
   color: var(--ink);
-  font-family: var(--font-atkinson), system-ui, sans-serif;
+  font-family: var(--font-atkinson), "Noto Sans Arabic", system-ui, sans-serif;
   font-size: var(--text-body);
   line-height: 1.4;
   font-variant-numeric: tabular-nums;
@@ -118,6 +118,12 @@ a {
 :focus-visible {
   outline: 3px solid var(--mid);
   outline-offset: 2px;
+}
+
+@media print {
+  html {
+    background: none;
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {

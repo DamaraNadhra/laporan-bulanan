@@ -42,8 +42,8 @@ What that means:
 ## Time and memory
 
 - About 2 seconds per photo on an M-series Mac, one photo at a time. A small server is slower.
-- The measuring program peaked at 1 GB with both models loaded. They are dropped a minute after the last photo.
-- With PDFs, Postgres and WhatsApp on the same machine, plan for 4 GB. On 2 GB, add swap.
+- In the Docker image the app used 560 MB right after checking a photo and 70 MB after a fresh start. The measuring program, which goes through hundreds of photos, peaked at 1 GB. The models are dropped a minute after the last photo.
+- WhatsApp's container uses about 430 MB without a linked number, and making PDFs needs memory too. Plan for 4 GB with everything on one machine. On 2 GB, add swap.
 - `pnpm photos:model` downloads the models once and checks their SHA-256. The Docker image contains them.
 
 HEIC is read with [libheif-js](https://github.com/catdad-experiments/libheif-js) (LGPL-3.0), used unchanged as a separate package.
