@@ -1,0 +1,30 @@
+import type { Metadata } from "next";
+import { redirect } from "next/navigation";
+import { FillWizard } from "@/components/report/fill/wizard";
+import { earlierReports } from "@/components/report/report-page";
+import { requireViewer } from "@/lib/auth/current";
+import { getReport, listKelompokReports } from "@/lib/data/reports";
+import { getDb } from "@/lib/db/client";
+import { offers } from "@/lib/report/overview";
+import { routes } from "@/lib/routes";
+import { orNotFound, refFromPath } from "../load";
+
+export const metadata: Metadata = { title: "Isi laporan" };
+
+/** The form, for those who fill in this kelompok's report. Everyone else, and a report that is not open, goes to the report page. */
+export default async function FillPage({ params }: PageProps<"/laporan/[kelompok]/[bulan]/isi">) {
+  const path = await params;
+  const viewer = await requireViewer({ returnTo: routes.report(path.kelompok, path.bulan) });
+  const ref = await orNotFound(refFromPath(viewer, path));
+  const report = await orNotFound(getReport(getDb(), viewer, ref));
+  if (!offers(report, viewer).fill || !report.figures) redirect(routes.report(path.kelompok, path.bulan));
+  const all = await listKelompokReports(getDb(), viewer, ref.kelompokId);
+  return (
+    <FillWizard
+      name={{ viewerId: viewer.id, kelompok: report.kelompok.slug, month: report.period.key }}
+      report={{ figures: report.figures, revision: report.revision, state: report.state }}
+      monthLabel={report.period.label}
+      {...earlierReports(report, all)}
+    />
+  );
+}

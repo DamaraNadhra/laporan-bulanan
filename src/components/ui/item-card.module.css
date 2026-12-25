@@ -55,6 +55,28 @@
   flex: 1;
 }
 
-.summary strong {
+.summaryValue {
+  max-width: 68%;
   text-align: right;
+}
+
+.summaryNote {
+  display: block;
+  color: var(--muted);
+  font-size: var(--text-small);
+  line-height: 1.3;
+}
+
+a.summary {
+  min-height: 48px;
+  text-decoration: none;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  a.summary:hover .summaryName {
+    text-decoration: underline;
+    text-decoration-color: var(--mid);
+    text-decoration-thickness: 2px;
+    text-underline-offset: 4px;
+  }
 }

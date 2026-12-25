@@ -1,0 +1,68 @@
+import clsx from "clsx";
+import { Icon, ITEM_ICON } from "@/components/ui/icons";
+import { Warning } from "@/components/ui/warning";
+import { absensi, change, sensusTotal } from "@/lib/report/calc";
+import { formatFigure, type Earlier } from "@/lib/report/compare";
+import { formatNumber } from "@/lib/report/format";
+import type { ItemKey, ReportFigures } from "@/lib/report/types";
+import { WARNING_NAME, type Warning as Check, type WarningField } from "@/lib/report/warnings";
+import { Remarks } from "./contents";
+import styles from "./report.module.css";
+
+const pick = (r: ReportFigures, field: Exclude<WarningField, "absensiSum">) => (field === "sensusTotal" ? sensusTotal(r) : r[field]);
+const REMARKS = { absensi: "absensiRemarks", infaq: "infaqRemarks", sensus: "sensusRemarks" } as const;
+
+/** One figure that moved a lot, last month above this month. */
+function Moved({ item, field, figures, previous, monthName }: { item: ItemKey; field: Exclude<WarningField, "absensiSum">; figures: ReportFigures; previous: Earlier; monthName: string }) {
+  const c = change(pick(figures, field), pick(previous.figures, field));
+  if (!c) return null;
+  const kind = field.endsWith("Pct") ? "percent" : "count";
+  const full = kind === "percent" ? 100 : Math.max(c.from, c.to, 1);
+  return (
+    <>
+      <h3 className={styles.checkTitle}>
+        <Icon name={ITEM_ICON[item]} />
+        {WARNING_NAME[field]} {c.direction === "up" ? "naik" : "turun"} dari {formatFigure(kind, c.from)} ke {formatFigure(kind, c.to)}
+      </h3>
+      <div className={styles.bars} aria-hidden>
+        <span className={styles.barName}>{previous.name}</span>
+        <span className={styles.bar}>
+          <span className={styles.barFill} style={{ width: `${(c.from / full) * 100}%` }} />
+        </span>
+        <strong className={styles.barValue}>{formatFigure(kind, c.from)}</strong>
+        <span className={styles.barName}>{monthName}</span>
+        <span className={styles.bar}>
+          <span className={clsx(styles.barFill, styles.barNow)} style={{ width: `${(c.to / full) * 100}%` }} />
+        </span>
+        <strong className={styles.barValue}>{formatFigure(kind, c.to)}</strong>
+      </div>
+    </>
+  );
+}
+
+/** Everything behind "2 hal perlu Anda lihat", one group per item, with the explanation the kelompok wrote. */
+export function ReviewChecks({ checks, figures, previous, monthName }: { checks: Check[]; figures: ReportFigures; previous: Earlier | null; monthName: string }) {
+  const items = [...new Set(checks.map((c) => c.item))];
+  const sums = absensi(figures);
+  return items.map((item) => {
+    const remarks = figures[REMARKS[item]];
+    return (
+      <section key={item} className={styles.check}>
+        {checks
+          .filter((c) => c.item === item)
+          .map((c) =>
+            c.field === "absensiSum" ? (
+              <Warning key={c.field} title={c.message.replace(/\.$/, "")}>
+                {sums && sums.unrecorded > 0
+                  ? `Dari hadir, terlambat, izin dan tanpa keterangan. Ada ${formatNumber(sums.unrecorded)} orang yang belum tercatat.`
+                  : "Hadir, terlambat, izin dan tanpa keterangan kalau dijumlah lebih dari seluruh jamaah."}
+              </Warning>
+            ) : (
+              previous && <Moved key={c.field} item={item} field={c.field} figures={figures} previous={previous} monthName={monthName} />
+            ),
+          )}
+        <Remarks>{remarks ? `Penjelasan: ${remarks}` : "Tidak ada penjelasan yang ditulis."}</Remarks>
+      </section>
+    );
+  });
+}

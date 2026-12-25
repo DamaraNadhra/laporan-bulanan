@@ -19,13 +19,37 @@ export function ItemCard({ icon, name, hint, href }: { icon: IconName; name: str
   );
 }
 
-/** A finished item and its headline value. Put several in one list. */
-export function SummaryLine({ icon, name, value }: { icon?: IconName; name: string; value: ReactNode }) {
-  return (
-    <div className={styles.summary}>
+/** A finished item and its headline value, with a smaller `note` below it. Put several in one list. */
+export function SummaryLine({
+  icon,
+  name,
+  value,
+  note,
+  href,
+}: {
+  icon?: IconName;
+  name: string;
+  value: ReactNode;
+  note?: ReactNode;
+  /** Makes the line a link, for an item that can still be changed. */
+  href?: string;
+}) {
+  const content = (
+    <>
       {icon && <Icon name={icon} size={20} />}
       <span className={styles.summaryName}>{name}</span>
-      <strong>{value}</strong>
-    </div>
+      <span className={styles.summaryValue}>
+        <strong>{value}</strong>
+        {note && <span className={styles.summaryNote}>{note}</span>}
+      </span>
+      {href && <Icon name="chevron-right" size={20} />}
+    </>
+  );
+  return href ? (
+    <Link className={styles.summary} href={href}>
+      {content}
+    </Link>
+  ) : (
+    <div className={styles.summary}>{content}</div>
   );
 }

@@ -5,11 +5,11 @@ import { ButtonLink } from "@/components/ui/button";
 import { PasswordField } from "@/components/ui/field";
 import { SubmitButton } from "@/components/ui/submit-button";
 import { Warning } from "@/components/ui/warning";
-import { routes } from "@/lib/routes";
+import { RETURN_PARAM, routes } from "@/lib/routes";
 import { changePasswordAction, skipPasswordAction } from "./actions";
 import styles from "./ganti-sandi.module.css";
 
-export function PasswordForm({ canSkip, minLength }: { canSkip: boolean; minLength: number }) {
+export function PasswordForm({ canSkip, minLength, returnTo }: { canSkip: boolean; minLength: number; returnTo: string | null }) {
   const [state, action] = useActionState(changePasswordAction, { error: null, done: false });
   if (state.done) {
     return (
@@ -19,9 +19,11 @@ export function PasswordForm({ canSkip, minLength }: { canSkip: boolean; minLeng
       </div>
     );
   }
+  const keepReturn = returnTo && <input type="hidden" name={RETURN_PARAM} value={returnTo} />;
   return (
     <div className={styles.form}>
       <form action={action} className={styles.form}>
+        {keepReturn}
         <PasswordField label="Kata sandi sekarang" name="current" autoComplete="current-password" required />
         <PasswordField
           label="Kata sandi baru"
@@ -41,6 +43,7 @@ export function PasswordForm({ canSkip, minLength }: { canSkip: boolean; minLeng
       </form>
       {canSkip && (
         <form action={skipPasswordAction}>
+          {keepReturn}
           <SubmitButton tone="quiet" pendingLabel="Sebentar">
             Nanti saja
           </SubmitButton>
