@@ -1,0 +1,20 @@
+.trigger {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 44px;
+  height: 44px;
+  margin-right: -10px;
+  border-radius: 50%;
+  color: var(--paper);
+  transition: transform 140ms var(--ease-out);
+}
+
+.trigger:active {
+  transform: scale(0.94);
+}
+
+.actions {
+  display: grid;
+  gap: 10px;
+}

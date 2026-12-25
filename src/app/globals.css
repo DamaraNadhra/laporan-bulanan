@@ -1,0 +1,130 @@
+/* Design A tokens. The rules behind them are in DESIGN.md. */
+:root {
+  --deep: #194a3a;
+  --deep-press: #123a2d;
+  --mid: #5e9f88;
+  --ink: #17211d;
+  --muted: #4b5f56;
+  --line: #d4e4dc;
+  --paper: #ffffff;
+  --tint: #e0ece6;
+  --on-deep: #d4e4dc;
+  --danger: #b3261e;
+  --danger-tint: #fcebe9;
+  --warn: #7a4a00;
+  --warn-tint: #ffefcf;
+
+  --radius-small: 12px;
+  --radius-control: 16px;
+  --radius-panel: 28px;
+
+  --gutter: 24px;
+  --content: 720px;
+
+  --text-small: 0.9375rem;
+  --text-body: 1rem;
+  --text-strong: 1.0625rem;
+  --text-row: 1.125rem;
+  --text-sheet-title: 1.625rem;
+  --text-question: 1.875rem;
+  --text-title: 2.5rem;
+
+  --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+  --ease-sheet: cubic-bezier(0.32, 0.72, 0, 1);
+}
+
+@media (min-width: 800px) {
+  :root {
+    --gutter: 56px;
+    --text-title: 2.75rem;
+  }
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+* {
+  margin: 0;
+}
+
+html {
+  background: var(--deep);
+  -webkit-tap-highlight-color: transparent;
+  -webkit-text-size-adjust: 100%;
+  overscroll-behavior: none;
+}
+
+body {
+  min-height: 100dvh;
+  color: var(--ink);
+  font-family: var(--font-atkinson), system-ui, sans-serif;
+  font-size: var(--text-body);
+  line-height: 1.4;
+  font-variant-numeric: tabular-nums;
+  -webkit-font-smoothing: antialiased;
+}
+
+h1,
+h2,
+h3 {
+  text-wrap: balance;
+}
+
+p {
+  text-wrap: pretty;
+}
+
+ul,
+ol {
+  padding: 0;
+  list-style: none;
+}
+
+input,
+textarea,
+select,
+button {
+  font: inherit;
+  color: inherit;
+  caret-color: var(--mid);
+}
+
+button,
+a {
+  touch-action: manipulation;
+}
+
+button {
+  padding: 0;
+  border: 0;
+  background: none;
+  cursor: pointer;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+a {
+  color: inherit;
+}
+
+::selection {
+  background: var(--mid);
+  color: var(--ink);
+}
+
+:focus-visible {
+  outline: 3px solid var(--mid);
+  outline-offset: 2px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    transition-duration: 1ms !important;
+    animation-duration: 1ms !important;
+  }
+}

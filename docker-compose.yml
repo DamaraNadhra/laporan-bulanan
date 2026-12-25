@@ -1,0 +1,41 @@
+# The app and its database on your own computer, with demo data. Not for a server: see README.
+name: laporan-bulanan
+
+services:
+  postgres:
+    image: postgres:17-alpine
+    restart: "no"
+    environment:
+      POSTGRES_USER: laporan
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-laporan}
+      POSTGRES_DB: laporan
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    ports:
+      - "127.0.0.1:${POSTGRES_PORT:-5470}:5432"
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U laporan -d laporan"]
+      interval: 3s
+      timeout: 3s
+      retries: 20
+
+  app:
+    build: .
+    restart: "no"
+    environment:
+      DATABASE_URL: postgres://laporan:${POSTGRES_PASSWORD:-laporan}@postgres:5432/laporan
+      SEED_DEMO_DATA: ${SEED_DEMO_DATA:-true}
+      COOKIE_SECURE: "false"
+    depends_on:
+      postgres:
+        condition: service_healthy
+    ports:
+      - "127.0.0.1:${APP_PORT:-3100}:3000"
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO- http://127.0.0.1:3000/api/health || exit 1"]
+      interval: 5s
+      timeout: 3s
+      retries: 12
+
+volumes:
+  pgdata:

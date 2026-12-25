@@ -1,0 +1,114 @@
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.label {
+  font-size: var(--text-strong);
+  font-weight: 700;
+}
+
+.hint {
+  color: var(--muted);
+  font-size: var(--text-small);
+}
+
+.error {
+  display: flex;
+  gap: 8px;
+  color: var(--danger);
+  font-size: var(--text-small);
+  font-weight: 600;
+}
+
+.box {
+  position: relative;
+  display: flex;
+}
+
+.input {
+  width: 100%;
+  min-height: 54px;
+  padding: 12px 16px;
+  border: 1.5px solid var(--muted);
+  border-radius: var(--radius-control);
+  background: var(--paper);
+  color: var(--ink);
+  font-size: var(--text-strong);
+}
+
+.input::placeholder {
+  color: var(--muted);
+}
+
+.input[aria-invalid="true"] {
+  border-color: var(--danger);
+}
+
+.input:disabled {
+  background: var(--tint);
+}
+
+textarea.input {
+  display: block;
+  resize: none;
+  field-sizing: content;
+  min-height: 96px;
+}
+
+.withToggle {
+  padding-right: 58px;
+}
+
+.toggle {
+  position: absolute;
+  inset: 5px 5px 5px auto;
+  display: grid;
+  place-items: center;
+  width: 44px;
+  border-radius: var(--radius-small);
+  color: var(--deep);
+}
+
+.number {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.numberInput {
+  width: 5.25rem;
+  min-height: 52px;
+  padding: 4px 6px;
+  border: 1.5px solid var(--muted);
+  border-radius: var(--radius-small);
+  background: var(--paper);
+  color: var(--ink);
+  font-size: 1.5rem;
+  font-weight: 800;
+  text-align: center;
+}
+
+.numberInput[aria-invalid="true"] {
+  border-color: var(--danger);
+}
+
+.unit {
+  font-weight: 700;
+}
+
+.big .numberInput {
+  width: 10.5rem;
+  height: 108px;
+  border-color: transparent;
+  border-radius: var(--radius-control);
+  font-size: 4rem;
+  line-height: 1;
+  letter-spacing: -0.03em;
+}
+
+.big .unit {
+  font-size: 3.25rem;
+  line-height: 1;
+}

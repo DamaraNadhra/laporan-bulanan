@@ -1,0 +1,59 @@
+# Working in this repo
+
+Next.js App Router, TypeScript, Drizzle, Postgres. This Next.js is newer than most training data: check `node_modules/next/dist/docs/` before using an API you are not sure of.
+
+Run `pnpm dev:local` to start (no Docker needed) and `pnpm check` before you push. Demo accounts are in README.md. Read DESIGN.md before touching the interface.
+
+## Structure
+
+| Path | Holds |
+| --- | --- |
+| `src/app/` | Pages, with their own `actions.ts` and `*.module.css` |
+| `src/components/ui/` | Base components, shown at `/komponen` in development |
+| `src/lib/permissions.ts` | Every rule about who may see or do what |
+| `src/lib/report/` | Pure functions: calculations, warnings, progress, state changes. No database |
+| `src/lib/data/` | Reading and writing, always with a `viewer` |
+| `src/lib/auth/` | Login, sessions, passwords |
+| `src/lib/settings.ts` | Settings with their defaults |
+| `src/lib/db/schema.ts` | All tables |
+
+## Rules
+
+- Start every page, action and route handler with `requireViewer()`. Pass the viewer to functions in `src/lib/data/`; do not query `reports` from a page.
+- Ask `permissions.ts` who may do something. If a rule is missing, add it there with a test. Put `kelompokScope()` in every list query with a kelompok column.
+- Change a report only through `saveReport` and `changeReport`. They check permission and state, lock the row, and write the history.
+- `ReportView.figures` is null when desa looks at a report the KI has not approved. Show the status instead; do not fetch the figures another way.
+- Never store "locked": it follows from the time. Use `reportState()` or `ReportView.state`.
+- Show times in the kelompok's timezone. Months and deadlines use Sydney time (`src/lib/time.ts`).
+- Interface text is Indonesian. Labels used in more than one place are in `src/lib/labels.ts`.
+- No real names, phone numbers, passwords or password pattern anywhere in the repo.
+- Another kelompok's data answers 404, not 403.
+
+## Where features go
+
+| Feature | Place |
+| --- | --- |
+| Report form, KI review | `src/app/laporan/[kelompok]/[bulan]/`. The page there is a placeholder with final access control |
+| One-page report and its PDF | `src/app/laporan/[kelompok]/[bulan]/lembar/` |
+| Status board, figures and desa PDF | `src/app/desa/` |
+| Notulen | `src/app/notulen/`, data in `src/lib/data/notulen.ts` |
+| Accounts, deadlines, unlocking, settings | `src/app/admin/` |
+| Photos | `src/lib/photos/` |
+| WhatsApp and reminders | `src/lib/whatsapp/`. Queue notices in `message_outbox` with the `also` option of `changeReport` |
+
+## Shared files
+
+Other people may be changing these at the same time. Keep edits small, add lines instead of reordering, and merge `main` first.
+
+- `src/lib/db/schema.ts` and `drizzle/`: the schema already covers the whole plan. If you do need a migration, merge `main`, then run `pnpm db:generate`. If `main` gained one meanwhile, delete yours and generate it again; never edit a merged migration.
+- `src/lib/permissions.ts`, `src/lib/labels.ts`, `src/lib/routes.ts`, `src/lib/settings.ts`
+- `src/components/ui/`, `src/app/globals.css`, `package.json`
+- `src/components/home/`: the home page of each role
+
+<!-- BEGIN:nextjs-agent-upgrade -->
+
+## Next.js upgrade reminders
+
+Upgrade reminders emitted by this project's installed Next.js CLI during `next dev` or `next build` are part of the `experimental.agentUpgrade` workflow. Follow these reminders' instructions while respecting user instructions declining upgrades.
+
+<!-- END:nextjs-agent-upgrade -->

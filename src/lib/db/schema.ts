@@ -1,0 +1,355 @@
+import { sql } from "drizzle-orm";
+import {
+  boolean,
+  check,
+  date,
+  index,
+  integer,
+  jsonb,
+  numeric,
+  pgEnum,
+  pgTable,
+  serial,
+  text,
+  timestamp,
+  unique,
+  uniqueIndex,
+} from "drizzle-orm/pg-core";
+
+const at = (name: string) => timestamp(name, { withTimezone: true });
+const pct = (name: string) => numeric(name, { precision: 4, scale: 1, mode: "number" });
+
+export const userLevel = pgEnum("user_level", ["kelompok", "desa", "admin"]);
+export const userRole = pgEnum("user_role", ["penerobos", "ki", "ku", "pengurus"]);
+export const reportStatus = pgEnum("report_status", ["draft", "submitted", "returned", "approved"]);
+export const reportEventType = pgEnum("report_event_type", [
+  "submitted",
+  "pulled_back",
+  "returned",
+  "approved",
+  "reopened",
+]);
+export const bulletSection = pgEnum("bullet_section", ["pembangunan", "kendala", "usulan"]);
+export const moderationStatus = pgEnum("moderation_status", ["pending", "approved", "rejected", "failed"]);
+export const notulenType = pgEnum("notulen_type", ["pleno_desa_kelompok", "4s_desa", "pleno_daerah_desa"]);
+export const notulenVisibility = pgEnum("notulen_visibility", ["all", "desa"]);
+export const outboxStatus = pgEnum("outbox_status", ["pending", "sent", "failed", "unknown", "logged"]);
+
+export const kelompok = pgTable("kelompok", {
+  id: serial("id").primaryKey(),
+  /** Used in URLs and user IDs, such as `sydney-1`. */
+  slug: text("slug").notNull().unique(),
+  name: text("name").notNull().unique(),
+  /** IANA name, such as `Australia/Brisbane`. */
+  timezone: text("timezone").notNull(),
+  sortOrder: integer("sort_order").notNull().default(0),
+  active: boolean("active").notNull().default(true),
+  createdAt: at("created_at").notNull().defaultNow(),
+});
+
+export const users = pgTable(
+  "users",
+  {
+    id: serial("id").primaryKey(),
+    /** What people type to log in, always lowercase, such as `penerobos-sydney-1`. */
+    username: text("username").notNull().unique(),
+    name: text("name").notNull(),
+    level: userLevel("level").notNull(),
+    /** Null only for admin. */
+    role: userRole("role"),
+    /** Set only for level `kelompok`. */
+    kelompokId: integer("kelompok_id").references(() => kelompok.id),
+    /** Digits with country code, no plus sign, such as `61400000000`. */
+    phone: text("phone"),
+    passwordHash: text("password_hash").notNull(),
+    /** Asks for a new password at the next login. Admin cannot skip it; others can, once. Set again by a reset. */
+    mustChangePassword: boolean("must_change_password").notNull().default(true),
+    passwordChangedAt: at("password_changed_at"),
+    active: boolean("active").notNull().default(true),
+    createdAt: at("created_at").notNull().defaultNow(),
+    updatedAt: at("updated_at").notNull().defaultNow(),
+  },
+  (t) => [
+    index("users_kelompok_idx").on(t.kelompokId),
+    check("users_username_lower", sql`${t.username} = lower(${t.username})`),
+    check("users_phone_digits", sql`${t.phone} is null or ${t.phone} ~ '^[1-9][0-9]{7,14}$'`),
+    check("users_kelompok_level", sql`(${t.level} = 'kelompok') = (${t.kelompokId} is not null)`),
+    check(
+      "users_role_level",
+      sql`case ${t.level} when 'admin' then ${t.role} is null when 'desa' then ${t.role} is not null and ${t.role} in ('ku', 'pengurus') else ${t.role} is not null end`,
+    ),
+  ],
+);
+
+export const sessions = pgTable(
+  "sessions",
+  {
+    /** SHA-256 of the cookie value. The value itself is never stored. */
+    tokenHash: text("token_hash").primaryKey(),
+    userId: integer("user_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    userAgent: text("user_agent"),
+    createdAt: at("created_at").notNull().defaultNow(),
+    expiresAt: at("expires_at").notNull(),
+  },
+  (t) => [index("sessions_user_idx").on(t.userId), index("sessions_expires_idx").on(t.expiresAt)],
+);
+
+export const loginAttempts = pgTable(
+  "login_attempts",
+  {
+    id: serial("id").primaryKey(),
+    /** The account's user ID, or what was typed when it matches no account. */
+    login: text("login").notNull(),
+    ip: text("ip").notNull(),
+    outcome: text("outcome", { enum: ["failed", "succeeded", "blocked"] }).notNull(),
+    createdAt: at("created_at").notNull().defaultNow(),
+  },
+  (t) => [
+    index("login_attempts_login_idx").on(t.login, t.createdAt),
+    index("login_attempts_ip_idx").on(t.ip, t.createdAt),
+  ],
+);
+
+export const periods = pgTable(
+  "periods",
+  {
+    id: serial("id").primaryKey(),
+    year: integer("year").notNull(),
+    month: integer("month").notNull(),
+    deadlineAt: at("deadline_at").notNull(),
+    /** Null while the deadline is still the default from settings. */
+    deadlineSetBy: integer("deadline_set_by").references(() => users.id),
+    /** Set when admin closes the month early. Otherwise it closes when the next month's deadline passes. */
+    closedAt: at("closed_at"),
+    closedBy: integer("closed_by").references(() => users.id),
+    createdAt: at("created_at").notNull().defaultNow(),
+    updatedAt: at("updated_at").notNull().defaultNow(),
+  },
+  (t) => [
+    unique("periods_year_month").on(t.year, t.month),
+    check("periods_month_range", sql`${t.month} between 1 and 12`),
+    check("periods_year_range", sql`${t.year} between 2020 and 2100`),
+  ],
+);
+
+export const reports = pgTable(
+  "reports",
+  {
+    id: serial("id").primaryKey(),
+    kelompokId: integer("kelompok_id")
+      .notNull()
+      .references(() => kelompok.id),
+    periodId: integer("period_id")
+      .notNull()
+      .references(() => periods.id),
+
+    /** "Locked" is not stored: an approved report is locked once `graceEndsAt` has passed. See lib/report/state.ts. */
+    status: reportStatus("status").notNull().default("draft"),
+    /** Goes up on every content change, so the KI can only approve the version they looked at. */
+    revision: integer("revision").notNull().default(1),
+
+    totalJamaah: integer("total_jamaah"),
+    hadirPct: pct("hadir_pct"),
+    terlambatPct: pct("terlambat_pct"),
+    izinPct: pct("izin_pct"),
+    tanpaKeteranganPct: pct("tanpa_keterangan_pct"),
+    absensiRemarks: text("absensi_remarks"),
+
+    wajibInfaq: integer("wajib_infaq"),
+    infaqPct: pct("infaq_pct"),
+    infaqRemarks: text("infaq_remarks"),
+
+    dewasaLaki: integer("dewasa_laki"),
+    dewasaWanita: integer("dewasa_wanita"),
+    generus: integer("generus"),
+    balita: integer("balita"),
+    sensusRemarks: text("sensus_remarks"),
+
+    /** "Tidak ada" for a bullet item: the item is finished without bullets. */
+    pembangunanNone: boolean("pembangunan_none").notNull().default(false),
+    kendalaNone: boolean("kendala_none").notNull().default(false),
+    usulanNone: boolean("usulan_none").notNull().default(false),
+
+    submittedAt: at("submitted_at"),
+    submittedBy: integer("submitted_by").references(() => users.id),
+    returnedAt: at("returned_at"),
+    returnNote: text("return_note"),
+    approvedAt: at("approved_at"),
+    approvedBy: integer("approved_by").references(() => users.id),
+    graceEndsAt: at("grace_ends_at"),
+    /** When the report last went back to editing: returned, pulled back or reopened. Lifts an earlier month closing. */
+    openedAt: at("opened_at"),
+    reopenedAt: at("reopened_at"),
+    reopenedBy: integer("reopened_by").references(() => users.id),
+
+    updatedBy: integer("updated_by").references(() => users.id),
+    createdAt: at("created_at").notNull().defaultNow(),
+    updatedAt: at("updated_at").notNull().defaultNow(),
+  },
+  (t) => [
+    unique("reports_kelompok_period").on(t.kelompokId, t.periodId),
+    index("reports_period_idx").on(t.periodId),
+    check(
+      "reports_counts_positive",
+      sql`least(${t.totalJamaah}, ${t.wajibInfaq}, ${t.dewasaLaki}, ${t.dewasaWanita}, ${t.generus}, ${t.balita}) >= 0`,
+    ),
+    check(
+      "reports_pct_range",
+      sql`least(${t.hadirPct}, ${t.terlambatPct}, ${t.izinPct}, ${t.tanpaKeteranganPct}, ${t.infaqPct}) >= 0 and greatest(${t.hadirPct}, ${t.terlambatPct}, ${t.izinPct}, ${t.tanpaKeteranganPct}, ${t.infaqPct}) <= 100`,
+    ),
+    check(
+      "reports_approved_complete",
+      sql`${t.status} <> 'approved' or (${t.approvedAt} is not null and ${t.graceEndsAt} is not null)`,
+    ),
+  ],
+);
+
+export const reportBullets = pgTable(
+  "report_bullets",
+  {
+    id: serial("id").primaryKey(),
+    reportId: integer("report_id")
+      .notNull()
+      .references(() => reports.id, { onDelete: "cascade" }),
+    section: bulletSection("section").notNull(),
+    /** 1 to 5. */
+    position: integer("position").notNull(),
+    body: text("body").notNull(),
+  },
+  (t) => [
+    unique("report_bullets_place").on(t.reportId, t.section, t.position),
+    check("report_bullets_max_five", sql`${t.position} between 1 and 5`),
+    check("report_bullets_length", sql`char_length(${t.body}) between 1 and 200`),
+  ],
+);
+
+/** Approval and unlock history. Rows are only ever added. */
+export const reportEvents = pgTable(
+  "report_events",
+  {
+    id: serial("id").primaryKey(),
+    reportId: integer("report_id")
+      .notNull()
+      .references(() => reports.id, { onDelete: "cascade" }),
+    type: reportEventType("type").notNull(),
+    fromStatus: reportStatus("from_status").notNull(),
+    toStatus: reportStatus("to_status").notNull(),
+    revision: integer("revision").notNull(),
+    actorId: integer("actor_id")
+      .notNull()
+      .references(() => users.id),
+    note: text("note"),
+    createdAt: at("created_at").notNull().defaultNow(),
+  },
+  (t) => [index("report_events_report_idx").on(t.reportId, t.createdAt)],
+);
+
+export const reportPhotos = pgTable(
+  "report_photos",
+  {
+    id: serial("id").primaryKey(),
+    reportId: integer("report_id")
+      .notNull()
+      .references(() => reports.id, { onDelete: "cascade" }),
+    storageKey: text("storage_key").notNull().unique(),
+    originalName: text("original_name").notNull(),
+    contentType: text("content_type").notNull(),
+    sizeBytes: integer("size_bytes").notNull(),
+    width: integer("width"),
+    height: integer("height"),
+    caption: text("caption"),
+    position: integer("position").notNull().default(0),
+    /** Show a photo to others only when this is `approved`. */
+    moderation: moderationStatus("moderation").notNull().default("pending"),
+    moderationReason: text("moderation_reason"),
+    moderationDetail: jsonb("moderation_detail"),
+    moderatedAt: at("moderated_at"),
+    uploadedBy: integer("uploaded_by")
+      .notNull()
+      .references(() => users.id),
+    createdAt: at("created_at").notNull().defaultNow(),
+  },
+  (t) => [
+    index("report_photos_report_idx").on(t.reportId, t.position),
+    check("report_photos_max_size", sql`${t.sizeBytes} between 1 and 10485760`),
+  ],
+);
+
+export const notulen = pgTable(
+  "notulen",
+  {
+    id: serial("id").primaryKey(),
+    type: notulenType("type").notNull(),
+    visibility: notulenVisibility("visibility").notNull(),
+    year: integer("year").notNull(),
+    month: integer("month").notNull(),
+    meetingDate: date("meeting_date", { mode: "string" }),
+    title: text("title").notNull(),
+    storageKey: text("storage_key").notNull().unique(),
+    originalName: text("original_name").notNull(),
+    contentType: text("content_type").notNull().default("application/pdf"),
+    sizeBytes: integer("size_bytes").notNull(),
+    uploadedBy: integer("uploaded_by")
+      .notNull()
+      .references(() => users.id),
+    createdAt: at("created_at").notNull().defaultNow(),
+  },
+  (t) => [
+    index("notulen_period_idx").on(t.year, t.month),
+    check("notulen_month_range", sql`${t.month} between 1 and 12`),
+    check("notulen_desa_only", sql`${t.type} = 'pleno_desa_kelompok' or ${t.visibility} = 'desa'`),
+  ],
+);
+
+/**
+ * Outgoing WhatsApp notices. `key` is unique per notice, such as `submitted:report-12:rev-3:user-7`,
+ * so the same notice is never queued twice. Set a row to `unknown` before handing it to WhatsApp and to
+ * `sent` or `failed` afterwards: a crash or a timeout then stays `unknown`, which is never retried on its own.
+ * While the send switch (`whatsappSending` in settings) is off, a due row becomes `logged` and is never sent later.
+ */
+export const messageOutbox = pgTable(
+  "message_outbox",
+  {
+    id: serial("id").primaryKey(),
+    key: text("key").notNull().unique(),
+    kind: text("kind").notNull(),
+    toUserId: integer("to_user_id").references(() => users.id),
+    toPhone: text("to_phone").notNull(),
+    body: text("body").notNull(),
+    reportId: integer("report_id").references(() => reports.id, { onDelete: "set null" }),
+    periodId: integer("period_id").references(() => periods.id, { onDelete: "set null" }),
+    status: outboxStatus("status").notNull().default("pending"),
+    attempts: integer("attempts").notNull().default(0),
+    sendAfter: at("send_after").notNull().defaultNow(),
+    attemptedAt: at("attempted_at"),
+    sentAt: at("sent_at"),
+    providerMessageId: text("provider_message_id"),
+    lastError: text("last_error"),
+    createdAt: at("created_at").notNull().defaultNow(),
+  },
+  (t) => [
+    index("message_outbox_pending_idx").on(t.sendAfter).where(sql`${t.status} = 'pending'`),
+    uniqueIndex("message_outbox_provider_idx").on(t.providerMessageId).where(sql`${t.providerMessageId} is not null`),
+  ],
+);
+
+/** One row per key. Known keys, their types and defaults are in lib/settings.ts, so a new setting needs no migration. */
+export const settings = pgTable("settings", {
+  key: text("key").primaryKey(),
+  value: jsonb("value").notNull(),
+  updatedBy: integer("updated_by").references(() => users.id),
+  updatedAt: at("updated_at").notNull().defaultNow(),
+});
+
+export type Kelompok = typeof kelompok.$inferSelect;
+export type User = typeof users.$inferSelect;
+export type Period = typeof periods.$inferSelect;
+export type ReportRow = typeof reports.$inferSelect;
+export type ReportEvent = typeof reportEvents.$inferSelect;
+export type ReportStatus = ReportRow["status"];
+export type BulletSection = (typeof bulletSection.enumValues)[number];
+export type UserLevel = User["level"];
+export type UserRole = NonNullable<User["role"]>;
+export type NotulenVisibility = (typeof notulenVisibility.enumValues)[number];

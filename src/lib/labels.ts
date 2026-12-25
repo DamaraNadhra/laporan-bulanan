@@ -1,0 +1,58 @@
+import type { UserLevel, UserRole } from "@/lib/db/schema";
+import type { ItemKey } from "@/lib/report/types";
+import type { RefusedReason, ReportState } from "@/lib/report/state";
+
+export const ITEM_LABEL: Record<ItemKey, string> = {
+  absensi: "Absensi",
+  infaq: "Infaq",
+  sensus: "Sensus",
+  pembangunan: "Pembangunan",
+  kendala: "Kendala",
+  usulan: "Usulan",
+};
+
+/** What is still to be typed, shown under an unfinished item. */
+export const ITEM_HINT: Record<ItemKey, string> = {
+  absensi: "1 angka dan 4 persentase",
+  infaq: "1 angka dan 1 persentase",
+  sensus: "4 angka",
+  pembangunan: "Paling banyak 5 poin",
+  kendala: "Paling banyak 5 poin",
+  usulan: "Paling banyak 5 poin",
+};
+
+export const STATE_LABEL: Record<ReportState, string> = {
+  upcoming: "Belum dibuka",
+  draft: "Sedang diisi",
+  returned: "Dikembalikan KI",
+  reopened: "Dibuka lagi oleh admin",
+  submitted: "Menunggu persetujuan KI",
+  approved: "Disetujui KI",
+  locked: "Disetujui, terkunci",
+  closed: "Ditutup, tidak dikirim",
+};
+
+const ROLE_LABEL: Record<UserRole, string> = {
+  penerobos: "Penerobos",
+  ki: "KI",
+  ku: "KU",
+  pengurus: "Pengurus",
+};
+
+/** `Penerobos Sydney 1`, `KU desa`, `Admin` */
+export function roleLabel(user: { level: UserLevel; role: UserRole | null }, kelompokName?: string | null) {
+  if (user.level === "admin" || !user.role) return "Admin";
+  return `${ROLE_LABEL[user.role]} ${user.level === "desa" ? "desa" : (kelompokName ?? "")}`.trim();
+}
+
+export const REFUSED_TEXT: Record<RefusedReason, string> = {
+  upcoming: "Bulan ini belum bisa diisi.",
+  closed: "Bulan ini sudah ditutup. Minta admin membukanya lagi.",
+  incomplete: "Laporan belum lengkap. Isi semua bagian dulu.",
+  not_editable: "Laporan sedang tidak bisa diubah.",
+  not_submitted: "Laporan ini tidak sedang menunggu persetujuan.",
+  not_pullable: "Waktu untuk memperbaiki sudah habis. Minta admin membukanya lagi.",
+  not_locked: "Laporan ini tidak terkunci.",
+  changed: "Laporan berubah sejak Anda membukanya. Muat ulang, lalu periksa lagi.",
+  note_required: "Tulis dulu apa yang perlu diperbaiki.",
+};

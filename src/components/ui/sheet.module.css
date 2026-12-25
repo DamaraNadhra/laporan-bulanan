@@ -1,0 +1,101 @@
+.backdrop {
+  position: fixed;
+  inset: 0;
+  background: rgb(10 28 21 / 0.55);
+  opacity: calc(1 - var(--drawer-swipe-progress, 0));
+  transition: opacity 400ms var(--ease-sheet);
+}
+
+.backdrop[data-swiping] {
+  transition-duration: 0ms;
+}
+
+.backdrop[data-starting-style],
+.backdrop[data-ending-style] {
+  opacity: 0;
+}
+
+.viewport {
+  position: fixed;
+  inset: 0;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+}
+
+.sheet {
+  width: 100%;
+  max-width: 520px;
+  max-height: 88dvh;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: 12px 24px calc(24px + env(safe-area-inset-bottom, 0px));
+  border-radius: var(--radius-panel) var(--radius-panel) 0 0;
+  background: var(--paper);
+  outline: 0;
+  transform: translateY(var(--drawer-swipe-movement-y, 0px));
+  transition: transform 450ms var(--ease-sheet);
+}
+
+.sheet[data-swiping] {
+  transition-duration: 0ms;
+  user-select: none;
+}
+
+.sheet[data-starting-style],
+.sheet[data-ending-style] {
+  transform: translateY(100%);
+}
+
+.handle {
+  width: 40px;
+  height: 5px;
+  margin: 0 auto 16px;
+  border-radius: 3px;
+  background: var(--line);
+}
+
+.title {
+  font-size: var(--text-sheet-title);
+  font-weight: 800;
+  line-height: 1.15;
+}
+
+.description {
+  margin-top: 6px;
+  color: var(--muted);
+}
+
+.body {
+  margin-top: 18px;
+}
+
+/* A centred dialog where there is room and a mouse. */
+@media (min-width: 800px) {
+  .viewport {
+    align-items: center;
+  }
+
+  .sheet {
+    max-width: 440px;
+    padding: 28px;
+    border-radius: var(--radius-panel);
+    transition:
+      transform 200ms var(--ease-out),
+      opacity 200ms var(--ease-out);
+  }
+
+  .sheet[data-starting-style],
+  .sheet[data-ending-style] {
+    transform: scale(0.96);
+    opacity: 0;
+  }
+
+  .backdrop {
+    transition-duration: 200ms;
+  }
+
+  .handle {
+    display: none;
+  }
+}

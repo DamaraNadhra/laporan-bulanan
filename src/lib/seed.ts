@@ -1,0 +1,138 @@
+import { hashPassword } from "@/lib/auth/password";
+import { currentPeriod, defaultDeadline } from "@/lib/data/periods";
+import { changeReport, saveReport, type ReportPatch } from "@/lib/data/reports";
+import { kelompok, users, type UserLevel, type UserRole } from "@/lib/db/schema";
+import type { Db } from "@/lib/db/types";
+import { roleLabel } from "@/lib/labels";
+import type { Viewer } from "@/lib/permissions";
+import { ITEMS, type ItemKey } from "@/lib/report/types";
+import { getSettings, setSetting } from "@/lib/settings";
+import { addMonths, currentMonth, monthKey, type Month } from "@/lib/time";
+
+/** Every demo account has this password. Demo data is for trying the app out, never for a server people can reach. */
+export const DEMO_PASSWORD = "contoh-saja";
+
+const KELOMPOK = [
+  { slug: "sydney-1", name: "Sydney 1", timezone: "Australia/Sydney" },
+  { slug: "sydney-2", name: "Sydney 2", timezone: "Australia/Sydney" },
+  { slug: "cairns", name: "Cairns", timezone: "Australia/Brisbane" },
+  { slug: "brisbane", name: "Brisbane", timezone: "Australia/Brisbane" },
+  { slug: "auckland", name: "Auckland", timezone: "Pacific/Auckland" },
+];
+
+/** Made-up round figures. `size` is the total jamaah. */
+function exampleReport(size: number, hadir: number): Required<Pick<ReportPatch, ItemPatchKeys>> {
+  const rest = 100 - hadir;
+  return {
+    totalJamaah: size,
+    hadirPct: hadir,
+    terlambatPct: Math.round(rest * 0.3),
+    izinPct: Math.round(rest * 0.5),
+    tanpaKeteranganPct: rest - Math.round(rest * 0.3) - Math.round(rest * 0.5),
+    absensiRemarks: null,
+    wajibInfaq: Math.round(size * 0.8),
+    infaqPct: 90,
+    dewasaLaki: Math.round(size * 0.35),
+    dewasaWanita: Math.round(size * 0.35),
+    generus: Math.round(size * 0.2),
+    balita: Math.round(size * 0.1),
+    pembangunan: { none: false, points: ["Contoh: rak buku baru sudah dipasang.", "Contoh: cat ruang belajar selesai."] },
+    kendala: { none: false, points: ["Contoh: pemanas ruangan perlu diperbaiki."] },
+    usulan: { none: true, points: [] },
+  };
+}
+type ItemPatchKeys = Exclude<keyof ReportPatch, "infaqRemarks" | "sensusRemarks">;
+
+const ITEM_FIELDS: Record<ItemKey, ItemPatchKeys[]> = {
+  absensi: ["totalJamaah", "hadirPct", "terlambatPct", "izinPct", "tanpaKeteranganPct", "absensiRemarks"],
+  infaq: ["wajibInfaq", "infaqPct"],
+  sensus: ["dewasaLaki", "dewasaWanita", "generus", "balita"],
+  pembangunan: ["pembangunan"],
+  kendala: ["kendala"],
+  usulan: ["usulan"],
+};
+
+const pick = (report: ReportPatch, items: readonly ItemKey[]): ReportPatch =>
+  Object.fromEntries(items.flatMap((i) => ITEM_FIELDS[i]).map((f) => [f, report[f]]));
+
+/** Fills an empty database with five kelompok, an account for every role, and three months of reports. */
+export async function seedIfEmpty(db: Db, now = new Date()): Promise<boolean> {
+  if ((await db.select({ id: users.id }).from(users).limit(1)).length) return false;
+  const passwordHash = await hashPassword(DEMO_PASSWORD);
+
+  const addUser = async (username: string, level: UserLevel, role: UserRole | null, k?: { id: number; name: string }) => {
+    const [user] = await db
+      .insert(users)
+      .values({
+        username,
+        name: `Contoh ${roleLabel({ level, role }, k?.name)}`,
+        level,
+        role,
+        kelompokId: k?.id ?? null,
+        passwordHash,
+        // One account shows the question asked at the first login.
+        mustChangePassword: username === "ku-auckland",
+      })
+      .returning();
+    if (!user) throw new Error("Seed failed");
+    return user satisfies Viewer;
+  };
+
+  const admin = await addUser("admin", "admin", null);
+  await addUser("pengurus-desa", "desa", "pengurus");
+  await addUser("ku-desa", "desa", "ku");
+
+  const team = new Map<string, { id: number; penerobos: Viewer; ki: Viewer }>();
+  for (const [sortOrder, values] of KELOMPOK.entries()) {
+    const [k] = await db.insert(kelompok).values({ ...values, sortOrder }).returning();
+    if (!k) throw new Error("Seed failed");
+    const penerobos = await addUser(`penerobos-${k.slug}`, "kelompok", "penerobos", k);
+    const ki = await addUser(`ki-${k.slug}`, "kelompok", "ki", k);
+    await addUser(`ku-${k.slug}`, "kelompok", "ku", k);
+    if (k.slug === "sydney-1") await addUser(`pengurus-${k.slug}`, "kelompok", "pengurus", k);
+    team.set(k.slug, { id: k.id, penerobos, ki });
+  }
+
+  // Start two months back, so there is something to compare with.
+  await setSetting(db, admin, "firstMonth", monthKey(addMonths(currentMonth(now), -3)));
+  const current = await currentPeriod(db, now);
+  if (!current) throw new Error("Seed failed");
+  await setSetting(db, admin, "firstMonth", monthKey(addMonths(current, -2)));
+
+  const send = async (slug: string, month: Month, report: ReportPatch, at: Date, approve: boolean) => {
+    const t = team.get(slug);
+    if (!t) return;
+    const ref = { kelompokId: t.id, month };
+    await saveReport(db, t.penerobos, ref, report, at);
+    const sent = await changeReport(db, t.penerobos, ref, { type: "submit" }, { now: at });
+    if (approve) await changeReport(db, t.ki, ref, { type: "approve", revision: sent.revision }, { now: at });
+  };
+  const fill = async (slug: string, items: readonly ItemKey[], report: ReportPatch) => {
+    const t = team.get(slug);
+    if (t) await saveReport(db, t.penerobos, { kelompokId: t.id, month: current }, pick(report, items), now);
+  };
+
+  const sizes = { "sydney-1": 100, "sydney-2": 80, cairns: 40, brisbane: 60, auckland: 50 };
+  const settings = await getSettings(db);
+  for (const back of [2, 1]) {
+    const month = addMonths(current, -back);
+    const twoDaysEarly = new Date(defaultDeadline(month, settings).getTime() - 2 * 86_400_000);
+    for (const [slug, size] of Object.entries(sizes)) {
+      await send(slug, month, exampleReport(size - back, 80 - back), twoDaysEarly, true);
+    }
+  }
+
+  await send("sydney-1", current, exampleReport(100, 80), now, false);
+  // A sharp drop, so the "Coba cek lagi" warning has an example.
+  await send(
+    "sydney-2",
+    current,
+    { ...exampleReport(80, 50), izinPct: 20, absensiRemarks: "Contoh: banyak yang mudik." },
+    now,
+    true,
+  );
+  await fill("cairns", ITEMS.filter((i) => i !== "absensi"), exampleReport(40, 80));
+  await fill("brisbane", ["absensi", "infaq", "sensus", "pembangunan"], exampleReport(60, 80));
+  await fill("auckland", ["sensus", "pembangunan"], exampleReport(50, 80));
+  return true;
+}

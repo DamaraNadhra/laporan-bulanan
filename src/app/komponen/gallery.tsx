@@ -1,0 +1,83 @@
+"use client";
+
+import { useState } from "react";
+import { AppShell } from "@/components/ui/app-shell";
+import { Button } from "@/components/ui/button";
+import { NumberField, TextArea, TextField } from "@/components/ui/field";
+import { ItemCard, SummaryLine } from "@/components/ui/item-card";
+import { ProgressDots } from "@/components/ui/progress-dots";
+import { Sheet, SheetClose } from "@/components/ui/sheet";
+import { Tag } from "@/components/ui/tag";
+import { Warning } from "@/components/ui/warning";
+import { headcount } from "@/lib/report/calc";
+import { progress } from "@/lib/report/progress";
+import { emptyFigures } from "@/lib/report/types";
+
+const example = progress({ ...emptyFigures(), wajibInfaq: 80, infaqPct: 90, kendala: { none: true, points: [] } });
+
+export function Gallery() {
+  const [percent, setPercent] = useState<number | null>(72.5);
+  const [total, setTotal] = useState<number | null>(80);
+  return (
+    <AppShell
+      left="Komponen"
+      right="1 dari 2"
+      account={{ name: "Contoh Penerobos", username: "penerobos-contoh", role: "Penerobos Contoh" }}
+      title="Berapa persen yang hadir?"
+      lead="Semua komponen dasar dengan contoh isinya."
+      hero={
+        <div style={{ display: "grid", gap: 20 }}>
+          <div style={{ display: "flex", alignItems: "center", gap: 16 }}>
+            <NumberField kind="percent" big value={percent} onChange={setPercent} aria-label="Persen hadir" />
+            <strong>{percent === null || total === null ? "" : `${headcount(total, percent)} orang`}</strong>
+          </div>
+          <ProgressDots progress={example} />
+        </div>
+      }
+      footer={<Button icon="send">Tombol utama</Button>}
+    >
+      <div style={{ display: "grid", gap: 20 }}>
+        <ItemCard icon="user-check" name="Absensi" hint="1 angka dan 4 persentase" href="/komponen" />
+        <div>
+          <SummaryLine icon="hand-coins" name="Infaq" value="90%" />
+          <SummaryLine icon="traffic-cone" name="Kendala" value="Tidak ada" />
+        </div>
+        <Warning>Hadir turun 28 poin dari Februari (76%).</Warning>
+        <Warning title="Belum tersimpan" tone="danger">
+          Sambungan terputus. Coba simpan lagi.
+        </Warning>
+        <div style={{ display: "flex", flexWrap: "wrap", gap: 8 }}>
+          <Tag tone="belum">Belum</Tag>
+          <Tag tone="cek">Perlu dicek</Tag>
+          <Tag tone="tunggu">Menunggu KI</Tag>
+          <Tag tone="ok">Disetujui</Tag>
+        </div>
+        <label style={{ display: "flex", alignItems: "center", justifyContent: "space-between" }}>
+          <strong>Total jamaah</strong>
+          <NumberField kind="count" value={total} onChange={setTotal} />
+        </label>
+        <TextField label="Nama" hint="Petunjuk singkat di bawah isian." />
+        <TextField label="Nomor HP" defaultValue="abc" error="Isi dengan angka saja." />
+        <TextArea label="Kalau sudah benar, apa sebabnya?" />
+        <Button tone="outline" disabled>
+          Tidak aktif
+        </Button>
+        <Sheet
+          title="Apa yang perlu diperbaiki?"
+          description="Catatan ini dibaca penerobos."
+          trigger={<Button tone="outline">Buka lembar</Button>}
+        >
+          <div style={{ display: "grid", gap: 16 }}>
+            <TextArea label="Catatan" />
+            <div style={{ display: "grid", gridTemplateColumns: "1fr 1.6fr", gap: 10 }}>
+              <SheetClose>
+                <Button tone="outline">Batal</Button>
+              </SheetClose>
+              <Button>Kembalikan</Button>
+            </div>
+          </div>
+        </Sheet>
+      </div>
+    </AppShell>
+  );
+}

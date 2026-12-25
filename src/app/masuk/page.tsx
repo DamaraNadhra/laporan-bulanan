@@ -1,0 +1,24 @@
+import type { Metadata } from "next";
+import { redirect } from "next/navigation";
+import { Logo } from "@/components/ui/logo";
+import { getViewer } from "@/lib/auth/current";
+import { routes } from "@/lib/routes";
+import { LoginForm } from "./login-form";
+import styles from "./masuk.module.css";
+
+export const metadata: Metadata = { title: "Masuk" };
+
+export default async function LoginPage() {
+  if (await getViewer()) redirect(routes.home);
+  return (
+    <main className={styles.page}>
+      <div className={styles.intro}>
+        <Logo />
+        <h1 className={styles.title}>Masuk untuk isi atau lihat laporan</h1>
+      </div>
+      <div className={styles.panel}>
+        <LoginForm />
+      </div>
+    </main>
+  );
+}

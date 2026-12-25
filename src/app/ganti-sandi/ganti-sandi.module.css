@@ -1,0 +1,9 @@
+.form {
+  display: grid;
+  gap: 20px;
+  max-width: 440px;
+}
+
+.form .form {
+  gap: 20px;
+}

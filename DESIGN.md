@@ -1,0 +1,42 @@
+# Design
+
+Design A, "Satu per satu": the site asks for one thing at a time and always leads to the next unfinished item. People use it once a month, mostly on a phone. Source: page A of the [Doop canvas](https://doop.design/c/oZ0mMWdckr).
+
+Every page is a dark green ground with a bar and one plain-language title, and a white panel with rounded top corners that holds the content (`AppShell`). The title says where things stand ("Tinggal 3 lagi, lalu kirim"), not what the page is called.
+
+## Tokens (`src/app/globals.css`)
+
+| Token | Value | Use |
+| --- | --- | --- |
+| `--deep` | `#194a3a` | Ground, main buttons, finished marks, small headings |
+| `--mid` | `#5e9f88` | Progress, waiting marks, focus ring. Not for small text |
+| `--ink`, `--muted` | `#17211d`, `#4b5f56` | Text, secondary text |
+| `--on-deep` | `#d4e4dc` | Secondary text on green |
+| `--line`, `--tint` | `#d4e4dc`, `#e0ece6` | Dividers; bar tracks and chosen chips |
+| `--danger`, `--danger-tint` | `#b3261e`, `#fcebe9` | Unfinished, or failed |
+| `--warn`, `--warn-tint` | `#7a4a00`, `#ffefcf` | "Coba cek lagi", which never blocks |
+| `--radius-small` / `-control` / `-panel` | 12 / 16 / 28px | Small inputs; buttons, fields and cards; panel and sheets |
+| `--gutter` | 24px, 56px from 800px wide | Side space |
+
+Red and amber carry meaning only. Say the same thing in words or with an icon too, never by colour alone.
+
+## Type
+
+Atkinson Hyperlegible Next, self-hosted, with tabular figures. Titles are 800 weight at `--text-title`, a question in a form step uses `--text-question`, names and labels are 700, text is 16px or more in inputs so phones do not zoom.
+
+## Components (`src/components/ui`)
+
+`AppShell`, `Button` / `ButtonLink` / `SubmitButton`, `TextField`, `PasswordField`, `TextArea`, `NumberField`, `ItemCard` (unfinished), `SummaryLine` (finished), `ProgressDots`, `Warning`, `Tag`, `Sheet`, `Icon`, `Logo`. See them at `/komponen`.
+
+- Icons are Lucide through `Icon`, one stroke weight. Each report item has its own in `ITEM_ICON`.
+- `Sheet` slides up on a phone and is a centred dialog from 800px. Use it for a short decision, not for a form step.
+- The next step is one full-width button at the bottom of the screen.
+- Touch targets are at least 44px.
+
+## Motion
+
+Press feedback scales to 0.97 in 140ms. The sheet takes 450ms on a phone and 200ms on desktop. Nothing else moves. Hover styles sit behind `(hover: hover) and (pointer: fine)`, and `prefers-reduced-motion` is respected.
+
+## Words
+
+Plain Indonesian, "Anda". A button names what it does ("Kirim ke KI"). An error says what is wrong and what to do next.

@@ -1,0 +1,28 @@
+.tag {
+  display: inline-block;
+  padding: 3px 10px;
+  border-radius: 999px;
+  font-size: var(--text-small);
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.belum {
+  background: var(--danger-tint);
+  color: var(--danger);
+}
+
+.cek {
+  background: var(--warn-tint);
+  color: var(--warn);
+}
+
+.ok {
+  background: var(--deep);
+  color: var(--paper);
+}
+
+.tunggu {
+  background: var(--tint);
+  color: var(--deep);
+}
