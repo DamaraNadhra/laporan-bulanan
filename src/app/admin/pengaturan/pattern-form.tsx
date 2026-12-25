@@ -45,7 +45,7 @@ export function PatternForm({ pattern: saved }: { pattern: string }) {
         />
         <div className={styles.chips}>
           {PARTS.map((p) => (
-            <button key={p} type="button" className={styles.chip} onClick={() => insert(p)} aria-label={`Sisipkan ${p}`}>
+            <button key={p} type="button" className={styles.chip} onClick={() => insert(p)} aria-label={`Sisipkan ${p}, ${p === p.toLowerCase() ? "huruf kecil" : "huruf besar"}`}>
               {p}
             </button>
           ))}
