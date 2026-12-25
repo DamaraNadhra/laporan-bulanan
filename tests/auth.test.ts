@@ -69,7 +69,7 @@ describe("rate limit", () => {
 
   it("does not lock other people", async () => {
     await failFiveTimes();
-    expect(await tryLogin("ki-satu", "salah")).toMatchObject({ error: "invalid" });
+    expect(await tryLogin("imam-satu", "salah")).toMatchObject({ error: "invalid" });
   });
 
   it("starts counting again after a correct password", async () => {
