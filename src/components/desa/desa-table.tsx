@@ -1,12 +1,10 @@
 import clsx from "clsx";
 import { Fragment, type ReactNode } from "react";
-import { Icon, type IconName } from "@/components/ui/icons";
-import type { DesaMonth, DesaRow } from "@/lib/data/desa";
-import type { BulletSection } from "@/lib/db/schema";
+import type { DesaMonth } from "@/lib/data/desa";
 import { FIGURE_LABEL } from "@/lib/labels";
 import { boardStatus, boardSteps } from "@/lib/report/board";
 import type { DesaTotals } from "@/lib/report/calc";
-import { coverage, earlierLines, pointCount, rowSource, totalSource, type CellSource } from "@/lib/report/desa-cells";
+import { coverage, earlierLines, rowSource, totalSource, type CellSource } from "@/lib/report/desa-cells";
 import { formatNumber, formatPercent } from "@/lib/report/format";
 import { SENSUS_FIELDS, type ReportFigures } from "@/lib/report/types";
 import { StepMark } from "./step-mark";
@@ -14,9 +12,6 @@ import styles from "./desa-table.module.css";
 
 export interface Column {
   label: string;
-  /** With an icon, the column starts an item: `Absensi` above `Hadir`. */
-  item?: string;
-  icon?: IconName;
   /** Gets more room, for a bar or a comparison. */
   wide?: boolean;
   cell: (source: CellSource) => ReactNode;
@@ -90,13 +85,6 @@ export const COLUMNS = {
   tidakInfaq: share("Tidak infaq", (t) => t.infaq?.tidakInfaqPct, (t) => t.infaq?.tidakInfaq),
   sensusParts: SENSUS_FIELDS.map((field) => count(FIGURE_LABEL[field], (t) => t.sensus?.[field], null)),
   sensusTotal: count("Total", (t) => t.sensus?.total, "sensus"),
-  points: (label: string, section: BulletSection): Column => ({
-    label,
-    cell: (s) => {
-      const n = pointCount(s, section);
-      return typeof n === "number" ? <Value value={formatNumber(n)} note="poin" /> : <span className={styles.none}>{n}</span>;
-    },
-  }),
 };
 
 /**
@@ -107,41 +95,29 @@ export function DesaTable({
   data,
   now,
   columns,
-  many = false,
   remark,
-  action,
 }: {
   data: DesaMonth;
   now: Date;
   columns: Column[];
-  /** Needs a wide screen. */
-  many?: boolean;
   /** Across the full width below a kelompok's figures. */
   remark?: (figures: ReportFigures) => ReactNode;
-  /** Under the kelompok's name. */
-  action?: (row: DesaRow) => ReactNode;
 }) {
   const cells = (source: CellSource) =>
     columns.map((c) => (
-      <td key={c.label} className={clsx(c.wide && styles.wide)} data-label={c.item && c.item !== c.label ? `${c.item}, ${c.label.toLowerCase()}` : c.label}>
+      <td key={c.label} className={clsx(c.wide && styles.wide)} data-label={c.label}>
         {c.cell(source)}
       </td>
     ));
   return (
-    <div className={clsx(styles.wrap, many && styles.many)}>
+    <div className={styles.wrap}>
       <table className={styles.table}>
         <thead>
           <tr>
             <th scope="col">Kelompok</th>
             {columns.map((c) => (
               <th key={c.label} scope="col">
-                {c.item && c.icon && (
-                  <span className={clsx(styles.item, c.item !== c.label && styles.group)}>
-                    <Icon name={c.icon} />
-                    {c.item}
-                  </span>
-                )}
-                {c.item !== c.label && c.label}
+                {c.label}
               </th>
             ))}
           </tr>
@@ -155,9 +131,7 @@ export function DesaTable({
               <tr>
                 <th scope="row">
                   <span className={styles.name}>{report.kelompok.name}</span>
-                  {figures ? (
-                    action?.(row)
-                  ) : (
+                  {!figures && (
                     <span className={clsx(styles.note, status.missing && styles.missing)}>
                       {report.progress.done}/{report.progress.total} selesai
                     </span>

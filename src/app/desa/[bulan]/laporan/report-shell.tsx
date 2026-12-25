@@ -1,0 +1,64 @@
+import Link from "next/link";
+import { DesaTabs } from "@/components/desa/desa-tabs";
+import { desaMonthPicker } from "@/components/desa/month-picker";
+import { AppShell } from "@/components/ui/app-shell";
+import { Icon } from "@/components/ui/icons";
+import { PdfLink } from "@/components/ui/pdf-link";
+import { Warning } from "@/components/ui/warning";
+import { getAccount } from "@/lib/data/account";
+import type { DesaMonth } from "@/lib/data/desa";
+import { getDb } from "@/lib/db/client";
+import { PDF_FAILED } from "@/lib/pdf-response";
+import type { Viewer } from "@/lib/permissions";
+import { counted } from "@/lib/report/desa-cells";
+import { routes } from "@/lib/routes";
+import styles from "./report-shell.module.css";
+
+/** Around both forms of the desa report: on one page, and with a page for every item. */
+export async function ReportShell({
+  viewer,
+  data,
+  now,
+  search,
+  form,
+  children,
+}: {
+  viewer: Viewer;
+  data: DesaMonth;
+  now: Date;
+  search: Record<string, string | string[] | undefined>;
+  form: "one-page" | "items";
+  children: React.ReactNode;
+}) {
+  const { period, approved, rows } = data;
+  const onePage = form === "one-page";
+  return (
+    <AppShell
+      wide
+      papers={approved > 0}
+      left={viewer.level === "admin" ? "Beranda" : "Desa"}
+      back={viewer.level === "admin" ? routes.home : undefined}
+      right={await desaMonthPicker(period, onePage ? routes.desaReport : routes.desaItems, now)}
+      account={await getAccount(getDb(), viewer)}
+      title={approved === 0 ? `Belum ada laporan ${period.label}` : approved === rows.length ? "Laporan desa sudah lengkap" : "Laporan desa belum lengkap"}
+      lead={approved === 0 ? "Laporan desa dibuat dari laporan kelompok yang sudah disetujui KI." : counted(data)}
+      aside={<DesaTabs current="laporan" month={period.key} />}
+      hero={
+        approved > 0 && (
+          <div className={styles.downloads}>
+            <PdfLink href={(onePage ? routes.desaReportPdf : routes.desaItemsPdf)(period.key)}>
+              {onePage ? "Unduh PDF" : "Unduh PDF per bagian"}
+            </PdfLink>
+            <Link className={styles.other} href={(onePage ? routes.desaItems : routes.desaReport)(period.key)}>
+              {onePage ? "Lihat laporan per bagian" : "Lihat laporan satu lembar"}
+              <Icon name="chevron-right" size={20} />
+            </Link>
+          </div>
+        )
+      }
+    >
+      {PDF_FAILED in search && <Warning title="PDF belum bisa dibuat">Coba unduh lagi sebentar lagi.</Warning>}
+      {approved > 0 ? children : <p>Lihat tab Papan untuk tahu kelompok mana yang belum selesai.</p>}
+    </AppShell>
+  );
+}
