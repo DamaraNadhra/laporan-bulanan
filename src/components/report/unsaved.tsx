@@ -28,7 +28,7 @@ export function SaveProblem({ name, view, queue }: { name: ReportName; view: Sav
     return (
       <Warning title="Anda sudah keluar" tone="danger">
         {count} isian belum terkirim, tapi aman di perangkat ini.{" "}
-        <a href={withReturn(routes.login, routes.report(name.kelompok, name.month))}>Masuk lagi</a> untuk mengirimnya.
+        <a href={withReturn(routes.login, routes.report(name.kelompok, name.month))}>Masuk&nbsp;lagi</a> untuk mengirimnya.
       </Warning>
     );
   }
