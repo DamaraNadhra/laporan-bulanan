@@ -51,7 +51,7 @@ export const users = pgTable(
   "users",
   {
     id: serial("id").primaryKey(),
-    /** What people type to log in, always lowercase, such as `penerobos-sydney-1`. */
+    /** What people type to log in, always lowercase, such as `penerobos-sydney-1`. A KI has `imam-`. */
     username: text("username").notNull().unique(),
     name: text("name").notNull(),
     level: userLevel("level").notNull(),
