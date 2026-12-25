@@ -6,7 +6,7 @@ import { ReportShell } from "../report-shell";
 
 export async function generateMetadata({ params }: PageProps<"/desa/[bulan]/laporan/per-bagian">): Promise<Metadata> {
   const { data } = await loadDesaMonth(params, routes.desaItems, new Date());
-  return { title: `Laporan desa per bagian, ${data.period.label}` };
+  return { title: `Laporan ${data.name} per bagian, ${data.period.label}` };
 }
 
 /** Every item on its own page, all kelompok side by side. What is on the papers here is also the PDF. */

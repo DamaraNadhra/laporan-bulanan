@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it } from "vitest";
-import { getDesaMonth } from "@/lib/data/desa";
+import { getDesa, getDesaMonth } from "@/lib/data/desa";
 import { changeReport, listReports, saveReport, type ReportPatch } from "@/lib/data/reports";
 import { getSheet } from "@/lib/data/sheet";
 import { ForbiddenError, NotFoundError } from "@/lib/errors";
@@ -99,6 +99,15 @@ describe("desa figures", () => {
 });
 
 describe("the desa report on one page", () => {
+  it("knows its desa and kelompok, for desa and admin only", async () => {
+    for (const viewer of [w.desa, w.admin]) {
+      const desa = await getDesa(w.db, viewer);
+      expect(desa).toMatchObject({ name: "Desa Timur", kelompok: [{ name: "Satu" }, { name: "Dua" }] });
+      expect((await getDesaMonth(w.db, viewer, march, now)).name).toBe(desa.name);
+    }
+    await expect(getDesa(w.db, w.ki)).rejects.toThrow(ForbiddenError);
+  });
+
   it("counts hadir and terlambat as kelancaran, over approved kelompok only", async () => {
     await send(w.penerobos, w.ki, march);
     await send(w.penerobosDua, null, march, { totalJamaah: 50, hadirPct: 40, terlambatPct: 20, wajibInfaq: 30, infaqPct: 50 });
@@ -127,12 +136,12 @@ describe("the desa report on one page", () => {
     const item = (...points: string[]) => ({ none: points.length === 0, points });
     const sources = [
       { label: "Auckland", figures: figures({ pembangunan: item("Lampu parkir", "Gate") }) },
-      { label: "Cairns, Februari", figures: figures({ pembangunan: item("Atap") }) },
+      { label: "Cairns - Desa Timur", figures: figures({ pembangunan: item("Atap") }) },
     ];
     expect(mergePoints(sources, "pembangunan")).toEqual([
       { text: "Lampu parkir", label: "Auckland" },
       { text: "Gate", label: "Auckland" },
-      { text: "Atap", label: "Cairns, Februari" },
+      { text: "Atap", label: "Cairns - Desa Timur" },
     ]);
     expect(mergePoints(sources, "kendala")).toEqual([]);
   });

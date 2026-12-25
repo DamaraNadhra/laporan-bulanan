@@ -78,7 +78,8 @@ export function DesaSheet({ data }: { data: DesaMonth }) {
     <Papers>
       <Paper
         large={points.pembangunan.length + points.kendala.length + points.usulan.length <= LARGE_UP_TO}
-        title="Laporan desa"
+        smallest={0.8}
+        title={data.name}
         month={data.period.label}
         lead={absent.length ? `${coverage(data)} terhitung. Belum disetujui KI: ${absent.join(", ")}.` : counted(data)}
         footer={

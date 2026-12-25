@@ -36,7 +36,7 @@ export async function ReportShell({
     <AppShell
       wide
       papers={approved > 0}
-      left={viewer.level === "admin" ? "Beranda" : "Desa"}
+      left={viewer.level === "admin" ? "Beranda" : data.name}
       back={viewer.level === "admin" ? routes.home : undefined}
       right={await desaMonthPicker(period, onePage ? routes.desaReport : routes.desaItems, now)}
       account={await getAccount(getDb(), viewer)}

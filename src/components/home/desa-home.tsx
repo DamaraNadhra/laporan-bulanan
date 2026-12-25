@@ -3,7 +3,7 @@ import { DesaTabs } from "@/components/desa/desa-tabs";
 import { desaMonthPicker } from "@/components/desa/month-picker";
 import { AppShell } from "@/components/ui/app-shell";
 import { getAccount } from "@/lib/data/account";
-import { getDesaMonth } from "@/lib/data/desa";
+import { getDesa, getDesaMonth } from "@/lib/data/desa";
 import { currentPeriod } from "@/lib/data/periods";
 import { getDb } from "@/lib/db/client";
 import type { Viewer } from "@/lib/permissions";
@@ -25,7 +25,7 @@ export async function DesaHome({ viewer, month }: { viewer: Viewer; month?: Mont
   const shown = month ?? (await currentPeriod(db, now));
   if (!shown) {
     return (
-      <AppShell left="Desa" account={account} title="Belum ada bulan yang dibuka">
+      <AppShell left={(await getDesa(db, viewer)).name} account={account} title="Belum ada bulan yang dibuka">
         <p>Laporan akan muncul di sini saat bulan pertama dibuka.</p>
       </AppShell>
     );
@@ -36,7 +36,7 @@ export async function DesaHome({ viewer, month }: { viewer: Viewer; month?: Mont
   return (
     <AppShell
       wide
-      left={viewer.level === "admin" ? "Beranda" : "Desa"}
+      left={viewer.level === "admin" ? "Beranda" : data.name}
       back={viewer.level === "admin" ? routes.home : undefined}
       right={await desaMonthPicker(period, routes.desaStatus, now)}
       account={account}

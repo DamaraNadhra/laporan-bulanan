@@ -50,7 +50,7 @@ download penerobos-sydney-2 "/laporan/sydney-2/$month/lembar/pdf" sydney-2.pdf 1
 if pdftotext "$out/sydney-2.pdf" - | grep -q DRAF; then fail "The approved report says DRAF"; fi
 download ku-sydney-1 "/laporan/sydney-1/$month/lembar/pdf" sydney-1-draf.pdf 1 "DRAF - belum disetujui KI"
 download pengurus-desa "/laporan/sydney-2/$month/lembar/pdf" sydney-2-desa.pdf 1 "Disetujui KI"
-download pengurus-desa "/desa/$month/laporan/pdf" desa.pdf 1 "Kelancaran absensi/sambung"
+download pengurus-desa "/desa/$month/laporan/pdf" desa.pdf 1 "Desa Timur"
 download pengurus-desa "/desa/$month/laporan/per-bagian/pdf" desa-per-bagian.pdf 6 "Halaman 6 dari 6"
 
 status penerobos-sydney-1 "/laporan/sydney-2/$month/lembar/pdf" 404
