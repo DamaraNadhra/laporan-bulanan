@@ -1,0 +1,128 @@
+.headingRow {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 1em;
+}
+
+.legend {
+  display: flex;
+  align-items: center;
+  gap: 0.55em;
+  color: var(--muted);
+}
+
+.legend::before {
+  content: "";
+  width: 3px;
+  height: 1.05em;
+  border-radius: 2px;
+  background: var(--ink);
+}
+
+.bars {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  column-gap: 2.4em;
+}
+
+.bar {
+  padding: 0.7em 0;
+  border-bottom: 1px solid var(--line);
+}
+
+.bar p {
+  display: flex;
+  align-items: baseline;
+  gap: 0.65em;
+  color: var(--muted);
+}
+
+.bar strong {
+  flex: 1;
+  color: var(--ink);
+  font-size: 1.07em;
+}
+
+.bar .percent {
+  flex: none;
+  min-width: 2.6em;
+  font-size: 1.27em;
+  text-align: right;
+}
+
+.track {
+  position: relative;
+  height: 0.66em;
+  margin-top: 0.45em;
+  border-radius: 1em;
+  background: var(--tint);
+}
+
+.track span {
+  position: absolute;
+  inset: 0 auto 0 0;
+  border-radius: 1em;
+  background: var(--mid);
+}
+
+/* Last month. */
+.track i {
+  position: absolute;
+  top: -0.27em;
+  bottom: -0.27em;
+  width: 3px;
+  margin-left: -1.5px;
+  border-radius: 2px;
+  background: var(--ink);
+}
+
+.before {
+  margin-top: 0.5em;
+  color: var(--muted);
+}
+
+.two {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 2.4em;
+}
+
+.line {
+  display: flex;
+  justify-content: space-between;
+  gap: 1em;
+  padding: 0.5em 0;
+  border-bottom: 1px solid var(--line);
+}
+
+.line strong {
+  text-align: right;
+}
+
+.three {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 1.75em;
+  font-size: 0.94em;
+  line-height: 1.36;
+}
+
+/* A phone, where the paper is not A4. */
+@container paper (max-width: 700px) {
+  .headingRow {
+    display: block;
+  }
+
+  .bars,
+  .two,
+  .three {
+    grid-template-columns: 1fr;
+  }
+
+  .two,
+  .three {
+    gap: 28px;
+    font-size: 1em;
+  }
+}

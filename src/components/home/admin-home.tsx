@@ -119,6 +119,11 @@ export async function AdminHome({ viewer }: { viewer: Viewer }) {
               <ReportRows reports={reports} />
             </section>
           )}
+          {period && (
+            <Rows>
+              <Row href={routes.desaStatus(period.key)} icon="chart-column" name="Papan desa" detail="Status, angka, dan laporan desa dalam PDF" />
+            </Rows>
+          )}
         </div>
         <section>
           <h2 className={styles.heading}>Atur</h2>

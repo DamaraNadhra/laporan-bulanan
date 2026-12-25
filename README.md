@@ -46,6 +46,10 @@ The password is `contoh-saja` for all of them.
 
 While `pnpm dev:local` runs, http://localhost:3100/komponen shows every base component.
 
+## PDFs
+
+"Unduh PDF" opens the page people see in headless Chromium, with their own session, and prints it to A4. On your own computer this uses the installed Google Chrome; `CHROMIUM_PATH` picks another one. The Docker image contains Chromium. Two PDFs are made at a time, so allow about 1 GB of memory for the app. `scripts/check-pdf.sh` downloads and checks real PDFs from the running containers, and CI keeps them as the `pdf` artifact.
+
 ## On a server
 
 `docker-compose.yml` is for your own computer. A server needs `DATABASE_URL`, `SEED_DEMO_DATA=false`, HTTPS in front, and no `COOKIE_SECURE` (cookies are then sent over HTTPS only). The proxy must set `X-Forwarded-For`, which the login limit uses. The container migrates the database when it starts.

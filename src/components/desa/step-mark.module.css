@@ -1,0 +1,38 @@
+.mark {
+  position: relative;
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  background: var(--paper);
+}
+
+.small {
+  width: 20px;
+  height: 20px;
+}
+
+.done {
+  background: var(--deep);
+  color: var(--paper);
+}
+
+.missing {
+  border: 4px solid var(--danger);
+}
+
+.waiting {
+  background: var(--mid);
+  color: var(--ink);
+}
+
+.ahead {
+  border: 3px solid color-mix(in srgb, var(--mid) 55%, var(--paper));
+}
+
+.small.missing,
+.small.ahead {
+  border-width: 2.5px;
+}

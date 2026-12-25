@@ -132,6 +132,7 @@ describe("warnings", () => {
     expect(warnings({ ...complete, hadirPct: 52.5, izinPct: 29.9, terlambatPct: 12.6 }, last)[0]?.message).toBe(
       "Hadir turun 27,5 poin dari Februari (80%).",
     );
+    expect(warnings({ ...complete, dewasaLaki: 120 }, last)[0]?.message).toMatch(/^Total sensus naik \d+ \([\d,]+%\) dari 200 jiwa di Februari\.$/);
   });
 });
 

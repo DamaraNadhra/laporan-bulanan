@@ -5,7 +5,7 @@ import { changeReport, editReport, getReport, listKelompokReports, listReportEve
 import { periods } from "@/lib/db/schema";
 import { ForbiddenError, NotFoundError, RuleError } from "@/lib/errors";
 import type { Viewer } from "@/lib/permissions";
-import { earlierText, itemHeadline } from "@/lib/report/compare";
+import { changeFrom, changeText, earlierReports, earlierText, itemHeadline } from "@/lib/report/compare";
 import { offers, reportLead, reportTitle, reportToShow } from "@/lib/report/overview";
 import { safePath, withReturn } from "@/lib/routes";
 import { timeLeft } from "@/lib/time";
@@ -201,13 +201,40 @@ describe("comparing", () => {
     const r = figures(COMPLETE);
     expect(itemHeadline(r, "absensi", february)).toEqual({ value: "80% hadir", note: "160 orang, naik 4 poin dari Februari" });
     expect(itemHeadline(r, "infaq", february)?.note).toBe("135 orang, naik 5,5 poin dari Februari");
-    expect(itemHeadline(r, "sensus", february)).toEqual({ value: "200 jiwa", note: "naik 1 dari Februari" });
+    expect(itemHeadline(r, "sensus", february)).toEqual({ value: "200 jiwa", note: "naik 1 (0,5%) dari Februari" });
     expect(itemHeadline(r, "sensus", null)).toEqual({ value: "200 jiwa", note: null });
     expect(itemHeadline(r, "kendala", february)?.value).toBe("Tidak ada");
     expect(itemHeadline(figures(), "absensi", february)).toBeNull();
     expect(earlierText("percent", 48, february, (f) => f.hadirPct)).toBe("Februari 76%, turun 28 poin");
     expect(earlierText("percent", null, february, (f) => f.hadirPct)).toBe("Februari 76%");
     expect(earlierText("percent", 48, { name: "Maret 2026", figures: figures() }, (f) => f.hadirPct)).toBeNull();
+  });
+
+  it("gives the change in sensus as a percentage too", () => {
+    expect(changeFrom("sensus", 136, 135, "November")).toBe("naik 1 (0,7%) dari November");
+    expect(changeFrom("sensus", 98, 100, "November")).toBe("turun 2 (2%) dari November");
+    expect(changeFrom("sensus", 105, 100, "Desember 2025")).toBe("naik 5 (5%) dari Desember 2025");
+    expect(changeFrom("sensus", 136, 136, "November")).toBe("sama seperti November");
+    expect(changeText("sensus", 5, 0)).toBe("naik 5");
+    expect(changeText("sensus", 5001, 5000)).toBe("naik 1 (<0,1%)");
+    expect(changeText("sensus", 136, null)).toBeNull();
+    expect(changeText("count", 136, 135)).toBe("naik 1");
+  });
+
+  it("uses an earlier month only once the KI has approved it", async () => {
+    const previous = async (viewer: Viewer) => {
+      const all = await listKelompokReports(w.db, viewer, w.satu.id, now);
+      const report = all.find((r) => r.period.key === "2027-04");
+      return report && earlierReports(report, all).previous;
+    };
+    await saveReport(w.db, w.penerobos, ref, COMPLETE, now);
+    for (const viewer of [w.penerobos, w.ki, w.admin]) expect(await previous(viewer)).toBeNull();
+    const sent = await send();
+    for (const viewer of [w.penerobos, w.ki, w.admin]) expect(await previous(viewer)).toBeNull();
+    await changeReport(w.db, w.ki, ref, { type: "approve", revision: sent.revision }, { now });
+    for (const viewer of [w.penerobos, w.ki, w.admin, w.desa]) expect(await previous(viewer)).toMatchObject({ name: "Maret" });
+    await reopenReport(w.db, w.admin, ref, "Salah angka", now);
+    expect(await previous(w.ki)).toBeNull();
   });
 });
 

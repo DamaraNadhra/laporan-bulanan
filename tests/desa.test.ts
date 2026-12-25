@@ -1,0 +1,191 @@
+import { beforeEach, describe, expect, it } from "vitest";
+import { getDesaMonth } from "@/lib/data/desa";
+import { changeReport, listReports, saveReport, type ReportPatch } from "@/lib/data/reports";
+import { getSheet } from "@/lib/data/sheet";
+import { ForbiddenError, NotFoundError } from "@/lib/errors";
+import type { Viewer } from "@/lib/permissions";
+import { boardStatus, boardSteps } from "@/lib/report/board";
+import { comparisonNotes, counted, earlierLines, ownTotals, pointCount, rowSource, totalSource } from "@/lib/report/desa-cells";
+import { desaSummary, sheetSummary, unrecordedText } from "@/lib/report/sheet-text";
+import { absensi } from "@/lib/report/calc";
+import { earlierLine } from "@/lib/report/compare";
+import { setSetting } from "@/lib/settings";
+import { formatMoment, type Month } from "@/lib/time";
+import { COMPLETE, figures, testWorld } from "./helpers";
+
+const march: Month = { year: 2027, month: 3 };
+const february: Month = { year: 2027, month: 2 };
+const now = new Date("2027-04-02T00:00:00Z");
+
+let w: Awaited<ReturnType<typeof testWorld>>;
+beforeEach(async () => {
+  w = await testWorld();
+});
+
+async function send(penerobos: Viewer, ki: Viewer | null, month: Month, patch: ReportPatch = {}, at = now) {
+  const ref = { kelompokId: penerobos.kelompokId ?? 0, month };
+  await saveReport(w.db, penerobos, ref, { ...COMPLETE, ...patch }, at);
+  const { revision } = await changeReport(w.db, penerobos, ref, { type: "submit" }, { now: at });
+  if (ki) await changeReport(w.db, ki, ref, { type: "approve", revision }, { now: at });
+}
+
+describe("desa figures", () => {
+  it("count approved reports only, for admin too", async () => {
+    await send(w.penerobos, w.ki, march);
+    await send(w.penerobosDua, null, march, { totalJamaah: 50 });
+    for (const viewer of [w.desa, w.admin]) {
+      const data = await getDesaMonth(w.db, viewer, march, now);
+      expect(data.rows.map((r) => r.figures?.totalJamaah ?? null)).toEqual([200, null]);
+      expect(data.totals.absensi).toMatchObject({ total: 200, hadir: 160, counted: 1 });
+      expect(counted(data)).toBe("1 dari 2 kelompok terhitung. Sisanya belum disetujui KI.");
+    }
+  });
+
+  it("drop a report the moment admin reopens it", async () => {
+    await send(w.penerobos, w.ki, march);
+    await changeReport(w.db, w.admin, { kelompokId: w.satu.id, month: march }, { type: "reopen" }, { now });
+    const data = await getDesaMonth(w.db, w.desa, march, now);
+    expect(data.approved).toBe(0);
+    expect(data.totals).toEqual({ absensi: null, infaq: null, sensus: null });
+  });
+
+  it("are closed to every kelompok account", async () => {
+    for (const viewer of [w.penerobos, w.ki, w.ku]) {
+      await expect(getDesaMonth(w.db, viewer, march, now)).rejects.toThrow(ForbiddenError);
+    }
+  });
+
+  it("compare the total only when it covers the same kelompok", async () => {
+    await send(w.penerobos, w.ki, february, { hadirPct: 70, balita: 28 });
+    await send(w.penerobos, w.ki, march);
+    let data = await getDesaMonth(w.db, w.desa, march, now);
+    expect(data.lastMonth).toMatchObject({ label: "Februari", missing: [], totals: { absensi: { hadirPct: 70 } } });
+    expect(desaSummary(data, "absensi")).toBe("Hadir 80%, 160 dari 200 jamaah. Februari 70%.");
+    expect(desaSummary(data, "sensus")).toBe("Total 200 jiwa, turun 10 (4,8%) dari Februari.");
+    expect(earlierLines(totalSource(data), "sensus", (t) => t.sensus?.total)).toEqual(["Februari: 210, turun 10 (4,8%)"]);
+    expect(comparisonNotes(data)).toEqual([]);
+
+    await send(w.penerobosDua, w.kiDua, march);
+    data = await getDesaMonth(w.db, w.desa, march, now);
+    expect(data.lastMonth).toMatchObject({ missing: ["Dua"], totals: null });
+    expect(desaSummary(data, "absensi")).toBe("Hadir 80%, 320 dari 400 jamaah.");
+    expect(comparisonNotes(data)[0]).toContain("Dua tidak punya laporan Februari");
+    // Each kelompok keeps its own comparison.
+    const [satu] = data.rows;
+    expect(satu?.figures && rowSource(data, satu, satu.figures).earlier.map((e) => e.label)).toEqual(["Februari"]);
+  });
+
+  it("show last year only when it has data", async () => {
+    await setSetting(w.db, w.admin, "firstMonth", "2026-03");
+    await send(w.penerobos, w.ki, march);
+    expect((await getDesaMonth(w.db, w.desa, march, now)).lastYear).toBeNull();
+    await send(w.penerobos, w.ki, { year: 2026, month: 3 }, { hadirPct: 60 }, new Date("2026-04-01T00:00:00Z"));
+    expect((await getDesaMonth(w.db, w.desa, march, now)).lastYear).toMatchObject({
+      label: "Maret 2026",
+      totals: { absensi: { hadirPct: 60 } },
+    });
+  });
+
+  it("keep typed percentages for a kelompok, and add up points for desa", async () => {
+    const typed = figures({ ...COMPLETE, totalJamaah: 33, hadirPct: 48 });
+    expect(ownTotals(typed).absensi).toMatchObject({ hadir: 16, hadirPct: 48 });
+    await send(w.penerobos, w.ki, march);
+    await send(w.penerobosDua, w.kiDua, march, { pembangunan: { none: false, points: ["a", "b"] } });
+    const total = totalSource(await getDesaMonth(w.db, w.desa, march, now));
+    expect(pointCount(total, "pembangunan")).toBe(3);
+    expect(pointCount(total, "kendala")).toBe("Tidak ada");
+  });
+});
+
+describe("the one-page report", () => {
+  const satuMarch = () => ({ kelompokId: w.satu.id, month: march });
+
+  it("compares with approved months only, the same for the kelompok and desa", async () => {
+    await send(w.penerobos, null, february);
+    await send(w.penerobos, w.ki, march);
+    for (const viewer of [w.penerobos, w.ki, w.desa, w.admin]) {
+      expect((await getSheet(w.db, viewer, satuMarch(), now)).lastMonth).toBeNull();
+    }
+    await changeReport(w.db, w.penerobos, { kelompokId: w.satu.id, month: february }, { type: "pull_back" }, { now });
+    await send(w.penerobos, w.ki, february);
+    for (const viewer of [w.penerobos, w.desa]) {
+      expect((await getSheet(w.db, viewer, satuMarch(), now)).lastMonth?.label).toBe("Februari");
+    }
+  });
+
+  it("does not exist for another kelompok, and has no figures for desa before approval", async () => {
+    await send(w.penerobos, null, march);
+    await expect(getSheet(w.db, w.penerobosDua, satuMarch(), now)).rejects.toThrow(NotFoundError);
+    await expect(getSheet(w.db, w.kiDua, satuMarch(), now)).rejects.toThrow(NotFoundError);
+    expect((await getSheet(w.db, w.desa, satuMarch(), now)).report.figures).toBeNull();
+    expect((await getSheet(w.db, w.ku, satuMarch(), now)).report.figures).not.toBeNull();
+  });
+});
+
+describe("the status board", () => {
+  const rows = async (at = now) => listReports(w.db, w.desa, march, at);
+
+  it("shows the KI and desa steps", async () => {
+    await saveReport(w.db, w.penerobos, { kelompokId: w.satu.id, month: march }, { ...COMPLETE, totalJamaah: null }, now);
+    let [r] = await rows();
+    expect(r && boardSteps(r)).toEqual(["missing", "done", "done", "done", "done", "done", "ahead", "ahead"]);
+    expect(r && boardStatus(r, now)).toEqual({ text: "Belum: absensi", missing: true });
+
+    await send(w.penerobos, null, march);
+    [r] = await rows();
+    expect(r && boardSteps(r).slice(6)).toEqual(["waiting", "ahead"]);
+    expect(r && boardStatus(r, now)).toEqual({ text: "Menunggu persetujuan KI", missing: false });
+
+    await changeReport(w.db, w.ki, { kelompokId: w.satu.id, month: march }, { type: "approve", revision: r?.revision ?? 0 }, { now });
+    [r] = await rows();
+    expect(r && boardSteps(r).slice(6)).toEqual(["done", "done"]);
+    expect(r && boardStatus(r, now)).toEqual({ text: "Masuk hari ini, 11.00", missing: false });
+  });
+
+  it("says when a report is complete but not sent, and when nothing is filled in", async () => {
+    await saveReport(w.db, w.penerobos, { kelompokId: w.satu.id, month: march }, COMPLETE, now);
+    const [satu, dua] = await rows();
+    expect(satu && boardStatus(satu, now)).toEqual({ text: "Lengkap, belum dikirim ke KI", missing: false });
+    expect(dua && boardStatus(dua, now)).toEqual({ text: "Belum diisi", missing: true });
+  });
+
+  it("marks late reports, and closed ones after that", async () => {
+    const late = (await rows(new Date("2027-04-08T00:00:00Z")))[0];
+    expect(late).toMatchObject({ late: true, state: "draft" });
+    const at = new Date("2027-05-08T00:00:00Z");
+    const closed = (await rows(at))[0];
+    expect(closed && boardStatus(closed, at)).toEqual({ text: "Ditutup, tidak dikirim. Belum diisi", missing: true });
+  });
+});
+
+describe("sentences", () => {
+  const a = figures({ ...COMPLETE, hadirPct: 48, infaqPct: 88 });
+  const before = { label: "Februari", figures: figures({ ...COMPLETE, hadirPct: 76, infaqPct: 88, balita: 17 }) };
+
+  it("sum up the one-page report", () => {
+    expect(sheetSummary(a, before)).toBe("Hadir 48%, turun dari 76% bulan lalu. Infaq 88%, sama seperti bulan lalu. Sensus 200 jiwa, naik 1 (0,5%) dari Februari.");
+    expect(sheetSummary(a, null)).toBe("Hadir 48%. Infaq 88%. Sensus 200 jiwa.");
+    expect(sheetSummary(figures(), before)).toBe("Angka laporan ini belum diisi.");
+  });
+
+  it("name people the four percentages leave out", () => {
+    const text = (part: object) => {
+      const x = absensi(figures({ ...COMPLETE, ...part }));
+      return x && unrecordedText(x);
+    };
+    expect(text({ totalJamaah: 125, hadirPct: 48, terlambatPct: 11, izinPct: 21, tanpaKeteranganPct: 5.6 })).toBe("Belum tercatat 14,4%, 18 orang.");
+    expect(text({ hadirPct: 85 })).toBe("Tercatat lebih 5%, 10 orang.");
+    expect(text({})).toBeNull();
+  });
+
+  it("describe a change in people", () => {
+    expect(earlierLine("sensus", 136, 135, "Februari")).toBe("Februari: 135, naik 1 (0,7%)");
+    expect(earlierLine("sensus", 136, 136, "Februari")).toBe("Februari: 136, sama");
+    expect(earlierLine("sensus", null, 136, "Februari")).toBe("Februari: 136");
+  });
+
+  it("give moments in the kelompok's own time", () => {
+    expect(formatMoment(new Date("2027-03-30T09:30:00Z"), "Australia/Brisbane", now)).toBe("30 Maret, 19.30");
+    expect(formatMoment(new Date("2027-04-01T14:00:00Z"), "Pacific/Auckland", now)).toBe("hari ini, 03.00");
+  });
+});

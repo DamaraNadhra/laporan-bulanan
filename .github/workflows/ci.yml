@@ -46,5 +46,17 @@ jobs:
           curl -fsS http://localhost:3100/masuk | grep -q "Kata sandi"
           docker compose exec -T postgres psql -U laporan -d laporan -tAc "select count(*) from users" | grep -qx 19
           docker compose exec -T app sh -c 'ls /data/files/notulen | grep -c pdf' | grep -qx 4
+      - name: PDFs come out of the production image
+        run: |
+          sudo apt-get update -qq && sudo apt-get install -y -qq poppler-utils
+          bash scripts/check-pdf.sh pdf
+          docker compose images app
+      - if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: pdf
+          path: pdf
+          if-no-files-found: ignore
+          retention-days: 7
       - if: failure()
         run: docker compose logs

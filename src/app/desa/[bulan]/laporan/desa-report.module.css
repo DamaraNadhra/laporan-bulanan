@@ -1,0 +1,47 @@
+.note {
+  margin-top: 1.2em;
+  color: var(--muted);
+}
+
+.kelompok {
+  display: grid;
+  grid-template-columns: 9.5em 1fr;
+  gap: 1.2em;
+  padding: 1em 0;
+  border-top: 1px solid var(--line);
+}
+
+.kelompok:first-child {
+  padding-top: 0;
+  border-top: 0;
+}
+
+.kelompok h3 {
+  font-size: 1.31em;
+  line-height: 1.1;
+  overflow-wrap: anywhere;
+}
+
+.status {
+  display: flex;
+  align-items: center;
+  gap: 0.6em;
+  color: var(--muted);
+}
+
+.missing {
+  color: var(--danger);
+}
+
+@container paper (max-width: 700px) {
+  .kelompok {
+    grid-template-columns: 1fr;
+    gap: 8px;
+  }
+}
+
+@media print {
+  .kelompok {
+    break-inside: avoid;
+  }
+}

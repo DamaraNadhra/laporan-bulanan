@@ -8,6 +8,7 @@ import {
   CircleCheck,
   CircleUserRound,
   Clock,
+  Download,
   CloudOff,
   Eye,
   EyeOff,
@@ -34,7 +35,6 @@ import {
   ArrowDown,
   ArrowUp,
   Copy,
-  Download,
   History,
   LockOpen,
   MapPin,
@@ -58,6 +58,7 @@ const ICONS = {
   "chevron-right": ChevronRight,
   "circle-check": CircleCheck,
   clock: Clock,
+  download: Download,
   "cloud-off": CloudOff,
   eye: Eye,
   "eye-off": EyeOff,
@@ -84,7 +85,6 @@ const ICONS = {
   "arrow-down": ArrowDown,
   "arrow-up": ArrowUp,
   copy: Copy,
-  download: Download,
   history: History,
   "lock-open": LockOpen,
   "map-pin": MapPin,
@@ -107,7 +107,7 @@ export const ITEM_ICON: Record<ItemKey, IconName> = {
 };
 
 /** Decorative by default: put the meaning in text beside it. */
-export function Icon({ name, size = 22, strokeWidth = 2.2 }: { name: IconName; size?: number; strokeWidth?: number }) {
+export function Icon({ name, size = 22, strokeWidth = 2.2 }: { name: IconName; size?: number | string; strokeWidth?: number }) {
   const Drawing = ICONS[name];
   return <Drawing aria-hidden size={size} strokeWidth={strokeWidth} style={{ flex: "none" }} />;
 }
