@@ -10,7 +10,7 @@ month=$(TZ=Australia/Sydney date +%Y-%m)
 mkdir -p "$out"
 exec > >(tee "$out/run.log") 2>&1
 
-step() { echo; echo "=== $* ($(date +%T))"; }
+step() { echo; echo "=== $* ($(date +%T), $(df -h --output=avail . | tail -n 1 | xargs) left here)"; }
 ok() { echo "ok  $*"; }
 fail() { echo "::error::$*"; exit 1; }
 root() { timeout 300 ssh -n server-root "$@"; }
