@@ -41,7 +41,7 @@ concurrency:
 jobs:
   server:
     runs-on: ubuntu-latest
-    timeout-minutes: 45
+    timeout-minutes: 40
     env:
       VM_MEMORY: ${{ inputs.memory || '4096' }}
       OLD: ${{ inputs.old }}
@@ -60,6 +60,7 @@ jobs:
       - name: Start a fresh Ubuntu machine
         run: deploy/test/vm.sh start
       - name: Set up, deploy, update, restore
+        timeout-minutes: 30
         run: deploy/test/run.sh
       - if: always()
         run: cat tmp/server-test/memory.md >> "$GITHUB_STEP_SUMMARY" || true

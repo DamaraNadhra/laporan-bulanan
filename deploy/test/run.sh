@@ -8,15 +8,16 @@ out=$PWD/tmp/server-test
 site=https://laporan.localhost
 month=$(TZ=Australia/Sydney date +%Y-%m)
 mkdir -p "$out"
+exec > >(tee "$out/run.log") 2>&1
 
 step() { echo; echo "=== $* ($(date +%T))"; }
 ok() { echo "ok  $*"; }
 fail() { echo "::error::$*"; exit 1; }
-root() { ssh -n server-root "$@"; }
-on() { ssh -n server "$@"; }
-sql() { ssh server "docker exec -i laporan-postgres-1 psql -U laporan -d laporan -v ON_ERROR_STOP=1 -qAt" <<<"$1"; }
+root() { timeout 300 ssh -n server-root "$@"; }
+on() { timeout 600 ssh -n server "$@"; }
+sql() { timeout 60 ssh server "docker exec -i laporan-postgres-1 psql -U laporan -d laporan -v ON_ERROR_STOP=1 -qAt" <<<"$1"; }
 running() { on cat /opt/laporan/current/VERSION; }
-trap 'on "docker ps -a; docker logs --tail 80 laporan-app-1 2>&1; free -m" >"$out/server.log" 2>&1 || true' EXIT
+trap 'timeout 60 ssh -n server-root "docker ps -a; docker logs --tail 80 laporan-app-1; free -m; df -h /; journalctl -u docker --no-pager | tail -40" >"$out/server.log" 2>&1 || true' EXIT
 
 # Signs in by writing a session, so this does not depend on the login page.
 as() {
@@ -34,7 +35,7 @@ fingerprint() {
 }
 
 # release <folder with a commit>: exactly what the Deploy workflow does, with the key it uses.
-release() { (cd "$1" && deploy/ship.sh server-actions); }
+release() { (cd "$1" && timeout 900 deploy/ship.sh server-actions </dev/null); }
 # change <from> <to> <message>: a copy of a version, to change and commit.
 change() { git clone -q "$1" "$2" && git -C "$2" checkout -q -B test "$(git -C "$1" rev-parse HEAD)"; }
 commit() { git -C "$1" add -A && git -C "$1" commit -qm "$2" && git -C "$1" rev-parse --short=12 HEAD; }
@@ -59,8 +60,8 @@ root "free -m; swapon --show; docker --version; docker compose version"
 # laporan.localhost gets its certificate from Caddy itself. The machine has to trust that one, like it trusts Let's Encrypt.
 root "docker volume create --label com.docker.compose.project=laporan --label com.docker.compose.volume=caddy_data laporan_caddy_data &&
   docker run -d --name ca -v laporan_caddy_data:/data caddy:2.11.9-alpine caddy file-server --domain laporan.localhost &&
-  until docker exec ca cat /data/caddy/pki/authorities/local/root.crt >/usr/local/share/ca-certificates/caddy.crt 2>/dev/null; do sleep 1; done &&
-  docker rm -f ca && update-ca-certificates" >/dev/null
+  sleep 5 && docker cp ca:/data/caddy/pki/authorities/local/root.crt /usr/local/share/ca-certificates/caddy.crt &&
+  docker rm -f ca && update-ca-certificates" || { root "docker logs ca"; fail "Caddy made no certificate"; }
 root cat /usr/local/share/ca-certificates/caddy.crt >"$out/ca.crt"
 
 git config --global user.name CI
