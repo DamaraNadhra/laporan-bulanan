@@ -81,6 +81,12 @@
   background: var(--line);
 }
 
+@media (max-width: 359px) {
+  .line {
+    top: 13px;
+  }
+}
+
 .reached {
   right: auto;
   background: var(--deep);

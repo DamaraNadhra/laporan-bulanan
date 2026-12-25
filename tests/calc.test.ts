@@ -126,6 +126,7 @@ describe("warnings", () => {
     expect(gap.map((w) => w.message)).toEqual(["Jumlahnya baru 90%, kurang 10%."]);
     expect(warnings({ ...complete, izinPct: 20 }, null)[0]?.message).toBe("Jumlahnya 110%, lebih 10%.");
     expect(warnings({ ...complete, izinPct: 10 - WARNING_LIMITS.absensiSum }, null)).toEqual([]);
+    expect(warnings({ ...complete, totalJamaah: 0, hadirPct: 0, izinPct: 0 }, null)).toEqual([]);
   });
 
   it("writes the message with last month's name and value", () => {

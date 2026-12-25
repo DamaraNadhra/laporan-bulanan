@@ -12,6 +12,7 @@ import { Warning } from "@/components/ui/warning";
 import type { NotulenType } from "@/lib/db/schema";
 import { NOTULEN_LABEL } from "@/lib/labels";
 import { MAX_PDF_BYTES } from "@/lib/notulen/pdf";
+import { formatBytes } from "@/lib/report/format";
 import { routes } from "@/lib/routes";
 import type { Month } from "@/lib/time";
 import styles from "../notulen.module.css";
@@ -82,7 +83,7 @@ export function UploadForm({ now }: { now: Month }) {
           <Icon name={file ? "file-text" : "upload"} size={26} />
           <p className={styles.fileText}>
             <strong>{file ? file.name : "Pilih PDF"}</strong>
-            <span>{file ? `${(file.size / 1024 / 1024).toFixed(1).replace(".", ",")} MB. Ketuk untuk mengganti.` : `Paling besar ${MAX_MB} MB`}</span>
+            <span>{file ? `${formatBytes(file.size)}. Ketuk untuk mengganti.` : `Paling besar ${MAX_MB} MB`}</span>
           </p>
           <input
             type="file"

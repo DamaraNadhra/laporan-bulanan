@@ -176,6 +176,7 @@ describe("sentences", () => {
     expect(text({ totalJamaah: 125, hadirPct: 48, terlambatPct: 11, izinPct: 21, tanpaKeteranganPct: 5.6 })).toBe("Belum tercatat 14,4%, 18 orang.");
     expect(text({ hadirPct: 85 })).toBe("Tercatat lebih 5%, 10 orang.");
     expect(text({})).toBeNull();
+    expect(text({ totalJamaah: 0, hadirPct: 0, terlambatPct: 0, izinPct: 0, tanpaKeteranganPct: 0 })).toBeNull();
   });
 
   it("describe a change in people", () => {

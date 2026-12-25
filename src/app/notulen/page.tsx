@@ -10,6 +10,7 @@ import { listNotulen, listNotulenYears, type NotulenItem } from "@/lib/data/notu
 import { getDb } from "@/lib/db/client";
 import { notulenType } from "@/lib/db/schema";
 import { NOTULEN_LABEL } from "@/lib/labels";
+import { formatBytes } from "@/lib/report/format";
 import { canUploadNotulen, canViewNotulen } from "@/lib/permissions";
 import { routes } from "@/lib/routes";
 import { monthLabel, monthName } from "@/lib/time";
@@ -19,9 +20,6 @@ import styles from "./notulen.module.css";
 import row from "./row.module.css";
 
 export const metadata: Metadata = { title: "Notulen" };
-
-const size = (bytes: number) =>
-  bytes < 1024 * 1024 ? `${Math.max(1, Math.round(bytes / 1024))} KB` : `${(bytes / 1024 / 1024).toFixed(1).replace(".", ",")} MB`;
 
 export default async function NotulenPage({ searchParams }: PageProps<"/notulen">) {
   const viewer = await requireViewer();
@@ -69,7 +67,7 @@ export default async function NotulenPage({ searchParams }: PageProps<"/notulen"
                     <span className={row.text}>
                       <strong className={row.title}>{n.title}</strong>
                       <span className={row.detail}>
-                        {NOTULEN_LABEL[n.type]}, {size(n.sizeBytes)}
+                        {NOTULEN_LABEL[n.type]}, {formatBytes(n.sizeBytes)}
                       </span>
                       {n.visibility === "desa" && (
                         <span className={row.detail}>

@@ -28,6 +28,13 @@ export interface DispatchOptions {
 
 const set = (db: Db, id: number, values: Partial<OutboxRow>) => db.update(messageOutbox).set(values).where(eq(messageOutbox.id, id));
 
+/** The number on the account now, which admin may have corrected since the message was made. Null when it has none any more. */
+async function phoneOf(db: Db, row: OutboxRow) {
+  if (row.toUserId === null) return row.toPhone;
+  const [user] = await db.select({ phone: users.phone }).from(users).where(eq(users.id, row.toUserId));
+  return user?.phone ?? null;
+}
+
 async function timeZoneOf(db: Db, row: OutboxRow) {
   if (row.toUserId === null) return SYDNEY;
   const [found] = await db
@@ -55,7 +62,8 @@ function takeNext(db: Db, connected: boolean, now: Date, gapMs: number): Promise
       .limit(1);
     if (!row) return { do: "stop" };
 
-    if (!(await stillApplies(tx, row, now))) {
+    const toPhone = await phoneOf(tx, row);
+    if (toPhone === null || !(await stillApplies(tx, row, now))) {
       await set(tx, row.id, { status: "logged", lastError: "obsolete" satisfies OutboxNote });
       return { do: "again" };
     }
@@ -84,8 +92,8 @@ function takeNext(db: Db, connected: boolean, now: Date, gapMs: number): Promise
       .limit(1);
     if (recent) return { do: "wait" };
 
-    await set(tx, row.id, { status: "unknown", attempts: row.attempts + 1, attemptedAt: now, lastError: null });
-    return { do: "send", row: { ...row, attempts: row.attempts + 1 } };
+    await set(tx, row.id, { status: "unknown", toPhone, attempts: row.attempts + 1, attemptedAt: now, lastError: null });
+    return { do: "send", row: { ...row, toPhone, attempts: row.attempts + 1 } };
   });
 }
 

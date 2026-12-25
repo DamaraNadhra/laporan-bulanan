@@ -14,8 +14,9 @@ export interface Comparison {
 const moved = (c: Change | null, up: string, down: string, same: string) =>
   c ? { up, down, same }[c.direction] : "";
 
-/** `Belum tercatat 14,4%, 18 orang.` Null when the four percentages make 100%. */
+/** `Belum tercatat 14,4%, 18 orang.` Null when the four percentages make 100%, or when there is nobody to record. */
 export function unrecordedText(a: Absensi): string | null {
+  if (a.total === 0) return null;
   const gap = change(a.recordedPct, 100);
   if (!gap || gap.direction === "same") return null;
   const size = `${formatPercent(Math.abs(gap.diff))}, ${formatNumber(Math.abs(a.unrecorded))} orang`;

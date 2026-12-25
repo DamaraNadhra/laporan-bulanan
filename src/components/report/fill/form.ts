@@ -11,6 +11,8 @@ export interface FormProps {
   lastYear: Earlier | null;
   /** "Coba cek lagi" for this step, updated once someone stops typing. */
   checks: Warning[];
+  /** Nothing to check in what is typed right now, also before `checks` has caught up. */
+  calm: boolean;
   /** Fields to mark red, after someone tried to go on without them. */
   missing: Field[];
 }

@@ -32,6 +32,13 @@
   color: var(--deep);
 }
 
+/* The smallest phones have room for the words only. */
+@media (max-width: 359px) {
+  .tab svg {
+    display: none;
+  }
+}
+
 @media (min-width: 800px) {
   .tab {
     padding: 0 18px;

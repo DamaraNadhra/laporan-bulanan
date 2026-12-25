@@ -224,6 +224,49 @@ describe("adding and removing", () => {
   });
 });
 
+describe("a photo that passes after the KI approved", () => {
+  const minutes = (n: number) => new Date(now.getTime() + n * 60_000);
+  const inReport = async (viewer = w.desa, at = minutes(10)) => (await listPhotos(w.db, viewer, ref, at)).filter((p) => p.state === "approved").length;
+
+  it("stays out of the approved report until the KI approves again", async () => {
+    const photo = await add(unsure);
+    await approveReport();
+    await reviewPhoto(w.db, w.admin, photo.id, true, minutes(5));
+
+    expect(await inReport()).toBe(0);
+    expect(await listPhotos(w.db, w.desa, ref, minutes(10))).toEqual([]);
+    expect(await canOpen(w.desa, photo.id)).toBe(false);
+    expect((await listPhotos(w.db, w.penerobos, ref, minutes(10)))[0]).toMatchObject({ state: "late", visible: true });
+    expect((await listPhotosForReview(w.db, w.admin, "approved"))[0]).toMatchObject({ waitsForKi: true });
+
+    await changeReport(w.db, w.penerobos, ref, { type: "pull_back" }, { now: minutes(20) });
+    const sent = await changeReport(w.db, w.penerobos, ref, { type: "submit" }, { now: minutes(21) });
+    expect((await listPhotos(w.db, w.ki, ref, minutes(22)))[0]).toMatchObject({ state: "approved", visible: true });
+    await changeReport(w.db, w.ki, ref, { type: "approve", revision: sent.revision }, { now: minutes(23) });
+    expect(await inReport(w.desa, minutes(24))).toBe(1);
+    expect(await canOpen(w.desa, photo.id)).toBe(true);
+  });
+
+  it("tells admin before deciding, and leaves photos the KI did see alone", async () => {
+    await add();
+    await add(unsure);
+    await approveReport();
+    expect(await inReport()).toBe(1);
+    expect((await listPhotosForReview(w.db, w.admin, "held"))[0]).toMatchObject({ waitsForKi: true });
+    expect((await listPhotosForReview(w.db, w.admin, "approved"))[0]).toMatchObject({ waitsForKi: false });
+  });
+
+  it("makes the KI look again when the check finishes while the report is with them", async () => {
+    await saveReport(w.db, w.penerobos, ref, COMPLETE, now);
+    let sent: { revision: number } | undefined;
+    await add(async (image) => {
+      sent = await changeReport(w.db, w.penerobos, ref, { type: "submit" }, { now });
+      return fine(image);
+    });
+    await expect(changeReport(w.db, w.ki, ref, { type: "approve", revision: sent?.revision ?? 0 }, { now })).rejects.toMatchObject({ code: "changed" });
+  });
+});
+
 describe("admin", () => {
   it("alone decides about held photos, once, and can take back one that passed", async () => {
     const held = await add(unsure);
