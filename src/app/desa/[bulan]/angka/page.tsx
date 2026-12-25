@@ -32,7 +32,7 @@ const SHOWN = [
 /** Design A's "Papan desa: angka": approved figures side by side. */
 export default async function DesaFiguresPage({ params }: PageProps<"/desa/[bulan]/angka">) {
   const now = new Date();
-  const { viewer, data } = await loadDesaMonth(params, now);
+  const { viewer, data } = await loadDesaMonth(params, routes.desaFigures, now);
   const { period, totals } = data;
   const hadir = totals.absensi?.hadirPct;
   const infaq = totals.infaq?.infaqPct;

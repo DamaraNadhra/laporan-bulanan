@@ -1,4 +1,5 @@
 import { change, sensusTotal, type Absensi, type Change } from "./calc";
+import { changeFrom } from "./compare";
 import { formatNumber, formatPercent } from "./format";
 import type { DesaMonth } from "@/lib/data/desa";
 import { isItemDone } from "./progress";
@@ -12,14 +13,6 @@ export interface Comparison {
 
 const moved = (c: Change | null, up: string, down: string, same: string) =>
   c ? { up, down, same }[c.direction] : "";
-
-/** `Februari: 135 jiwa, naik 1` */
-export function countChange(current: number | null, before: number | null, label: string, unit: string) {
-  const c = change(current, before);
-  if (!c) return null;
-  const size = formatNumber(Math.abs(c.diff));
-  return `${label}: ${formatNumber(c.from)} ${unit}, ${moved(c, `naik ${size}`, `turun ${size}`, "tetap")}`;
-}
 
 /** `Belum tercatat 14,4%, 18 orang.` Null when the four percentages make 100%. */
 export function unrecordedText(a: Absensi): string | null {
@@ -42,9 +35,8 @@ export function sheetSummary(now: ReportFigures, lastMonth: Comparison | null): 
   if (isItemDone(now, "infaq")) parts.push(percent("Infaq", now.infaqPct ?? 0, before?.infaqPct));
   const people = sensusTotal(now);
   if (people !== null) {
-    const c = change(people, before && sensusTotal(before));
-    const size = formatNumber(Math.abs(c?.diff ?? 0));
-    parts.push(`Sensus ${formatNumber(people)} jiwa${moved(c, `, bertambah ${size}`, `, berkurang ${size}`, ", tetap")}.`);
+    const from = lastMonth && changeFrom("sensus", people, sensusTotal(lastMonth.figures), lastMonth.label);
+    parts.push(`Sensus ${formatNumber(people)} jiwa${from ? `, ${from}` : ""}.`);
   }
   return parts.join(" ") || "Angka laporan ini belum diisi.";
 }
@@ -62,11 +54,8 @@ export function desaSummary(data: Pick<DesaMonth, "totals" | "lastMonth" | "last
     parts.push(`Infaq ${pct(i.infaqPct) ?? "0%"}, ${formatNumber(i.infaq)} dari ${formatNumber(i.wajib)} orang yang wajib infaq.`);
     for (const e of before) if (e.totals) parts.push(`${e.label} ${pct(e.totals.infaq?.infaqPct)}.`);
   } else if (item === "sensus" && s) {
-    parts.push(`Total ${formatNumber(s.total)} jiwa.`);
-    for (const e of before) {
-      const text = countChange(s.total, e.totals?.sensus?.total ?? null, e.label, "jiwa");
-      if (text) parts.push(`${text}.`);
-    }
+    const changes = before.map((e) => changeFrom("sensus", s.total, e.totals?.sensus?.total, e.label));
+    parts.push(`${[`Total ${formatNumber(s.total)} jiwa`, ...changes].filter(Boolean).join(", ")}.`);
   }
   return parts.join(" ");
 }

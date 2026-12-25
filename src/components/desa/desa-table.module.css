@@ -77,11 +77,17 @@
   line-height: 1.25;
 }
 
-.note {
+.note,
+.earlier {
   display: block;
   color: var(--muted);
   font-size: 0.94em;
   line-height: 1.3;
+}
+
+/* `Februari: 135, naik 1 (0,7%)` breaks after the comma only. */
+.note,
+.earlier > span {
   white-space: nowrap;
 }
 
@@ -166,7 +172,8 @@
   border-radius: 0 var(--radius-control) var(--radius-control) 0;
 }
 
-.table tfoot .note {
+.table tfoot .note,
+.table tfoot .earlier {
   color: var(--on-deep);
 }
 

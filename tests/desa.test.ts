@@ -5,9 +5,10 @@ import { getSheet } from "@/lib/data/sheet";
 import { ForbiddenError, NotFoundError } from "@/lib/errors";
 import type { Viewer } from "@/lib/permissions";
 import { boardStatus, boardSteps } from "@/lib/report/board";
-import { comparisonNotes, counted, ownTotals, pointCount, rowSource, totalSource } from "@/lib/report/desa-cells";
-import { countChange, desaSummary, sheetSummary, unrecordedText } from "@/lib/report/sheet-text";
+import { comparisonNotes, counted, earlierLines, ownTotals, pointCount, rowSource, totalSource } from "@/lib/report/desa-cells";
+import { desaSummary, sheetSummary, unrecordedText } from "@/lib/report/sheet-text";
 import { absensi } from "@/lib/report/calc";
+import { earlierLine } from "@/lib/report/compare";
 import { setSetting } from "@/lib/settings";
 import { formatMoment, type Month } from "@/lib/time";
 import { COMPLETE, figures, testWorld } from "./helpers";
@@ -55,11 +56,13 @@ describe("desa figures", () => {
   });
 
   it("compare the total only when it covers the same kelompok", async () => {
-    await send(w.penerobos, w.ki, february, { hadirPct: 70 });
+    await send(w.penerobos, w.ki, february, { hadirPct: 70, balita: 28 });
     await send(w.penerobos, w.ki, march);
     let data = await getDesaMonth(w.db, w.desa, march, now);
     expect(data.lastMonth).toMatchObject({ label: "Februari", missing: [], totals: { absensi: { hadirPct: 70 } } });
     expect(desaSummary(data, "absensi")).toBe("Hadir 80%, 160 dari 200 jamaah. Februari 70%.");
+    expect(desaSummary(data, "sensus")).toBe("Total 200 jiwa, turun 10 (4,8%) dari Februari.");
+    expect(earlierLines(totalSource(data), "sensus", (t) => t.sensus?.total)).toEqual(["Februari: 210, turun 10 (4,8%)"]);
     expect(comparisonNotes(data)).toEqual([]);
 
     await send(w.penerobosDua, w.kiDua, march);
@@ -160,7 +163,7 @@ describe("sentences", () => {
   const before = { label: "Februari", figures: figures({ ...COMPLETE, hadirPct: 76, infaqPct: 88, balita: 17 }) };
 
   it("sum up the one-page report", () => {
-    expect(sheetSummary(a, before)).toBe("Hadir 48%, turun dari 76% bulan lalu. Infaq 88%, sama seperti bulan lalu. Sensus 200 jiwa, bertambah 1.");
+    expect(sheetSummary(a, before)).toBe("Hadir 48%, turun dari 76% bulan lalu. Infaq 88%, sama seperti bulan lalu. Sensus 200 jiwa, naik 1 (0,5%) dari Februari.");
     expect(sheetSummary(a, null)).toBe("Hadir 48%. Infaq 88%. Sensus 200 jiwa.");
     expect(sheetSummary(figures(), before)).toBe("Angka laporan ini belum diisi.");
   });
@@ -176,9 +179,9 @@ describe("sentences", () => {
   });
 
   it("describe a change in people", () => {
-    expect(countChange(136, 135, "Februari", "jiwa")).toBe("Februari: 135 jiwa, naik 1");
-    expect(countChange(136, 136, "Februari", "jiwa")).toBe("Februari: 136 jiwa, tetap");
-    expect(countChange(136, null, "Februari", "jiwa")).toBeNull();
+    expect(earlierLine("sensus", 136, 135, "Februari")).toBe("Februari: 135, naik 1 (0,7%)");
+    expect(earlierLine("sensus", 136, 136, "Februari")).toBe("Februari: 136, sama");
+    expect(earlierLine("sensus", null, 136, "Februari")).toBe("Februari: 136");
   });
 
   it("give moments in the kelompok's own time", () => {

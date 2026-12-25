@@ -1,6 +1,6 @@
 import type { DesaMonth, DesaRow } from "@/lib/data/desa";
 import { desaTotals, type DesaTotals } from "./calc";
-import { formatNumber, formatPercent } from "./format";
+import { earlierFigure, earlierLine, NO_PREVIOUS, type FigureKind } from "./compare";
 import type { BulletSection } from "@/lib/db/schema";
 import type { ReportFigures } from "./types";
 
@@ -36,11 +36,12 @@ export function totalSource(data: DesaMonth): CellSource {
   return { now: data.totals, earlier, reports: data.rows.map((r) => r.figures).filter((f) => f !== null) };
 }
 
-/** `Februari 76%` for each month to compare with. */
-export function earlierLines(source: CellSource, unit: "percent" | "count", pick: (t: DesaTotals) => number | null | undefined) {
+/** `Februari 76%` for each month to compare with, and `Februari: 135, naik 1 (0,7%)` for sensus. */
+export function earlierLines(source: CellSource, kind: FigureKind, pick: (t: DesaTotals) => number | null | undefined) {
   return source.earlier.flatMap(({ label, totals }) => {
     const n = pick(totals);
-    return n === null || n === undefined ? [] : [`${label} ${unit === "percent" ? formatPercent(n) : formatNumber(n)}`];
+    if (n === null || n === undefined) return [];
+    return [kind === "sensus" ? earlierLine(kind, pick(source.now) ?? null, n, label) : earlierFigure(kind, n, label)];
   });
 }
 
@@ -62,7 +63,12 @@ export function counted(data: DesaMonth) {
 
 /** Why the total has no comparison: `Total desa tidak dibandingkan dengan Februari: Cairns belum punya laporan Februari.` */
 export function comparisonNotes(data: DesaMonth): string[] {
-  return [data.lastMonth, data.lastYear].flatMap((e) =>
+  if (data.approved > 0 && !data.lastMonth) return [NO_PREVIOUS, ...missingNotes([data.lastYear])];
+  return missingNotes([data.lastMonth, data.lastYear]);
+}
+
+function missingNotes(earlier: DesaMonth["lastMonth"][]) {
+  return earlier.flatMap((e) =>
     e && !e.totals
       ? [`Total desa tidak dibandingkan dengan ${e.label}: ${e.missing.join(", ")} tidak punya laporan ${e.label} yang disetujui.`]
       : [],

@@ -10,14 +10,14 @@ import { listReportEvents, type ReportView } from "@/lib/data/reports";
 import { getDb } from "@/lib/db/client";
 import { ITEM_HINT, ITEM_LABEL } from "@/lib/labels";
 import type { Viewer } from "@/lib/permissions";
-import { itemHeadline, type Earlier } from "@/lib/report/compare";
+import { earlierReports, itemHeadline, NO_PREVIOUS, type Earlier } from "@/lib/report/compare";
 import { offers, reportLead, reportTitle } from "@/lib/report/overview";
 import { isEditable } from "@/lib/report/state";
 import { stepQuery } from "@/lib/report/steps";
 import { ITEMS, type ReportFigures } from "@/lib/report/types";
 import { warnings } from "@/lib/report/warnings";
 import { routes } from "@/lib/routes";
-import { addMonths, monthKey, monthName } from "@/lib/time";
+import { monthName } from "@/lib/time";
 import { ReportContents } from "./contents";
 import { PullBackButton, ReviewButtons, SendButton } from "./decisions";
 import { ReportHistory } from "./history";
@@ -28,17 +28,6 @@ import { TimeLeft } from "./time-left";
 import { UnsavedChanges } from "./unsaved";
 import styles from "./report.module.css";
 
-/** Last month and the same month last year, from a kelompok's list of reports. */
-export function earlierReports(report: ReportView, all: ReportView[]): { previous: Earlier | null; lastYear: Earlier | null } {
-  const back = (n: number) => all.find((r) => r.period.key === monthKey(addMonths(report.period, -n)));
-  const last = back(1);
-  const year = back(12);
-  return {
-    previous: last?.figures ? { name: monthName(last.period.month), figures: last.figures } : null,
-    lastYear: year?.figures ? { name: year.period.label, figures: year.figures } : null,
-  };
-}
-
 export const monthChoices = (all: ReportView[]): MonthChoice[] =>
   all.map((r) => ({
     key: r.period.key,
@@ -48,10 +37,15 @@ export const monthChoices = (all: ReportView[]): MonthChoice[] =>
   }));
 
 function checksTitle(count: number, hasPrevious: boolean): { title: string; lead: string } {
-  if (count) return { title: `${count} hal perlu Anda lihat`, lead: "Bagian lain wajar. Kalau semua sudah benar, setujui laporannya." };
+  if (count) {
+    return {
+      title: `${count} hal perlu Anda lihat`,
+      lead: `${hasPrevious ? "Bagian lain wajar." : NO_PREVIOUS} Kalau semua sudah benar, setujui laporannya.`,
+    };
+  }
   return {
     title: "Laporan siap Anda setujui",
-    lead: hasPrevious ? "Tidak ada angka yang berubah jauh dari bulan lalu." : "Belum ada bulan lalu untuk dibandingkan.",
+    lead: hasPrevious ? "Tidak ada angka yang berubah jauh dari bulan lalu." : NO_PREVIOUS,
   };
 }
 
@@ -144,6 +138,7 @@ export async function ReportPage({
         ) : (
           <section>
             <h2 className={styles.heading}>Isi laporan {thisMonth}</h2>
+            {!previous && !can.review && <p className={styles.noPrevious}>{NO_PREVIOUS}</p>}
             <ReportContents figures={figures} {...earliers} />
           </section>
         )}

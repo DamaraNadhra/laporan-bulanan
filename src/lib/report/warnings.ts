@@ -1,5 +1,6 @@
 import { absensi, change, sensusTotal } from "./calc";
 import { ABSENSI_FIELDS, type AbsensiField, type ReportFigures } from "./types";
+import { changeText } from "./compare";
 import { formatNumber, formatPercent } from "./format";
 
 /** When "Coba cek lagi" appears. It never blocks. */
@@ -36,7 +37,7 @@ export const WARNING_NAME: Record<Exclude<WarningField, "absensiSum">, string> =
 
 /**
  * Everything worth a second look, in form order. Works on a half-filled report.
- * `previous` is last month's report and its month name, or null when there is none.
+ * `previous` is last month's approved report and its month name, or null when there is none.
  */
 export function warnings(
   current: ReportFigures,
@@ -50,11 +51,11 @@ export function warnings(
     if (!c || Math.abs(c.diff) < WARNING_LIMITS.countPeople) return;
     if (c.percent !== null && Math.abs(c.percent) < WARNING_LIMITS.countPercent) return;
     const verb = c.direction === "up" ? "naik" : "turun";
-    found.push({
-      item,
-      field,
-      message: `${WARNING_NAME[field]} ${verb} ${formatNumber(Math.abs(c.diff))} orang dari ${previous?.monthName} (${formatNumber(c.from)}).`,
-    });
+    const message =
+      field === "sensusTotal"
+        ? `${WARNING_NAME[field]} ${changeText("sensus", now, before)} dari ${formatNumber(c.from)} jiwa di ${previous?.monthName}.`
+        : `${WARNING_NAME[field]} ${verb} ${formatNumber(Math.abs(c.diff))} orang dari ${previous?.monthName} (${formatNumber(c.from)}).`;
+    found.push({ item, field, message });
   };
   const percent = (item: Warning["item"], field: AbsensiField | "infaqPct") => {
     const c = change(current[field], last?.[field]);

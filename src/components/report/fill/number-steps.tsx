@@ -5,7 +5,7 @@ import { NumberField } from "@/components/ui/field";
 import { Warning } from "@/components/ui/warning";
 import { FIGURE_LABEL } from "@/lib/labels";
 import { headcount, infaq, sensusTotal } from "@/lib/report/calc";
-import { earlierText, type Earlier, type FigureKind } from "@/lib/report/compare";
+import { earlierText, NO_PREVIOUS, type Earlier, type FigureKind } from "@/lib/report/compare";
 import { formatNumber, formatPercent } from "@/lib/report/format";
 import { ABSENSI_FIELDS, SENSUS_FIELDS, type ReportFigures } from "@/lib/report/types";
 import type { FormProps } from "./form";
@@ -54,7 +54,7 @@ function Checks({ checks, fine }: { checks: FormProps["checks"]; fine: string | 
 }
 
 /** A number field tied to one figure of the report. */
-function Figure({ form, field, kind, big, ...props }: { form: FormProps; field: keyof typeof FIGURE_LABEL; kind: FigureKind; big?: boolean; id?: string; "aria-label"?: string }) {
+function Figure({ form, field, kind, big, ...props }: { form: FormProps; field: keyof typeof FIGURE_LABEL; kind: "count" | "percent"; big?: boolean; id?: string; "aria-label"?: string }) {
   return (
     <NumberField
       kind={kind}
@@ -105,7 +105,7 @@ function NumberRow({ form, field, kind }: { form: FormProps; field: keyof typeof
         <strong>{FIGURE_LABEL[field]}</strong>
         <Earliers form={form} kind={kind} value={value} pick={(f) => f[field]} className={styles.rowNote} />
       </label>
-      <Figure form={form} field={field} kind={kind} id={id} />
+      <Figure form={form} field={field} kind={kind === "percent" ? "percent" : "count"} id={id} />
       {kind === "percent" ? (
         <strong className={styles.rowPeople}>{people(value !== null && totalJamaah !== null ? headcount(totalJamaah, value) : null)}</strong>
       ) : (
@@ -115,9 +115,11 @@ function NumberRow({ form, field, kind }: { form: FormProps; field: keyof typeof
   );
 }
 
-/** "Tidak jauh beda dari Februari", once this figure and last month's are both there. */
-const nearPrevious = ({ figures, previous }: FormProps, pick: (figures: ReportFigures) => number | null) =>
-  previous && pick(figures) !== null && pick(previous.figures) !== null ? `Tidak jauh beda dari ${previous.name}.` : null;
+/** "Tidak jauh beda dari Februari", once this figure is there, or that there is no last month to compare with. */
+function nearPrevious({ figures, previous }: FormProps, pick: (figures: ReportFigures) => number | null) {
+  if (!previous) return NO_PREVIOUS;
+  return pick(figures) !== null && pick(previous.figures) !== null ? `Tidak jauh beda dari ${previous.name}.` : null;
+}
 
 export function HadirPanel({ form }: { form: FormProps }) {
   return (
@@ -193,7 +195,7 @@ export function SensusHero({ form }: { form: FormProps }) {
   return (
     <div className={styles.bigText}>
       <strong aria-live="polite">Total {formatNumber(soFar)} jiwa</strong>
-      <Earliers form={form} kind="count" value={sensusTotal(form.figures)} pick={sensusTotal} />
+      <Earliers form={form} kind="sensus" value={sensusTotal(form.figures)} pick={sensusTotal} />
     </div>
   );
 }
@@ -204,7 +206,7 @@ export function SensusPanel({ form }: { form: FormProps }) {
     <div className={styles.panel}>
       <div className={styles.rows}>
         {SENSUS_FIELDS.map((field) => (
-          <NumberRow key={field} form={form} field={field} kind="count" />
+          <NumberRow key={field} form={form} field={field} kind="sensus" />
         ))}
       </div>
       <Checks checks={checks} fine={nearPrevious(form, sensusTotal)} />
