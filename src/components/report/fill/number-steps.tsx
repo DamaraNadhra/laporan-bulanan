@@ -1,11 +1,13 @@
 "use client";
 
+import clsx from "clsx";
 import { useId } from "react";
 import { NumberField } from "@/components/ui/field";
+import { Icon } from "@/components/ui/icons";
 import { Warning } from "@/components/ui/warning";
 import { FIGURE_LABEL } from "@/lib/labels";
-import { headcount, infaq, sensusTotal } from "@/lib/report/calc";
-import { earlierText, NO_PREVIOUS, type Earlier, type FigureKind } from "@/lib/report/compare";
+import { absensiSum, headcount, infaq, sensusTotal } from "@/lib/report/calc";
+import { absensiNote, earlierText, NO_PREVIOUS, type Earlier, type FigureKind } from "@/lib/report/compare";
 import { formatNumber, formatPercent } from "@/lib/report/format";
 import { ABSENSI_FIELDS, SENSUS_FIELDS, type ReportFigures } from "@/lib/report/types";
 import type { FormProps } from "./form";
@@ -68,7 +70,7 @@ function Figure({ form, field, kind, big, ...props }: { form: FormProps; field: 
   );
 }
 
-/** On the green ground, above the question: how many people the percentages are about. */
+/** On the green ground: how many people the percentages are about. */
 export function TotalField({ form, field }: { form: FormProps; field: "totalJamaah" | "wajibInfaq" }) {
   const id = useId();
   return (
@@ -83,15 +85,25 @@ export function TotalField({ form, field }: { form: FormProps; field: "totalJama
 }
 
 /** The big percentage with its headcount beside it. */
-export function BigPercent({ form, total, percent, question }: { form: FormProps; total: "totalJamaah" | "wajibInfaq"; percent: "hadirPct" | "infaqPct"; question: string }) {
-  const { [total]: count, [percent]: value } = form.figures;
+export function BigPercent({ form, question }: { form: FormProps; question: string }) {
+  const { wajibInfaq: count, infaqPct: value } = form.figures;
   return (
     <div className={styles.big}>
-      <Figure form={form} field={percent} kind="percent" big aria-label={question} />
+      <Figure form={form} field="infaqPct" kind="percent" big aria-label={question} />
       <div className={styles.bigText}>
         <strong aria-live="polite">{people(count !== null && value !== null ? headcount(count, value) : null)}</strong>
-        <Earliers form={form} kind="percent" value={value} pick={(f) => f[percent]} />
+        <Earliers form={form} kind="percent" value={value} pick={(f) => f.infaqPct} />
       </div>
+    </div>
+  );
+}
+
+/** A percentage as a bar, with a mark where it stood last month. The row says the same in words. */
+function CompareBar({ value, before }: { value: number | null; before: number | null | undefined }) {
+  return (
+    <div className={styles.compare} aria-hidden>
+      <span style={{ width: `${value ?? 0}%` }} />
+      {before != null && <i style={{ left: `${before}%` }} />}
     </div>
   );
 }
@@ -101,16 +113,26 @@ function NumberRow({ form, field, kind }: { form: FormProps; field: keyof typeof
   const { totalJamaah, [field]: value } = form.figures;
   return (
     <div className={styles.row}>
-      <label className={styles.rowLabel} htmlFor={id}>
-        <strong>{FIGURE_LABEL[field]}</strong>
-        <Earliers form={form} kind={kind} value={value} pick={(f) => f[field]} className={styles.rowNote} />
-      </label>
-      <Figure form={form} field={field} kind={kind === "percent" ? "percent" : "count"} id={id} />
-      {kind === "percent" ? (
-        <strong className={styles.rowPeople}>{people(value !== null && totalJamaah !== null ? headcount(totalJamaah, value) : null)}</strong>
-      ) : (
-        <span>orang</span>
-      )}
+      <div className={styles.rowLine}>
+        <label className={styles.rowLabel} htmlFor={id}>
+          <strong>{FIGURE_LABEL[field]}</strong>
+          {form.missing.includes(field) && <span className={clsx(styles.rowNote, styles.rowMissing)}>Belum diisi</span>}
+          {form.conflicts.includes(field) ? (
+            <span className={clsx(styles.rowNote, styles.rowConflict)}>Juga diubah di tempat lain</span>
+          ) : (
+            <Earliers form={form} kind={kind} value={value} pick={(f) => f[field]} className={styles.rowNote} />
+          )}
+        </label>
+        <Figure form={form} field={field} kind={kind === "percent" ? "percent" : "count"} id={id} />
+        {kind === "percent" ? (
+          <output className={styles.rowPeople} htmlFor={id}>
+            {people(value !== null && totalJamaah !== null ? headcount(totalJamaah, value) : null)}
+          </output>
+        ) : (
+          <span>orang</span>
+        )}
+      </div>
+      {kind === "percent" && <CompareBar value={value} before={form.previous?.figures[field]} />}
     </div>
   );
 }
@@ -122,51 +144,38 @@ function nearPrevious({ figures, previous, calm }: FormProps, pick: (figures: Re
   return pick(figures) !== null && pick(previous.figures) !== null ? `Tidak jauh beda dari ${previous.name}.` : null;
 }
 
-export function HadirPanel({ form }: { form: FormProps }) {
+/** At the top right, where it stays in sight while the percentages are typed. */
+export function AbsensiSum({ form }: { form: FormProps }) {
+  const off = form.checks.some((c) => c.field === "absensiSum");
   return (
-    <div className={styles.panel}>
-      <Checks checks={form.checks} fine={nearPrevious(form, (f) => f.hadirPct)} />
-      <RemarksField value={form.figures.absensiRemarks} onChange={(v) => form.set("absensiRemarks", v)} asked={form.checks.length > 0} withReasons />
-    </div>
+    <span className={clsx(styles.sum, off && styles.sumOff)}>
+      {off && <Icon name="triangle-alert" size={20} />}
+      Jumlah {formatPercent(absensiSum(form.figures))}
+    </span>
   );
 }
 
-/** The four percentages added up, as far as they are filled in. */
-const absensiSum = (r: ReportFigures) => ABSENSI_FIELDS.reduce((n, f) => n + Math.round((r[f] ?? 0) * 10), 0) / 10;
-
-/** Hadir plus what is typed so far, as a bar towards 100%. */
-export function RestHero({ figures: r }: { figures: ReportFigures }) {
-  const sum = absensiSum(r);
-  const present = r.totalJamaah !== null && r.hadirPct !== null ? `, ${people(headcount(r.totalJamaah, r.hadirPct))}` : "";
-  return (
-    <div>
-      <div className={styles.sum}>
-        <span>{r.hadirPct === null ? "Hadir belum diisi" : `Hadir ${formatPercent(r.hadirPct)}${present}`}</span>
-        <strong>Jumlah {formatPercent(sum)}</strong>
-      </div>
-      <div className={styles.sumTrack} aria-hidden>
-        <div className={styles.sumFill} style={{ width: `${Math.min(100, sum)}%` }} />
-      </div>
-    </div>
-  );
-}
-
-export function RestPanel({ form }: { form: FormProps }) {
-  const { figures: r, checks } = form;
+export function AbsensiPanel({ form }: { form: FormProps }) {
+  const { figures: r, checks, previous, calm } = form;
   return (
     <div className={styles.panel}>
-      <div className={styles.rows}>
-        {ABSENSI_FIELDS.slice(1).map((field) => (
-          <NumberRow key={field} form={form} field={field} kind="percent" />
-        ))}
+      <div>
+        {previous && (
+          <p className={styles.legend}>
+            <i aria-hidden />
+            posisi {previous.name}
+          </p>
+        )}
+        <div className={styles.rows}>
+          {ABSENSI_FIELDS.map((field) => (
+            <NumberRow key={field} form={form} field={field} kind="percent" />
+          ))}
+        </div>
       </div>
-      <Checks checks={checks} fine={ABSENSI_FIELDS.every((f) => r[f] !== null) && absensiSum(r) === 100 ? "Jumlahnya sudah pas." : null} />
-      {checks.length > 0 && (
-        <>
-          <p className={styles.small}>Tetap bisa disimpan kalau memang begitu.</p>
-          <RemarksField value={r.absensiRemarks} onChange={(v) => form.set("absensiRemarks", v)} asked withReasons />
-        </>
-      )}
+      {form.notices}
+      <Checks checks={checks} fine={absensiNote(r, previous, calm)} />
+      {checks.length > 0 && <p className={styles.small}>Tetap bisa disimpan kalau memang begitu.</p>}
+      <RemarksField value={r.absensiRemarks} onChange={(v) => form.set("absensiRemarks", v)} asked={checks.length > 0} withReasons />
     </div>
   );
 }
@@ -176,6 +185,7 @@ export function InfaqPanel({ form }: { form: FormProps }) {
   const sums = infaq(r);
   return (
     <div className={styles.panel}>
+      {form.notices}
       <div className={styles.rows}>
         <div className={styles.result}>
           <span>Infaq</span>
@@ -213,6 +223,7 @@ export function SensusPanel({ form }: { form: FormProps }) {
           <NumberRow key={field} form={form} field={field} kind="sensus" />
         ))}
       </div>
+      {form.notices}
       <Checks checks={checks} fine={nearPrevious(form, sensusTotal)} />
       {(checks.length > 0 || r.sensusRemarks) && (
         <RemarksField value={r.sensusRemarks} onChange={(v) => form.set("sensusRemarks", v)} asked={checks.length > 0} />

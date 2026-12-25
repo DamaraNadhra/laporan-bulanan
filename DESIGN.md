@@ -45,7 +45,10 @@ Atkinson Hyperlegible Next, self-hosted, with tabular figures. Titles are 800 we
 
 ## Filling in a report
 
-- One question per screen, on the green ground, with the figure it asks for beside its headcount. All steps run in the browser, so they work without a connection.
+- One item per screen, each figure beside its headcount. All of them run in the browser, so they work without a connection.
+- Absensi asks for its total and four percentages together, as the client chose from prototype C. Each percentage has a bar with a mark where last month stood. The sum stays in sight in the bar at the top (`pinned`), amber when it is off.
+- Warnings, a clash and empty fields appear below the numbers, so nothing moves under someone's fingers. A row says in words that it is empty or was changed elsewhere.
+- A phone keyboard can leave less than 200px. The field, its headcount and the sum must fit in that, so below 480px of height the button at the bottom scrolls along. Try it on a phone or an emulator: a small browser window has no keyboard.
 - Next to a figure stands last month's, and last year's once there is one: "Februari 76%, turun 28 poin".
 - Everything saves by itself. One line above the button says how that is going; red only when something is still on the device.
 - "Simpan" leads to the next unfinished item. Going on with empty fields asks first, and "Lewati dulu" lets people pass.

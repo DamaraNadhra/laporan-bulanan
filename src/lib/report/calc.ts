@@ -1,4 +1,4 @@
-import { SENSUS_FIELDS, type AbsensiField, type ReportFigures, type SensusField } from "./types";
+import { ABSENSI_FIELDS, SENSUS_FIELDS, type AbsensiField, type ReportFigures, type SensusField } from "./types";
 
 type AbsensiInput = Pick<ReportFigures, "totalJamaah" | AbsensiField>;
 type InfaqInput = Pick<ReportFigures, "wajibInfaq" | "infaqPct">;
@@ -16,6 +16,9 @@ export function headcount(total: number, percent: number) {
 export function percentOf(part: number, total: number) {
   return total > 0 ? round1((part / total) * 100) : null;
 }
+
+/** The absensi percentages added up, as far as they are filled in. */
+export const absensiSum = (r: Pick<ReportFigures, AbsensiField>) => round1(ABSENSI_FIELDS.reduce((n, f) => n + (r[f] ?? 0), 0));
 
 export interface Absensi {
   total: number;
@@ -39,7 +42,7 @@ export function absensi(r: AbsensiInput): Absensi | null {
   const terlambat = headcount(total, terlambatPct);
   const izin = headcount(total, izinPct);
   const tanpaKeterangan = headcount(total, tanpaKeteranganPct);
-  const recordedPct = round1(hadirPct + terlambatPct + izinPct + tanpaKeteranganPct);
+  const recordedPct = absensiSum(r);
   // At 100% any difference is only rounding, not people.
   const unrecorded = recordedPct === 100 ? 0 : total - hadir - terlambat - izin - tanpaKeterangan;
   return { total, hadir, terlambat, izin, tanpaKeterangan, recordedPct, unrecorded };
