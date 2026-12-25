@@ -1,9 +1,12 @@
 import type { UserLevel, UserRole } from "@/lib/db/schema";
 
-/** `penerobos-sydney-1`, `ku-desa` or `admin`. */
+/** How a role is written in a user ID. The client calls the KI "imam" there; the interface says KI. */
+const ID_PREFIX: Record<UserRole, string> = { penerobos: "penerobos", ki: "imam", ku: "ku", pengurus: "pengurus" };
+
+/** `penerobos-sydney-1`, `imam-sydney-1`, `ku-desa` or `admin`. */
 export function baseUsername(who: { level: UserLevel; role: UserRole | null }, kelompokSlug?: string | null) {
   if (who.level === "admin" || !who.role) return "admin";
-  return `${who.role}-${who.level === "desa" ? "desa" : kelompokSlug}`;
+  return `${ID_PREFIX[who.role]}-${who.level === "desa" ? "desa" : kelompokSlug}`;
 }
 
 /**
