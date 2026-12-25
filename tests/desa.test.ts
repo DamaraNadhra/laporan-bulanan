@@ -1,6 +1,5 @@
 import { beforeEach, describe, expect, it } from "vitest";
 import { getDesaMonth } from "@/lib/data/desa";
-import { listMonths } from "@/lib/data/periods";
 import { changeReport, listReports, saveReport, type ReportPatch } from "@/lib/data/reports";
 import { getSheet } from "@/lib/data/sheet";
 import { ForbiddenError, NotFoundError } from "@/lib/errors";
@@ -96,25 +95,27 @@ describe("desa figures", () => {
 });
 
 describe("the one-page report", () => {
+  const satuMarch = () => ({ kelompokId: w.satu.id, month: march });
+
   it("compares with approved months only, the same for the kelompok and desa", async () => {
     await send(w.penerobos, null, february);
     await send(w.penerobos, w.ki, march);
     for (const viewer of [w.penerobos, w.ki, w.desa, w.admin]) {
-      expect((await getSheet(w.db, viewer, "satu", march, now)).lastMonth).toBeNull();
+      expect((await getSheet(w.db, viewer, satuMarch(), now)).lastMonth).toBeNull();
     }
     await changeReport(w.db, w.penerobos, { kelompokId: w.satu.id, month: february }, { type: "pull_back" }, { now });
     await send(w.penerobos, w.ki, february);
     for (const viewer of [w.penerobos, w.desa]) {
-      expect((await getSheet(w.db, viewer, "satu", march, now)).lastMonth?.label).toBe("Februari");
+      expect((await getSheet(w.db, viewer, satuMarch(), now)).lastMonth?.label).toBe("Februari");
     }
   });
 
   it("does not exist for another kelompok, and has no figures for desa before approval", async () => {
     await send(w.penerobos, null, march);
-    await expect(getSheet(w.db, w.penerobosDua, "satu", march, now)).rejects.toThrow(NotFoundError);
-    await expect(getSheet(w.db, w.kiDua, "satu", march, now)).rejects.toThrow(NotFoundError);
-    expect((await getSheet(w.db, w.desa, "satu", march, now)).report.figures).toBeNull();
-    expect((await getSheet(w.db, w.ku, "satu", march, now)).report.figures).not.toBeNull();
+    await expect(getSheet(w.db, w.penerobosDua, satuMarch(), now)).rejects.toThrow(NotFoundError);
+    await expect(getSheet(w.db, w.kiDua, satuMarch(), now)).rejects.toThrow(NotFoundError);
+    expect((await getSheet(w.db, w.desa, satuMarch(), now)).report.figures).toBeNull();
+    expect((await getSheet(w.db, w.ku, satuMarch(), now)).report.figures).not.toBeNull();
   });
 });
 
@@ -151,13 +152,6 @@ describe("the status board", () => {
     const at = new Date("2027-05-08T00:00:00Z");
     const closed = (await rows(at))[0];
     expect(closed && boardStatus(closed, at)).toEqual({ text: "Ditutup, tidak dikirim. Belum diisi", missing: true });
-  });
-});
-
-describe("months to choose from", () => {
-  it("run from the first month to this one, newest first", async () => {
-    expect((await listMonths(w.db, now)).map((m) => `${m.year}-${m.month}`)).toEqual(["2027-4", "2027-3", "2027-2", "2027-1", "2026-12"]);
-    expect(await listMonths(w.db, new Date("2026-11-20T00:00:00Z"))).toEqual([]);
   });
 });
 

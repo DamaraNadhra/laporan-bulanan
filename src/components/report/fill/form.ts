@@ -1,0 +1,16 @@
+import type { Earlier } from "@/lib/report/compare";
+import type { Field } from "@/lib/report/edit";
+import type { ReportFigures } from "@/lib/report/types";
+import type { Warning } from "@/lib/report/warnings";
+
+/** What every step of the form gets. */
+export interface FormProps {
+  figures: ReportFigures;
+  set: <F extends Field>(field: F, value: ReportFigures[F]) => void;
+  previous: Earlier | null;
+  lastYear: Earlier | null;
+  /** "Coba cek lagi" for this step, updated once someone stops typing. */
+  checks: Warning[];
+  /** Fields to mark red, after someone tried to go on without them. */
+  missing: Field[];
+}

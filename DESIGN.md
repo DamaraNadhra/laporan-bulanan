@@ -39,7 +39,17 @@ Atkinson Hyperlegible Next, self-hosted, with tabular figures. Titles are 800 we
 
 ## Desa pages
 
-`DesaTabs` (Status, Angka, Laporan) sits beside the title on a desktop and below it on a phone, in `AppShell`'s `aside`. `MonthPicker` takes the place of the month in the bar. `DesaTable` puts kelompok below each other with the total in green; without room for the columns, each kelompok becomes a block with a label at every figure.
+`DesaTabs` (Status, Angka, Laporan) sits beside the title on a desktop and below it on a phone, in `AppShell`'s `aside`. `DesaTable` puts kelompok below each other with the total in green; without room for the columns, each kelompok becomes a block with a label at every figure.
+
+## Filling in a report
+
+- One question per screen, on the green ground, with the figure it asks for beside its headcount. All steps run in the browser, so they work without a connection.
+- Next to a figure stands last month's, and last year's once there is one: "Februari 76%, turun 28 poin".
+- Everything saves by itself. One line above the button says how that is going; red only when something is still on the device.
+- "Simpan" leads to the next unfinished item. Going on with empty fields asks first, and "Lewati dulu" lets people pass.
+- When two people changed the same field, both values are shown and someone chooses.
+- A finished report is a list of lines that open in place. Bullets start open, figures closed.
+- The month in the green bar opens the month choice (`MonthPicker`): one year of twelve months, each with its state in words.
 
 ## Motion
 

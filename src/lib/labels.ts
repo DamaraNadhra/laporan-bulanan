@@ -1,5 +1,5 @@
 import type { UserLevel, UserRole } from "@/lib/db/schema";
-import type { AbsensiField, ItemKey, SensusField } from "@/lib/report/types";
+import type { ItemKey } from "@/lib/report/types";
 import type { RefusedReason, ReportState } from "@/lib/report/state";
 
 export const ITEM_LABEL: Record<ItemKey, string> = {
@@ -9,20 +9,6 @@ export const ITEM_LABEL: Record<ItemKey, string> = {
   pembangunan: "Pembangunan",
   kendala: "Kendala",
   usulan: "Usulan",
-};
-
-export const ABSENSI_LABEL: Record<AbsensiField, string> = {
-  hadirPct: "Hadir",
-  terlambatPct: "Terlambat",
-  izinPct: "Izin",
-  tanpaKeteranganPct: "Tanpa keterangan",
-};
-
-export const SENSUS_LABEL: Record<SensusField, string> = {
-  dewasaLaki: "Dewasa laki-laki",
-  dewasaWanita: "Dewasa wanita",
-  generus: "Generus/muda-mudi",
-  balita: "Balita",
 };
 
 /** What is still to be typed, shown under an unfinished item. */
@@ -49,6 +35,21 @@ export const STATE_LABEL: Record<ReportState, string> = {
 /** On every page of a report the KI has not approved. */
 export const DRAFT_MARK = "DRAF - belum disetujui KI";
 
+/** What each number in the form is called. */
+export const FIGURE_LABEL = {
+  totalJamaah: "Total jamaah",
+  hadirPct: "Hadir",
+  terlambatPct: "Terlambat",
+  izinPct: "Izin",
+  tanpaKeteranganPct: "Tanpa keterangan",
+  wajibInfaq: "Total jamaah yang wajib infaq",
+  infaqPct: "Infaq",
+  dewasaLaki: "Dewasa laki-laki",
+  dewasaWanita: "Dewasa wanita",
+  generus: "Generus/muda-mudi",
+  balita: "Balita",
+} as const;
+
 const ROLE_LABEL: Record<UserRole, string> = {
   penerobos: "Penerobos",
   ki: "KI",
@@ -70,6 +71,6 @@ export const REFUSED_TEXT: Record<RefusedReason, string> = {
   not_submitted: "Laporan ini tidak sedang menunggu persetujuan.",
   not_pullable: "Waktu untuk memperbaiki sudah habis. Minta admin membukanya lagi.",
   not_locked: "Laporan ini tidak terkunci.",
-  changed: "Laporan berubah sejak Anda membukanya. Muat ulang, lalu periksa lagi.",
+  changed: "Laporan berubah sejak Anda membukanya. Periksa lagi isinya, lalu ulangi.",
   note_required: "Tulis dulu apa yang perlu diperbaiki.",
 };

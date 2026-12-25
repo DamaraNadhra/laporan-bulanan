@@ -12,6 +12,7 @@ Run `pnpm dev:local` to start (no Docker needed) and `pnpm check` before you pus
 | `src/components/ui/` | Base components, shown at `/komponen` in development |
 | `src/components/paper/` | A4 pages, the same on screen and in the PDF |
 | `src/lib/pdf-response.ts` | Any page made of `Paper` as a PDF download |
+| `src/components/report/` | The report page of one month, its form (`fill/`), and the queue that saves it |
 | `src/lib/permissions.ts` | Every rule about who may see or do what |
 | `src/lib/report/` | Pure functions: calculations, warnings, progress, state changes. No database |
 | `src/lib/data/` | Reading and writing, always with a `viewer` |
@@ -23,7 +24,8 @@ Run `pnpm dev:local` to start (no Docker needed) and `pnpm check` before you pus
 
 - Start every page, action and route handler with `requireViewer()`. Pass the viewer to functions in `src/lib/data/`; do not query `reports` from a page.
 - Ask `permissions.ts` who may do something. If a rule is missing, add it there with a test. Put `kelompokScope()` in every list query with a kelompok column.
-- Change a report only through `saveReport` and `changeReport`. They check permission and state, lock the row, and write the history.
+- Change a report only through `saveReport`, `editReport` and `changeReport`. They check permission and state, lock the row, and write the history. The form uses `editReport`, which never overwrites what someone else typed meanwhile.
+- A page people open from a link passes its address to `requireViewer({ returnTo })`, so they land there after logging in.
 - `ReportView.figures` is null when desa looks at a report the KI has not approved. Show the status instead; do not fetch the figures another way.
 - Never store "locked": it follows from the time. Use `reportState()` or `ReportView.state`.
 - Desa pages and totals use approved reports only: `getDesaMonth` in `src/lib/data/desa.ts`. The order and columns of the desa report are the `PAGES` list in `src/app/desa/[bulan]/laporan/desa-report.tsx`.
@@ -37,12 +39,12 @@ Run `pnpm dev:local` to start (no Docker needed) and `pnpm check` before you pus
 
 | Feature | Place |
 | --- | --- |
-| Report form, KI review | `src/app/laporan/[kelompok]/[bulan]/`. The page there is a placeholder with final access control |
+| Report form, KI review | `src/app/laporan/[kelompok]/[bulan]/` and `src/components/report/`. What a person may do right now is `offers()` in `src/lib/report/overview.ts` |
 | One-page report and its PDF | `src/app/laporan/[kelompok]/[bulan]/lembar/` |
 | Status board, figures and desa PDF | `src/app/desa/` |
 | Notulen | `src/app/notulen/`, data in `src/lib/data/notulen.ts` |
 | Accounts, deadlines, unlocking, settings | `src/app/admin/` |
-| Photos | `src/lib/photos/` |
+| Photos | `src/lib/photos/`, shown by `ReportPhotos` in `src/components/report/photos.tsx` |
 | WhatsApp and reminders | `src/lib/whatsapp/`. Queue notices in `message_outbox` with the `also` option of `changeReport` |
 
 ## Shared files

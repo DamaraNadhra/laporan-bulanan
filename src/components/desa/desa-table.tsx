@@ -3,7 +3,7 @@ import type { ReactNode } from "react";
 import { Icon, type IconName } from "@/components/ui/icons";
 import type { DesaMonth, DesaRow } from "@/lib/data/desa";
 import type { BulletSection } from "@/lib/db/schema";
-import { ABSENSI_LABEL, SENSUS_LABEL } from "@/lib/labels";
+import { FIGURE_LABEL } from "@/lib/labels";
 import { boardStatus, boardSteps } from "@/lib/report/board";
 import type { DesaTotals } from "@/lib/report/calc";
 import { coverage, earlierLines, pointCount, rowSource, totalSource, type CellSource } from "@/lib/report/desa-cells";
@@ -75,14 +75,14 @@ function count(label: string, pick: Pick, look: Partial<Column> = {}, compare = 
 /** Every column a desa page can show. Pages pick the ones they need. */
 export const COLUMNS = {
   jamaah: count("Total jamaah", (t) => t.absensi?.total),
-  hadir: share(ABSENSI_LABEL.hadirPct, (t) => t.absensi?.hadirPct, (t) => t.absensi?.hadir, { wide: true, compare: true }),
-  terlambat: share(ABSENSI_LABEL.terlambatPct, (t) => t.absensi?.terlambatPct, (t) => t.absensi?.terlambat),
-  izin: share(ABSENSI_LABEL.izinPct, (t) => t.absensi?.izinPct, (t) => t.absensi?.izin),
-  tanpaKeterangan: share(ABSENSI_LABEL.tanpaKeteranganPct, (t) => t.absensi?.tanpaKeteranganPct, (t) => t.absensi?.tanpaKeterangan),
+  hadir: share(FIGURE_LABEL.hadirPct, (t) => t.absensi?.hadirPct, (t) => t.absensi?.hadir, { wide: true, compare: true }),
+  terlambat: share(FIGURE_LABEL.terlambatPct, (t) => t.absensi?.terlambatPct, (t) => t.absensi?.terlambat),
+  izin: share(FIGURE_LABEL.izinPct, (t) => t.absensi?.izinPct, (t) => t.absensi?.izin),
+  tanpaKeterangan: share(FIGURE_LABEL.tanpaKeteranganPct, (t) => t.absensi?.tanpaKeteranganPct, (t) => t.absensi?.tanpaKeterangan),
   wajibInfaq: count("Wajib infaq", (t) => t.infaq?.wajib),
   infaq: share("Infaq", (t) => t.infaq?.infaqPct, (t) => t.infaq?.infaq, { wide: true, compare: true }),
   tidakInfaq: share("Tidak infaq", (t) => t.infaq?.tidakInfaqPct, (t) => t.infaq?.tidakInfaq),
-  sensusParts: SENSUS_FIELDS.map((field) => count(SENSUS_LABEL[field], (t) => t.sensus?.[field], {}, false)),
+  sensusParts: SENSUS_FIELDS.map((field) => count(FIGURE_LABEL[field], (t) => t.sensus?.[field], {}, false)),
   sensusTotal: count("Total", (t) => t.sensus?.total),
   points: (label: string, section: BulletSection): Column => ({
     label,

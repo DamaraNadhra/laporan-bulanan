@@ -136,3 +136,11 @@ export function deadlineText(deadline: Date, now: Date) {
   const left = days === 0 ? "Hari ini terakhir." : days === 1 ? "Tinggal sampai besok." : `Masih ${days} hari.`;
   return `Batas kirim ${when}. ${left}`;
 }
+
+/** `1 jam 12 menit`, `45 menit`, `kurang dari 1 menit` */
+export function timeLeft(until: Date, now: Date): string {
+  const minutes = Math.floor((until.getTime() - now.getTime()) / 60_000);
+  if (minutes < 1) return "kurang dari 1 menit";
+  const hours = Math.floor(minutes / 60);
+  return [hours && `${hours} jam`, minutes % 60 && `${minutes % 60} menit`].filter(Boolean).join(" ");
+}

@@ -1,19 +1,19 @@
 import type { Metadata } from "next";
 import { Papers } from "@/components/paper/paper";
+import { MonthPicker } from "@/components/report/month-picker";
+import { monthChoices } from "@/components/report/report-page";
 import { AppShell } from "@/components/ui/app-shell";
 import { ButtonLink } from "@/components/ui/button";
-import { MonthPicker } from "@/components/ui/month-picker";
 import { PdfLink } from "@/components/ui/pdf-link";
 import { Warning } from "@/components/ui/warning";
 import { getAccount } from "@/lib/data/account";
-import { listMonths } from "@/lib/data/periods";
-import type { ReportView } from "@/lib/data/reports";
+import { listKelompokReports, type ReportView } from "@/lib/data/reports";
 import { getDb } from "@/lib/db/client";
 import { STATE_LABEL } from "@/lib/labels";
 import { PDF_FAILED } from "@/lib/pdf-response";
 import { canViewDesa } from "@/lib/permissions";
 import { routes } from "@/lib/routes";
-import { formatDateTime, monthKey, monthLabel } from "@/lib/time";
+import { formatDateTime } from "@/lib/time";
 import { loadSheet } from "./load";
 import { PhotoPages } from "./photo-pages";
 import { ReportSheet } from "./report-sheet";
@@ -40,8 +40,11 @@ export default async function SheetPage({ params, searchParams }: PageProps<"/la
     back: desa ? routes.desaStatus(report.period.key) : routes.report(slug, report.period.key),
     right: (
       <MonthPicker
-        label={report.period.label}
-        months={(await listMonths(getDb(), now)).map((m) => ({ label: monthLabel(m), href: routes.sheet(slug, monthKey(m)) }))}
+        current={report.period.key}
+        months={monthChoices(await listKelompokReports(getDb(), viewer, report.kelompok.id, now)).map((m) => ({
+          ...m,
+          href: routes.sheet(slug, m.key),
+        }))}
       />
     ),
     account: await getAccount(getDb(), viewer),

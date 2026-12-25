@@ -1,7 +1,7 @@
 import { Missing, Paper, PaperHeading, Points, Remark } from "@/components/paper/paper";
 import { Icon, ITEM_ICON } from "@/components/ui/icons";
 import type { SheetView } from "@/lib/data/sheet";
-import { ABSENSI_LABEL, ITEM_LABEL, SENSUS_LABEL } from "@/lib/labels";
+import { FIGURE_LABEL, ITEM_LABEL } from "@/lib/labels";
 import { absensi, infaq, sensusTotal } from "@/lib/report/calc";
 import { countChange, sheetSummary, unrecordedText } from "@/lib/report/sheet-text";
 import { formatNumber, formatPercent } from "@/lib/report/format";
@@ -62,7 +62,7 @@ export function ReportSheet({ sheet, figures, draft }: { sheet: SheetView; figur
               return (
                 <div key={field} className={styles.bar}>
                   <p>
-                    <strong>{ABSENSI_LABEL[field]}</strong>
+                    <strong>{FIGURE_LABEL[field]}</strong>
                     <span>{formatNumber(people[n] ?? 0)} orang</span>
                     <strong className={styles.percent}>{formatPercent(figures[field] ?? 0)}</strong>
                   </p>
@@ -116,7 +116,7 @@ export function ReportSheet({ sheet, figures, draft }: { sheet: SheetView; figur
           ) : (
             <>
               {SENSUS_FIELDS.map((field) => (
-                <Line key={field} name={SENSUS_LABEL[field]} value={formatNumber(figures[field] ?? 0)} />
+                <Line key={field} name={FIGURE_LABEL[field]} value={formatNumber(figures[field] ?? 0)} />
               ))}
               {earlier.map((c) => (
                 <p key={c.label} className={styles.before}>
