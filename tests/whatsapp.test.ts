@@ -1,0 +1,348 @@
+import { asc, eq } from "drizzle-orm";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { startFakeWaha, type FakeWaha } from "../scripts/fake-waha";
+import { changeReport, saveReport, type ReportRef } from "@/lib/data/reports";
+import { messageOutbox, periods, settings, users } from "@/lib/db/schema";
+import { ForbiddenError } from "@/lib/errors";
+import { dispatch } from "@/lib/whatsapp/dispatch";
+import { countMessages, listMessages, listWithoutPhone, queueTest, sendAgain } from "@/lib/whatsapp/log";
+import { queueReminders } from "@/lib/whatsapp/notices";
+import { nextSendTime, reminderTime } from "@/lib/whatsapp/schedule";
+import { WahaClient } from "@/lib/whatsapp/waha";
+import { COMPLETE, testWorld } from "./helpers";
+
+// Numbers from the range Australia keeps free for films and books.
+const PHONES = { penerobos: "61491570006", ki: "61491570156", penerobosDua: "61491570157", kiDua: "61491570158" };
+const month = { year: 2027, month: 3 };
+/** Friday 2 April 2027, 11:00 in Sydney. The deadline is Wednesday 7 April, 23:59 in Sydney. */
+const now = new Date("2027-04-02T00:00:00Z");
+const hours = (n: number, from = now) => new Date(from.getTime() + n * 3_600_000);
+
+let w: Awaited<ReturnType<typeof testWorld>>;
+let ref: ReportRef;
+let waha: FakeWaha;
+let client: WahaClient;
+
+beforeEach(async () => {
+  vi.stubEnv("APP_URL", "https://laporan.example/");
+  w = await testWorld();
+  ref = { kelompokId: w.satu.id, month };
+  for (const [who, phone] of Object.entries(PHONES)) {
+    await w.db.update(users).set({ phone }).where(eq(users.id, w[who as keyof typeof PHONES].id));
+  }
+  waha = await startFakeWaha({ status: "WORKING" });
+  client = new WahaClient({ url: waha.url, apiKey: waha.apiKey, sendTimeoutMs: 300 });
+});
+afterEach(async () => {
+  vi.unstubAllEnvs();
+  await waha.close();
+});
+
+const outbox = () => w.db.select().from(messageOutbox).orderBy(asc(messageOutbox.id));
+const run = (at: Date) => dispatch(w.db, client, { now: () => at, gapMs: 0, sleep: async () => {} });
+const turnOn = (since: Date) =>
+  w.db
+    .insert(settings)
+    .values({ key: "whatsappSending", value: true, updatedAt: since })
+    .onConflictDoUpdate({ target: settings.key, set: { value: true, updatedAt: since } });
+const submit = async (at = now) => {
+  await saveReport(w.db, w.penerobos, ref, COMPLETE, at);
+  return changeReport(w.db, w.penerobos, ref, { type: "submit" }, { now: at });
+};
+
+describe("messages about a report", () => {
+  it("go to the KI when it is sent, and to the penerobos when it is returned, approved and reopened", async () => {
+    const sent = await submit();
+    await changeReport(w.db, w.ki, ref, { type: "return", revision: sent.revision, note: "Cek jumlah balita." }, { now });
+    const again = await submit(hours(1));
+    await changeReport(w.db, w.ki, ref, { type: "approve", revision: again.revision }, { now: hours(1) });
+    await changeReport(w.db, w.admin, ref, { type: "reopen", note: "Diminta KI." }, { now: hours(5) });
+
+    const rows = await outbox();
+    expect(rows.map((r) => [r.kind, r.toPhone])).toEqual([
+      ["submitted", PHONES.ki],
+      ["returned", PHONES.penerobos],
+      ["submitted", PHONES.ki],
+      ["approved", PHONES.penerobos],
+      ["reopened", PHONES.penerobos],
+    ]);
+    for (const r of rows) expect(r.body).toContain("https://laporan.example/laporan/satu/2027-03");
+    expect(rows[1]?.body).toContain("Cek jumlah balita.");
+    expect(rows[3]?.body).toContain("pukul 14.00 waktu setempat");
+    expect(rows[4]?.body).toContain("Diminta KI.");
+    // Status and a link, never figures.
+    expect(rows[0]?.body).not.toContain(String(COMPLETE.totalJamaah));
+  });
+
+  it("wait until 08:00 when it is night for that kelompok, and leave out a time that will have passed", async () => {
+    const night = new Date("2027-04-02T12:00:00Z"); // 23:00 in Sydney
+    const sent = await submit(night);
+    await changeReport(w.db, w.ki, ref, { type: "approve", revision: sent.revision }, { now: night });
+    const [, approved] = await outbox();
+    expect(approved?.sendAfter.toISOString()).toBe("2027-04-02T21:00:00.000Z");
+    expect(approved?.body).not.toContain("salah ketik");
+  });
+
+  it("are not made for someone without a number, and only once for two accounts with one number", async () => {
+    await w.db.update(users).set({ phone: null }).where(eq(users.id, w.ki.id));
+    await submit();
+    expect(await outbox()).toHaveLength(0);
+    expect((await listWithoutPhone(w.db, w.admin)).map((p) => p.label)).toEqual(["KI Satu"]);
+  });
+});
+
+describe("while the switch is off", () => {
+  it("logs everything, sends nothing, and never sends it later", async () => {
+    await submit();
+    await queueReminders(w.db, new Date("2027-04-03T23:30:00Z"));
+    await run(new Date("2027-04-03T23:30:00Z"));
+    const rows = await outbox();
+    expect(rows.length).toBeGreaterThan(1);
+    expect(new Set(rows.map((r) => r.status))).toEqual(new Set(["logged"]));
+
+    await turnOn(new Date("2027-04-04T00:00:00Z"));
+    await run(new Date("2027-04-04T00:05:00Z"));
+    expect(waha.sent).toEqual([]);
+  });
+
+  it("keeps back a message that was waiting for the morning when the switch went on", async () => {
+    await submit(new Date("2027-04-02T12:00:00Z"));
+    await turnOn(new Date("2027-04-02T13:00:00Z"));
+    await run(new Date("2027-04-02T22:00:00Z"));
+    expect(waha.sent).toEqual([]);
+    expect((await outbox())[0]?.status).toBe("logged");
+  });
+});
+
+describe("while the switch is on", () => {
+  beforeEach(() => turnOn(hours(-1)));
+
+  it("sends each message once, with two copies of the app running and after a restart", async () => {
+    await submit();
+    await Promise.all([run(now), run(now), run(now)]);
+    await run(hours(1));
+    expect(waha.sent).toHaveLength(1);
+    expect(waha.sent[0]?.chatId).toBe(`${PHONES.ki}@c.us`);
+    expect((await outbox())[0]).toMatchObject({ status: "sent", attempts: 1 });
+  });
+
+  it("only logs while the app does not know its own address", async () => {
+    vi.stubEnv("APP_URL", "");
+    await submit();
+    await run(now);
+    expect(waha.sent).toEqual([]);
+    expect((await outbox())[0]?.status).toBe("logged");
+  });
+
+  it("does not repeat a message without a clear answer", async () => {
+    for (const mode of ["error", "lost", "slow"] as const) {
+      waha.mode = mode;
+      await w.db.delete(messageOutbox);
+      waha.sent.length = 0;
+      await queueTest(w.db, w.admin, { phone: PHONES.ki, requestId: `permintaan-${mode}` }, now);
+      await run(now);
+      waha.mode = "ok";
+      await run(hours(1));
+      expect((await outbox()).map((r) => r.status)).toEqual(["unknown"]);
+      expect(waha.sent.length).toBe(mode === "error" ? 0 : 1);
+    }
+  });
+
+  it("stays unknown when the app stops halfway", async () => {
+    await submit();
+    const stops = { ...client, connection: () => client.connection(), sendText: () => new Promise<never>(() => {}) };
+    void dispatch(w.db, stops as never, { now: () => now, gapMs: 0 });
+    await expect.poll(async () => (await outbox())[0]?.status).toBe("unknown");
+    await run(hours(2));
+    expect(waha.sent).toEqual([]);
+  });
+
+  it("says so when a number has no WhatsApp or WAHA refuses", async () => {
+    waha.unknownNumbers.add(PHONES.ki);
+    await submit();
+    await run(now);
+    expect((await outbox())[0]).toMatchObject({ status: "failed", lastError: "no_whatsapp" });
+    waha.unknownNumbers.clear();
+    waha.mode = "refuse";
+    await queueTest(w.db, w.admin, { phone: PHONES.ki, requestId: "permintaan-1" }, now);
+    await run(now);
+    expect((await outbox())[1]).toMatchObject({ status: "failed", lastError: "refused" });
+  });
+
+  it("waits while WhatsApp is not connected, and gives up after a day", async () => {
+    waha.status = "SCAN_QR_CODE";
+    await submit();
+    await run(now);
+    expect((await outbox())[0]?.status).toBe("pending");
+    waha.status = "WORKING";
+    await run(hours(3));
+    expect(waha.sent).toHaveLength(1);
+
+    waha.status = "FAILED";
+    await queueTest(w.db, w.admin, { phone: PHONES.ki, requestId: "permintaan-2" }, now);
+    await run(hours(25));
+    expect((await outbox())[1]).toMatchObject({ status: "failed", lastError: "not_connected" });
+  });
+
+  it("drops a message that is no longer true", async () => {
+    waha.status = "SCAN_QR_CODE";
+    await submit();
+    await changeReport(w.db, w.penerobos, ref, { type: "pull_back" }, { now: hours(1) });
+    waha.status = "WORKING";
+    await run(hours(2));
+    expect(waha.sent).toEqual([]);
+    expect((await outbox())[0]).toMatchObject({ status: "logged", lastError: "obsolete" });
+  });
+
+  it("keeps quiet at night, also for a message that was due earlier", async () => {
+    waha.status = "SCAN_QR_CODE";
+    await submit();
+    waha.status = "WORKING";
+    await run(new Date("2027-04-02T10:00:00Z")); // 21:00 in Sydney
+    expect(waha.sent).toEqual([]);
+    expect((await outbox())[0]?.sendAfter.toISOString()).toBe("2027-04-02T21:00:00.000Z");
+  });
+
+  it("sends a failed message again only when admin asks, and once", async () => {
+    waha.mode = "refuse";
+    await submit();
+    await run(now);
+    waha.mode = "ok";
+    await run(hours(1));
+    expect(waha.sent).toEqual([]);
+
+    const [failed] = await outbox();
+    if (!failed) throw new Error("no message");
+    await expect(sendAgain(w.db, w.penerobos, failed.id, hours(1))).rejects.toThrow(ForbiddenError);
+    const twice = await Promise.allSettled([sendAgain(w.db, w.admin, failed.id, hours(1)), sendAgain(w.db, w.admin, failed.id, hours(1))]);
+    expect(twice.filter((r) => r.status === "fulfilled")).toHaveLength(1);
+    await run(hours(1));
+    expect(waha.sent).toHaveLength(1);
+    const { messages } = await listMessages(w.db, w.admin, {}, hours(1));
+    expect(messages.map((m) => m.state)).toEqual(["sent", "resent"]);
+  });
+});
+
+describe("reminders", () => {
+  /** Runs the scheduler every ten minutes, as if the app were on the whole time. */
+  const live = async (from: string, to: string) => {
+    for (let t = new Date(from).getTime(); t <= new Date(to).getTime(); t += 600_000) {
+      await queueReminders(w.db, new Date(t));
+      await run(new Date(t));
+    }
+  };
+  const seen = async (kind: string, phone: string) =>
+    (await outbox()).filter((r) => r.kind === kind && r.toPhone === phone).map((r) => r.sendAfter.toISOString());
+
+  it("reach a penerobos 3 days before, 1 day before and on the day, at 09:00 where they live", async () => {
+    await turnOn(hours(-1));
+    await live("2027-04-03T12:00:00Z", "2027-04-08T00:00:00Z");
+    // Daylight saving ends in both countries on 4 April, before 09:00.
+    expect(await seen("remind_penerobos", PHONES.penerobos)).toEqual([
+      "2027-04-03T23:00:00.000Z",
+      "2027-04-05T23:00:00.000Z",
+      "2027-04-06T23:00:00.000Z",
+    ]);
+    expect(await seen("remind_penerobos", PHONES.penerobosDua)).toEqual([
+      "2027-04-03T21:00:00.000Z",
+      "2027-04-05T21:00:00.000Z",
+      "2027-04-06T21:00:00.000Z",
+    ]);
+    expect(waha.sent).toHaveLength(6);
+  }, 60_000);
+
+  it("stop once the report is with the KI, and are queued once by several copies", async () => {
+    await submit();
+    const at = new Date("2027-04-04T00:00:00Z");
+    await Promise.all([queueReminders(w.db, at), queueReminders(w.db, at)]);
+    expect(await seen("remind_penerobos", PHONES.penerobos)).toEqual([]);
+    expect(await seen("remind_penerobos", PHONES.penerobosDua)).toHaveLength(1);
+  });
+
+  it("are skipped when the app was down the whole day, and sent late the same day", async () => {
+    await queueReminders(w.db, new Date("2027-04-04T05:00:00Z"));
+    expect(await seen("remind_penerobos", PHONES.penerobos)).toHaveLength(1);
+    await w.db.delete(messageOutbox);
+    await queueReminders(w.db, new Date("2027-04-04T11:00:00Z"));
+    expect(await outbox()).toEqual([]);
+  });
+
+  it("follow a deadline that admin moved", async () => {
+    await queueReminders(w.db, new Date("2027-04-03T23:30:00Z"));
+    await w.db.update(periods).set({ deadlineAt: new Date("2027-04-10T13:59:00Z") }).where(eq(periods.month, 3));
+    await turnOn(hours(-1));
+    await run(new Date("2027-04-03T23:31:00Z"));
+    expect(waha.sent).toEqual([]);
+    await queueReminders(w.db, new Date("2027-04-06T23:30:00Z"));
+    expect((await seen("remind_penerobos", PHONES.penerobos)).at(-1)).toBe("2027-04-06T23:00:00.000Z");
+  });
+
+  it("reach a KI after 24 hours and on the deadline day", async () => {
+    await submit();
+    await live("2027-04-02T00:00:00Z", "2027-04-08T00:00:00Z");
+    expect(await seen("remind_ki_waiting", PHONES.ki)).toEqual(["2027-04-03T00:00:00.000Z"]);
+    expect(await seen("remind_ki_deadline", PHONES.ki)).toEqual(["2027-04-06T23:00:00.000Z"]);
+  }, 60_000);
+
+  it("are one message a day for the KI, not two", async () => {
+    await submit(new Date("2027-04-06T00:00:00Z"));
+    await live("2027-04-06T00:00:00Z", "2027-04-09T00:00:00Z");
+    expect(await seen("remind_ki_deadline", PHONES.ki)).toHaveLength(1);
+    expect(await seen("remind_ki_waiting", PHONES.ki)).toHaveLength(0);
+  }, 60_000);
+
+  it("use the Sydney date of the deadline, and local time", () => {
+    const deadline = new Date("2027-01-07T12:59:00Z"); // already 8 January in Auckland
+    expect(reminderTime(deadline, 0, "Pacific/Auckland").toISOString()).toBe("2027-01-06T20:00:00.000Z");
+    expect(reminderTime(deadline, 0, "Australia/Brisbane").toISOString()).toBe("2027-01-06T23:00:00.000Z");
+    expect(reminderTime(new Date("2027-03-02T12:59:00Z"), 3, "Australia/Sydney").toISOString()).toBe("2027-02-26T22:00:00.000Z");
+    const at = (iso: string) => nextSendTime(new Date(iso), "Australia/Brisbane").toISOString();
+    expect(at("2027-01-06T21:59:00Z")).toBe("2027-01-06T22:00:00.000Z");
+    expect(at("2027-01-06T09:59:00Z")).toBe("2027-01-06T09:59:00.000Z");
+    expect(at("2027-01-31T10:00:00Z")).toBe("2027-01-31T22:00:00.000Z");
+  });
+});
+
+describe("the admin page", () => {
+  it("is for admin only", async () => {
+    for (const viewer of [w.penerobos, w.ki, w.ku, w.desa]) {
+      await expect(listMessages(w.db, viewer)).rejects.toThrow(ForbiddenError);
+      await expect(countMessages(w.db, viewer)).rejects.toThrow(ForbiddenError);
+      await expect(listWithoutPhone(w.db, viewer)).rejects.toThrow(ForbiddenError);
+      await expect(queueTest(w.db, viewer, { phone: PHONES.ki, requestId: "permintaan" })).rejects.toThrow(ForbiddenError);
+    }
+  });
+
+  it("sends a test once, only logs it while the switch is off, and refuses a wrong number", async () => {
+    const test = { phone: "+61 491 570 006", requestId: "permintaan" };
+    await Promise.all([queueTest(w.db, w.admin, test, now), queueTest(w.db, w.admin, test, now)]);
+    await run(now);
+    expect((await outbox()).map((r) => [r.toPhone, r.status])).toEqual([[PHONES.penerobos, "logged"]]);
+    expect(waha.sent).toEqual([]);
+    await expect(queueTest(w.db, w.admin, { ...test, phone: "bukan nomor" })).rejects.toMatchObject({ code: "phone" });
+  });
+});
+
+describe("the WAHA client", () => {
+  it("links a number: starts a session, shows the code, and reports the number", async () => {
+    waha.status = null;
+    expect(await client.connection()).toEqual({ state: "stopped", phone: null });
+    await client.connect();
+    expect((await client.connection()).state).toBe("scan");
+    expect(Buffer.from((await client.qr()) ?? []).subarray(1, 4).toString()).toBe("PNG");
+    waha.status = "WORKING";
+    expect(await client.connection()).toEqual({ state: "working", phone: PHONES.penerobos });
+    expect(await client.qr()).toBeNull();
+    await client.disconnect();
+    expect((await client.connection()).state).toBe("stopped");
+  });
+
+  it("knows when WAHA is off or the key is wrong", async () => {
+    const wrongKey = new WahaClient({ url: waha.url, apiKey: "salah" });
+    expect((await wrongKey.connection()).state).toBe("unreachable");
+    await expect(wrongKey.sendText(PHONES.ki, "x")).rejects.toMatchObject({ reason: "refused" });
+    await waha.close();
+    expect((await client.connection()).state).toBe("unreachable");
+    await expect(client.sendText(PHONES.ki, "x")).rejects.toMatchObject({ reason: "unreachable" });
+  });
+});

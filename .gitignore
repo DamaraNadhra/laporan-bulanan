@@ -10,3 +10,6 @@ next-env.d.ts
 coverage
 .impeccable
 .DS_Store
+
+# Downloaded by scripts/photo-model.mjs
+/models/

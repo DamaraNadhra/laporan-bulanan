@@ -49,6 +49,29 @@ export function canDoReportAction(v: Viewer, action: ReportAction["type"], kelom
   }
 }
 
+/**
+ * One photo. Only photos that passed the check are for others, and then for whoever may see the figures.
+ * Until then admin sees it, and the person who uploaded it.
+ */
+export function canSeePhoto(
+  v: Viewer,
+  photo: { kelompokId: number; status: ReportStatus; moderation: "pending" | "approved" | "rejected" | "failed"; uploadedBy: number },
+) {
+  if (photo.moderation === "rejected") return false;
+  if (photo.moderation === "approved") return canSeeFigures(v, photo);
+  return v.level === "admin" || (ownKelompok(v, photo.kelompokId) && v.id === photo.uploadedBy);
+}
+
+/** Deciding about photos the check was unsure of. */
+export function canReviewPhotos(v: Viewer) {
+  return v.level === "admin";
+}
+
+/** Linking the WhatsApp number, the message log with phone numbers, and test messages. */
+export function canManageWhatsApp(v: Viewer) {
+  return v.level === "admin";
+}
+
 /** The status board and combined desa report. */
 export function canViewDesa(v: Viewer) {
   return v.level === "desa" || v.level === "admin";

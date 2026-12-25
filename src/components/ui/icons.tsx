@@ -28,6 +28,9 @@ import {
   UserCheck,
   UsersRound,
   X,
+  Camera,
+  ImageIcon,
+  Link2,
   type LucideIcon,
 } from "lucide-react";
 import type { ItemKey } from "@/lib/report/types";
@@ -63,6 +66,9 @@ const ICONS = {
   "user-check": UserCheck,
   "users-round": UsersRound,
   x: X,
+  camera: Camera,
+  image: ImageIcon,
+  link: Link2,
 } satisfies Record<string, LucideIcon>;
 
 export type IconName = keyof typeof ICONS;

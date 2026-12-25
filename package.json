@@ -15,6 +15,8 @@
     "db:generate": "drizzle-kit generate",
     "db:migrate": "tsx scripts/migrate.ts",
     "db:seed": "tsx scripts/seed.ts",
+    "photos:model": "node scripts/photo-model.mjs",
+    "photos:measure": "tsx scripts/photo-measure.ts",
     "user:create": "tsx scripts/user-create.ts"
   },
   "packageManager": "pnpm@10.1.0",
@@ -36,12 +38,15 @@
     "@base-ui/react": "^1.10.0",
     "clsx": "^2.1.1",
     "drizzle-orm": "^0.45.4",
+    "libheif-js": "1.23.7",
     "lucide-react": "^1.96.0",
     "next": "16",
+    "onnxruntime-web": "1.31.1",
     "postgres": "^4.3.0",
     "react": "19",
     "react-dom": "19",
     "server-only": "^0.0.1",
+    "sharp": "0.35.6",
     "zod": "^4.6.7"
   },
   "devDependencies": {

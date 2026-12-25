@@ -25,6 +25,7 @@ import { isEditable, isLate, reportState, transition, type ReportAction, type Re
 import { BULLET_SECTIONS, emptyFigures, MAX_BULLET_LENGTH, MAX_BULLETS, type ReportFigures } from "@/lib/report/types";
 import { getSettings } from "@/lib/settings";
 import { addMonths, compareMonths, parseMonthKey, type Month } from "@/lib/time";
+import { queueReportNotice } from "@/lib/whatsapp/notices";
 import { getKelompok, listKelompok } from "./kelompok";
 import { getPeriod, type PeriodInfo } from "./periods";
 
@@ -304,9 +305,39 @@ export async function changeReport(
         createdAt: now,
       })
       .returning();
-    if (event) await options.also?.(tx, event);
+    if (event) {
+      await queueReportNotice(tx, event);
+      await options.also?.(tx, event);
+    }
   });
   return getReport(db, viewer, ref, now);
+}
+
+/**
+ * Changes a part of a report that lives in its own table, such as photos, under the same rules as `saveReport`.
+ * The revision goes up, so the KI cannot approve a version without the change.
+ */
+export async function changeReportPart<T>(
+  db: Db,
+  viewer: Viewer,
+  ref: ReportRef,
+  work: (tx: Db, reportId: number) => Promise<T>,
+  now = new Date(),
+): Promise<T> {
+  assertCanViewKelompok(viewer, ref.kelompokId);
+  assertAllowed(canEditReport(viewer, ref.kelompokId));
+  const period = await getPeriod(db, ref.month, now);
+  return db.transaction(async (tx) => {
+    const row = await lockRow(tx, ref.kelompokId, period.id);
+    const state = reportState(row, period, now);
+    if (!isEditable(state)) throw refuse(state === "closed" || state === "upcoming" ? state : "not_editable");
+    const result = await work(tx, row.id);
+    await tx
+      .update(reports)
+      .set({ revision: row.revision + 1, updatedBy: viewer.id, updatedAt: now })
+      .where(eq(reports.id, row.id));
+    return result;
+  });
 }
 
 /** Approval and unlock history, oldest first. Only for the kelompok itself and admin. */
