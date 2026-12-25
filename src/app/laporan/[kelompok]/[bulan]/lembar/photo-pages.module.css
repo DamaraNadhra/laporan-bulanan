@@ -31,6 +31,10 @@
   overflow-wrap: anywhere;
 }
 
+.photos figcaption strong {
+  display: block;
+}
+
 @media screen and (max-width: 859px) {
   .photos {
     grid-template-columns: minmax(0, 1fr);

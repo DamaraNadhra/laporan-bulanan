@@ -2,13 +2,16 @@
 
 import { useRouter } from "next/navigation";
 import { useRef, useState, useTransition } from "react";
-import { captionAction, removePhotoAction, type ReportAddress } from "@/app/laporan/[kelompok]/[bulan]/foto/actions";
+import { describePhotoAction, removePhotoAction, type ReportAddress } from "@/app/laporan/[kelompok]/[bulan]/foto/actions";
 import { Button } from "@/components/ui/button";
 import { TextField } from "@/components/ui/field";
 import { Icon } from "@/components/ui/icons";
+import { SelectField } from "@/components/ui/select-field";
 import { Sheet } from "@/components/ui/sheet";
 import type { PhotoView, UploadResult } from "@/lib/data/photos";
+import { ITEM_LABEL } from "@/lib/labels";
 import { MAX_CAPTION, MAX_PHOTO_BYTES, MAX_PHOTOS, PHOTO_ACCEPT } from "@/lib/photos/limits";
+import { ITEMS, type ItemKey } from "@/lib/report/types";
 import styles from "./photos.module.css";
 import { PhotoTile } from "./photo-tile";
 
@@ -152,7 +155,7 @@ export function PhotoField({ address, photos }: { address: ReportAddress; photos
       ) : (
         <p className={styles.hint}>Sudah {MAX_PHOTOS} foto, jumlah paling banyak.</p>
       )}
-      <p className={styles.hint}>Boleh dikosongkan. Paling banyak {MAX_PHOTOS} foto, 10 MB per foto. Data lokasi dihapus otomatis.</p>
+      <p className={styles.hint}>Boleh dikosongkan. Paling banyak {MAX_PHOTOS} foto, 10 MB per foto. Data lokasi dihapus otomatis.{photos.length > 0 && " Tekan foto untuk memberi keterangan."}</p>
 
       <Sheet title="Foto" open={open !== null} onOpenChange={(next) => !next && setOpen(null)}>
         {open && <PhotoEditor key={open.id} address={address} photo={open} onDone={() => setOpen(null)} />}
@@ -163,6 +166,7 @@ export function PhotoField({ address, photos }: { address: ReportAddress; photos
 
 function PhotoEditor({ address, photo, onDone }: { address: ReportAddress; photo: PhotoView; onDone: () => void }) {
   const [caption, setCaption] = useState(photo.caption ?? "");
+  const [item, setItem] = useState<ItemKey | "">(photo.item ?? "");
   const [error, setError] = useState<string | null>(null);
   const [pending, start] = useTransition();
   const run = (action: () => Promise<string | null>) =>
@@ -176,7 +180,7 @@ function PhotoEditor({ address, photo, onDone }: { address: ReportAddress; photo
       className={styles.editor}
       onSubmit={(e) => {
         e.preventDefault();
-        run(() => captionAction(address, photo.id, caption));
+        run(() => describePhotoAction(address, photo.id, { caption, item: item || null }));
       }}
     >
       <PhotoTile photo={photo} large />
@@ -188,8 +192,14 @@ function PhotoEditor({ address, photo, onDone }: { address: ReportAddress; photo
         placeholder="Misalnya: rak buku baru"
         error={error}
       />
+      <SelectField
+        label="Bagian laporan"
+        value={item}
+        onChange={(e) => setItem(e.target.value as ItemKey | "")}
+        options={[{ value: "", label: "Umum" }, ...ITEMS.map((value) => ({ value, label: ITEM_LABEL[value] }))]}
+      />
       <Button type="submit" disabled={pending}>
-        {pending ? "Sebentar" : "Simpan keterangan"}
+        {pending ? "Sebentar" : "Simpan"}
       </Button>
       <Button tone="quiet" disabled={pending} onClick={() => run(() => removePhotoAction(address, photo.id))}>
         Hapus foto ini

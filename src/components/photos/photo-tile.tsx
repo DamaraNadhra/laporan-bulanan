@@ -1,6 +1,7 @@
 import clsx from "clsx";
 import { Icon } from "@/components/ui/icons";
 import type { PhotoView } from "@/lib/data/photos";
+import { ITEM_LABEL } from "@/lib/labels";
 import styles from "./photos.module.css";
 
 const HELD = { held: "Menunggu diperiksa admin", checking: "Sedang diperiksa", approved: "" };
@@ -25,13 +26,14 @@ export function PhotoTile({ photo, large = false }: { photo: PhotoView; large?: 
           <Icon name="image" size={28} />
         </span>
       )}
-      {(photo.caption || photo.state !== "approved") && (
+      {(photo.caption || photo.item || photo.state !== "approved") && (
         <figcaption>
           {photo.state !== "approved" && (
             <span className={styles.held}>
               <Icon name="clock" size={16} /> {HELD[photo.state]}
             </span>
           )}
+          {photo.item && <strong className={styles.item}>{ITEM_LABEL[photo.item]}</strong>}
           {photo.caption}
         </figcaption>
       )}

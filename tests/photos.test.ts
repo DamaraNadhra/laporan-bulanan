@@ -5,7 +5,7 @@ import path from "node:path";
 import { eq } from "drizzle-orm";
 import sharp from "sharp";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { addPhoto, listPhotos, listPhotosForReview, openPhoto, recoverPhotos, removePhoto, reviewPhoto, setCaption } from "@/lib/data/photos";
+import { addPhoto, describePhoto, listPhotos, listPhotosForReview, openPhoto, recoverPhotos, removePhoto, reviewPhoto } from "@/lib/data/photos";
 import { changeReport, saveReport, type ReportRef } from "@/lib/data/reports";
 import { reportPhotos } from "@/lib/db/schema";
 import { ForbiddenError, NotFoundError } from "@/lib/errors";
@@ -195,7 +195,7 @@ describe("adding and removing", () => {
     await approveReport();
     await expect(add()).rejects.toMatchObject({ code: "not_editable" });
     await expect(removePhoto(w.db, w.penerobos, ref, photo.id, now)).rejects.toMatchObject({ code: "not_editable" });
-    await expect(setCaption(w.db, w.penerobos, ref, photo.id, "x", now)).rejects.toMatchObject({ code: "not_editable" });
+    await expect(describePhoto(w.db, w.penerobos, ref, photo.id, { caption: "x", item: null }, now)).rejects.toMatchObject({ code: "not_editable" });
     expect(await files()).toBe(2);
   });
 
@@ -209,9 +209,9 @@ describe("adding and removing", () => {
 
   it("keeps the caption, deletes the files, and stops at the limits", async () => {
     const photo = await add();
-    await setCaption(w.db, w.penerobos, ref, photo.id, "  Rak   buku baru ", now);
-    expect((await listPhotos(w.db, w.ki, ref, now))[0]?.caption).toBe("Rak buku baru");
-    await expect(setCaption(w.db, w.penerobos, ref, photo.id, "x".repeat(121), now)).rejects.toMatchObject({ code: "caption_long" });
+    await describePhoto(w.db, w.penerobos, ref, photo.id, { caption: "  Rak   buku baru ", item: "pembangunan" }, now);
+    expect((await listPhotos(w.db, w.ki, ref, now))[0]).toMatchObject({ caption: "Rak buku baru", item: "pembangunan" });
+    await expect(describePhoto(w.db, w.penerobos, ref, photo.id, { caption: "x".repeat(121), item: null }, now)).rejects.toMatchObject({ code: "caption_long" });
     await removePhoto(w.db, w.penerobos, ref, photo.id, now);
     expect(await files()).toBe(0);
 

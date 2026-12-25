@@ -53,6 +53,10 @@
   overflow-wrap: anywhere;
 }
 
+.item {
+  display: block;
+}
+
 .held {
   display: flex;
   gap: 6px;

@@ -1,6 +1,6 @@
 # Photos
 
-Photos belong to a report: at most 10, 10 MB each, JPEG, PNG, WebP, AVIF or HEIC. The server makes a new JPEG of at most 2000 px and throws the original away, which also removes location and camera data. A photo is visible to whoever may see the report's figures, through `/foto/<id>`, which asks every time.
+Photos belong to a report, and to one of its six items when someone chooses one: at most 10, 10 MB each, JPEG, PNG, WebP, AVIF or HEIC. The server makes a new JPEG of at most 2000 px and throws the original away, which also removes location and camera data. A photo is visible to whoever may see the report's figures, through `/foto/<id>`, which asks every time.
 
 ## The check
 

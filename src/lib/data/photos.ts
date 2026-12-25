@@ -8,6 +8,7 @@ import { judge, type PhotoCheck, type Reason, type Scores } from "@/lib/photos/c
 import { cleanPhoto } from "@/lib/photos/image";
 import { MAX_CAPTION, MAX_PHOTO_BYTES, MAX_PHOTOS } from "@/lib/photos/limits";
 import { isEditable } from "@/lib/report/state";
+import type { ItemKey } from "@/lib/report/types";
 import { deleteFile, openFile, saveFile } from "@/lib/storage";
 import { monthLabel } from "@/lib/time";
 import { changeReportPart, getReport, type ReportRef } from "./reports";
@@ -20,6 +21,8 @@ export interface PhotoView {
   state: "approved" | "held" | "checking";
   name: string;
   caption: string | null;
+  /** The item of the report it belongs to, or null for the report as a whole. */
+  item: ItemKey | null;
   width: number;
   height: number;
   /** Whether this person may open the picture itself. */
@@ -47,6 +50,7 @@ function toView(viewer: Viewer, row: PhotoRow, report: { kelompokId: number; sta
     state: STATE[row.moderation],
     name: row.originalName,
     caption: row.caption,
+    item: row.item,
     width: row.width ?? 4,
     height: row.height ?? 3,
     visible: canSeePhoto(viewer, { ...report, moderation: row.moderation, uploadedBy: row.uploadedBy }),
@@ -152,7 +156,15 @@ async function countPhotos(db: Db, reportId: number) {
 const inReport = (reportId: number, id: number) =>
   and(eq(reportPhotos.id, id), eq(reportPhotos.reportId, reportId), ne(reportPhotos.moderation, "rejected"));
 
-export async function setCaption(db: Db, viewer: Viewer, ref: ReportRef, id: number, caption: string, now = new Date()) {
+/** What the photo shows, and which item of the report it belongs to. */
+export async function describePhoto(
+  db: Db,
+  viewer: Viewer,
+  ref: ReportRef,
+  id: number,
+  { caption, item }: { caption: string; item: ItemKey | null },
+  now = new Date(),
+) {
   const text = caption.trim().replace(/\s+/g, " ");
   if (text.length > MAX_CAPTION) throw new RuleError("caption_long", `Keterangan paling panjang ${MAX_CAPTION} huruf.`);
   await changeReportPart(
@@ -160,7 +172,7 @@ export async function setCaption(db: Db, viewer: Viewer, ref: ReportRef, id: num
     viewer,
     ref,
     async (tx, reportId) => {
-      const changed = await tx.update(reportPhotos).set({ caption: text || null }).where(inReport(reportId, id)).returning({ id: reportPhotos.id });
+      const changed = await tx.update(reportPhotos).set({ caption: text || null, item }).where(inReport(reportId, id)).returning({ id: reportPhotos.id });
       if (!changed.length) throw new NotFoundError("Foto tidak ditemukan.");
     },
     now,
