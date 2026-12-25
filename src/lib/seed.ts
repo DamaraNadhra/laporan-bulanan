@@ -1,4 +1,5 @@
-import { hashPassword } from "@/lib/auth/password";
+import { like } from "drizzle-orm";
+import { hashPassword, verifyPassword } from "@/lib/auth/password";
 import { currentPeriod, defaultDeadline } from "@/lib/data/periods";
 import { uploadNotulen } from "@/lib/data/notulen";
 import { changeReport, saveReport, type ReportPatch } from "@/lib/data/reports";
@@ -31,6 +32,24 @@ const PHONES: Record<string, string> = {
   "penerobos-auckland": "61491570159",
   "imam-auckland": "61491570110",
 };
+
+/** Every demo account's name starts with this. */
+const DEMO_NAME = "Contoh ";
+
+/** Throws when anyone could sign in with a demo account, because its password is in this repo. For a real server. */
+export async function refuseDemoAccounts(db: Db) {
+  const rows = await db
+    .select({ username: users.username, passwordHash: users.passwordHash })
+    .from(users)
+    .where(like(users.name, `${DEMO_NAME}%`));
+  // The demo accounts share one hash, so this checks one password, not nineteen.
+  const byHash = new Map(rows.map((r) => [r.passwordHash, r.username]));
+  for (const [hash, username] of byHash) {
+    if (await verifyPassword(DEMO_PASSWORD, hash)) {
+      throw new Error(`This database has demo accounts, such as ${username}. A real server does not run with them.`);
+    }
+  }
+}
 
 /** Made-up round figures. `size` is the total jamaah. */
 function exampleReport(size: number, hadir: number): Required<Pick<ReportPatch, ItemPatchKeys>> {
@@ -77,7 +96,7 @@ export async function seedIfEmpty(db: Db, now = new Date()): Promise<boolean> {
       .insert(users)
       .values({
         username,
-        name: `Contoh ${roleLabel({ level, role }, k?.name)}`,
+        name: `${DEMO_NAME}${roleLabel({ level, role }, k?.name)}`,
         level,
         role,
         kelompokId: k?.id ?? null,

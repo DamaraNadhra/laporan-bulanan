@@ -1,0 +1,343 @@
+#!/usr/bin/env bash
+# Runs the app on the server. Installed as `laporan`; use it as the deploy user.
+set -euo pipefail
+
+APP_HOME=/opt/laporan
+export COMPOSE_PROGRESS=${COMPOSE_PROGRESS:-quiet}
+umask 022
+cd "$APP_HOME"
+
+usage() {
+  cat <<'EOF'
+laporan <command>
+  status                      containers, version, WhatsApp, backups, disk
+  check                       what the 5-minute monitor runs; exits 1 when something is wrong
+  logs [service]              follow logs (app, waha, postgres, caddy)
+  restart [service]           restart one service, or apply a changed .env to all of them
+  admin <user ID> "<name>"    make an admin account; prints its first password once
+  admin-reset <user ID>       new password for an admin who cannot get in
+  backup                      back up the database and the uploaded files now
+  restore-check [backup]      load a backup beside the live data and check it; changes nothing
+  restore <backup>            replace all data with a backup (asks first)
+  domain <hostname>           change the public address
+  waha-address                where WAHA listens, for an SSH tunnel to its own screen
+  env-set                     read KEY=VALUE lines from stdin into .env
+  release <dir>               used by the deploy: back up, migrate, switch, check, go back on failure
+  rollback                    go back to the previous version
+EOF
+}
+
+die() { echo "ERROR: $*" >&2; exit 1; }
+env_get() { sed -n "s/^$1=//p" .env | tail -n 1; }
+
+# dc <release dir> <compose args...>
+dc() {
+  local rel=$1
+  shift
+  APP_VERSION="$(cat "$rel/VERSION")" CADDY_CONFIG_HASH="$( (env_get DOMAIN; cat "$rel/docker-compose.prod.yml") | sha256sum | cut -c1-12)" \
+    docker compose --project-directory "$rel" --env-file .env -f "$rel/docker-compose.prod.yml" "$@"
+}
+current() { readlink -e current || die "nothing is deployed yet"; }
+lock() { exec 9>.lock; flock -w 900 9 || die "another deploy, backup or restore is running"; }
+
+app_health() {
+  local id
+  id=$(dc "$1" ps -q app)
+  [ -n "$id" ] && docker inspect -f '{{.State.Health.Status}}' "$id" 2>/dev/null || echo missing
+}
+wait_app() {
+  for _ in $(seq 60); do
+    case $(app_health "$1") in
+      healthy) return 0 ;;
+      unhealthy) return 1 ;;
+    esac
+    sleep 2
+  done
+  return 1
+}
+https_ok() {
+  local domain
+  domain=$(env_get DOMAIN)
+  curl -fsS -m 10 -o /dev/null --resolve "$domain:443:127.0.0.1" "https://$domain/api/health" 2>/dev/null
+}
+wait_https() {
+  for _ in $(seq 24); do
+    https_ok && return 0
+    sleep 5
+  done
+  return 1
+}
+
+preflight() {
+  local k v
+  [ -f .env ] || die ".env is missing"
+  for k in DOMAIN POSTGRES_PASSWORD WAHA_API_KEY; do
+    v=$(env_get "$k")
+    [ -n "$v" ] || die "$k is empty in .env"
+  done
+}
+
+sql() { dc "$1" exec -T postgres psql -U laporan -d "$2" -v ON_ERROR_STOP=1 -qAt "${@:3}"; }
+# Uploaded files as a tar on stdout. In a container of its own, so it also works while the app is down.
+files_out() { dc "$1" run --rm --no-deps -T app tar c -C /data/files --exclude '*.tmp' . </dev/null; }
+migrate() {
+  local db=$2
+  DATABASE_URL="postgres://laporan:$(env_get POSTGRES_PASSWORD)@postgres:5432/$db" \
+    dc "$1" run --rm --no-deps -T -e DATABASE_URL app node tools/migrate.mjs
+}
+
+newest_backup() { find backups -mindepth 1 -maxdepth 1 -type d ! -name '*.part' -printf '%T@ %p\n' | sort -rn | head -n 1 | cut -d' ' -f2-; }
+
+# A backup is a folder with db.dump and files/. A file that was already in the previous backup takes no extra space.
+backup() (
+  # Bash drops this inside $(...).
+  set -e
+  rel=$1 kind=$2
+  out="backups/$kind-$(date +%Y%m%d-%H%M%S)"
+  prev=$(newest_backup)
+  umask 077
+  trap 'rm -rf "$out.part"' EXIT
+  mkdir -p "$out.part/files"
+  # The database first: a file added meanwhile is then only extra, never missing.
+  dc "$rel" exec -T postgres pg_dump -U laporan -d laporan -Fc >"$out.part/db.dump" || die "backup of the database failed"
+  dc "$rel" exec -T postgres pg_restore -l <"$out.part/db.dump" >/dev/null || die "the database backup cannot be read"
+  # Again when someone removes a photo at that very moment.
+  for try in 1 2 3; do
+    rm -rf "$out.part/new" && mkdir "$out.part/new"
+    files_out "$rel" | tar x -C "$out.part/new" && break
+    [ "$try" -lt 3 ] || die "backup of the uploaded files failed"
+  done
+  rsync -a ${prev:+--link-dest="$APP_HOME/$prev/files"} "$out.part/new/" "$out.part/files/"
+  rm -rf "$out.part/new"
+  touch "$out.part"
+  mv "$out.part" "$out"
+  # Two weeks of everything, and the first of each month for a year. Only at night: a restore must not lose the backup it uses.
+  if [ "$kind" = nightly ]; then
+    find backups -mindepth 1 -maxdepth 1 -type d ! -name 'monthly-*' -mtime +14 -exec rm -rf {} +
+    find backups -mindepth 1 -maxdepth 1 -type d -name 'monthly-*' -mtime +400 -exec rm -rf {} +
+  fi
+  echo "$out"
+)
+
+counts() {
+  sql "$1" "$2" -F ' ' -c "select 'kelompok', count(*) from kelompok union all select 'accounts', count(*) from users union all select 'reports', count(*) from reports union all select 'photos', count(*) from report_photos union all select 'notulen', count(*) from notulen"
+}
+
+# load_backup <release> <backup> <database>: into a database of its own, brought up to this version, with every file accounted for.
+load_backup() {
+  local rel=$1 from=$2 db=$3 missing
+  sql "$rel" postgres -c "drop database if exists $db with (force)" -c "create database $db"
+  dc "$rel" exec -T postgres pg_restore -U laporan -d "$db" --no-owner --exit-on-error <"$from/db.dump" || die "$from cannot be loaded"
+  migrate "$rel" "$db" >/dev/null || die "$from does not work with this version (see above)"
+  missing=$(sql "$rel" "$db" -c "select storage_key from report_photos where moderation <> 'rejected' union all select storage_key from notulen" |
+    while read -r key; do [ -f "$from/files/$key" ] || echo "$key"; done)
+  [ -z "$missing" ] || die "$from lacks files its database needs:"$'\n'"$missing"
+}
+backup_dir() {
+  [ -f "$1/db.dump" ] && [ -d "$1/files" ] || die "$1 is not a backup (see: ls $APP_HOME/backups)"
+  readlink -f "$1"
+}
+
+cmd_restore_check() {
+  local rel from
+  rel=$(current)
+  from=$(backup_dir "${1:-$(newest_backup)}")
+  lock
+  load_backup "$rel" "$from" laporan_check
+  echo "$from can be restored:"
+  counts "$rel" laporan_check
+  sql "$rel" postgres -c "drop database laporan_check with (force)"
+}
+
+cmd_restore() {
+  local rel from answer saved
+  rel=$(current)
+  from=$(backup_dir "$1")
+  if [ "${2:-}" != --yes ]; then
+    read -r -p "Replace all data with $from? What came later is only kept in a safety backup. Type yes: " answer
+    [ "$answer" = yes ] || die "cancelled"
+  fi
+  lock
+  load_backup "$rel" "$from" laporan_restore
+  # Otherwise reminders that already went out after this backup would go out again.
+  answer=$(sql "$rel" laporan_restore -c "update settings set value = 'false', updated_at = now() where key = 'whatsappSending' and value = 'true' returning key")
+  # From here on the app comes back whatever happens.
+  # shellcheck disable=SC2064
+  trap "dc '$rel' up -d app" EXIT
+  dc "$rel" stop app
+  saved=$(backup "$rel" before-restore)
+  echo "Safety backup: $saved"
+  tar c -C "$from/files" . | dc "$rel" run --rm --no-deps -T app sh -c 'find /data/files -mindepth 1 -delete && tar x -C /data/files' ||
+    die "the files could not be put back; run: laporan restore $saved"
+  sql "$rel" postgres -c "drop database laporan with (force)" -c "alter database laporan_restore rename to laporan"
+  dc "$rel" up -d app
+  wait_app "$rel" || die "the app is not healthy after the restore; see: laporan logs app"
+  echo "Restored $from:"
+  counts "$rel" laporan
+  [ -z "$answer" ] || echo "WhatsApp sending is now off. Switch it on again under Pengaturan once everything looks right."
+}
+
+switch_to() {
+  local rel=$1
+  dc "$rel" up -d --remove-orphans && wait_app "$rel" || return 1
+  ln -sfn "$rel" current.new && mv -T current.new current
+}
+
+prune() {
+  local keep rel img
+  keep=$(current)
+  while read -r rel; do
+    [ "$APP_HOME/releases/$rel" = "$keep" ] || rm -rf "releases/$rel"
+  done < <(find releases -mindepth 1 -maxdepth 1 -printf '%f\n' | sort -r | tail -n +5)
+  while read -r img; do
+    grep -qxF "$img" releases/*/VERSION || docker image rm "laporan-bulanan:$img" >/dev/null || true
+  done < <(docker image ls laporan-bulanan --format '{{.Tag}}')
+  docker image prune -f >/dev/null
+}
+
+cmd_release() {
+  local new prev saved
+  new=$(readlink -f "$1")
+  prev=$(readlink -e current || true)
+  [ -f "$new/VERSION" ] || die "$1 is not a release"
+  lock
+  preflight
+  dc "$new" config -q
+  dc "$new" up -d --wait --wait-timeout 180 postgres
+  saved=$(backup "$new" deploy)
+  echo "Backup: $saved"
+  migrate "$new" laporan || {
+    rm -rf "$new"
+    die "the migration failed (see above); the running version was not touched"
+  }
+  if ! switch_to "$new"; then
+    dc "$new" logs --no-log-prefix --tail 60 app >&2 || true
+    [ -n "$prev" ] || die "the app did not become healthy and there is no earlier version to go back to"
+    echo "The new version is not healthy; going back to $(cat "$prev/VERSION")" >&2
+    switch_to "$prev" || die "GOING BACK FAILED TOO: the app is down"
+    rm -rf "$new"
+    die "deploy failed; $(cat "$prev/VERSION") is running again"
+  fi
+  prune
+  wait_https || die "$(cat "$new/VERSION") is running, but https://$(env_get DOMAIN) does not answer. Does its DNS A record point here? See: laporan logs caddy"
+  echo "Deployed $(cat "$new/VERSION") at https://$(env_get DOMAIN)"
+}
+
+cmd_rollback() {
+  local cur prev
+  lock
+  cur=$(current)
+  prev=$(find "$APP_HOME/releases" -mindepth 1 -maxdepth 1 | sort | awk -v c="$cur" '$0 < c' | tail -n 1)
+  [ -n "$prev" ] || die "no earlier version"
+  if ! switch_to "$prev"; then
+    switch_to "$cur" || die "neither version is healthy: the app is down"
+    die "$(cat "$prev/VERSION") is not healthy; $(cat "$cur/VERSION") is running again"
+  fi
+  # Dropped, so going back once more cannot land on it.
+  rm -rf "$cur"
+  echo "Running $(cat "$prev/VERSION")"
+}
+
+# WORKING when a number is linked and connected, NOT_LINKED when there is none, UNREACHABLE when WAHA does not answer.
+whatsapp_status() {
+  # shellcheck disable=SC2016
+  dc "$1" exec -T app sh -c 'wget -qO- -T 10 --header "X-Api-Key: $WAHA_API_KEY" "$WAHA_URL/api/sessions?all=true"' 2>/dev/null |
+    jq -er '.[0].status // "NOT_LINKED"' 2>/dev/null || echo UNREACHABLE
+}
+sending() { [ "$(sql "$1" laporan -c "select value from settings where key = 'whatsappSending'" 2>/dev/null)" = true ]; }
+
+problems() {
+  local rel used newest st
+  rel=$(current)
+  [ "$(app_health "$rel")" = healthy ] || echo "The app is not healthy."
+  https_ok || echo "https://$(env_get DOMAIN) does not answer."
+  st=$(whatsapp_status "$rel")
+  if [ "$st" = UNREACHABLE ]; then echo "The WhatsApp server does not answer. See: laporan logs waha"; fi
+  if [ "$st" != UNREACHABLE ] && [ "$st" != WORKING ] && sending "$rel"; then
+    echo "WhatsApp is $st while sending is on. An admin links it again at https://$(env_get DOMAIN)/admin/whatsapp"
+  fi
+  used=$(df --output=pcent "$APP_HOME" | tail -n 1 | tr -dc 0-9)
+  [ "$used" -lt 85 ] || echo "The disk is $used% full."
+  newest=$(newest_backup)
+  [ -n "$newest" ] && [ -n "$(find "$newest" -maxdepth 0 -mmin -2160)" ] || echo "No backup in the last 36 hours."
+}
+
+cmd_check() {
+  local found url
+  found=$(problems)
+  if [ -n "$found" ] && [ "${1:-}" = --notify ]; then
+    # A restart or a short reconnect should not alarm anyone.
+    sleep 60
+    found=$(problems)
+  fi
+  url=$(env_get HEALTHCHECK_URL)
+  if [ "${1:-}" = --notify ] && [ -n "$url" ]; then
+    if [ -n "$found" ]; then
+      curl -fsS -m 10 --retry 3 -o /dev/null --data-raw "$found" "$url/fail"
+    else
+      curl -fsS -m 10 --retry 3 -o /dev/null "$url"
+    fi
+  fi
+  [ -z "$found" ] && echo "All good." && return 0
+  echo "$found"
+  return 1
+}
+
+cmd_status() {
+  local rel
+  rel=$(current)
+  echo "Version $(cat "$rel/VERSION") at https://$(env_get DOMAIN)"
+  dc "$rel" ps
+  echo "WhatsApp: $(whatsapp_status "$rel"), sending $(sending "$rel" && echo on || echo off)"
+  echo "Newest backup: $(newest_backup)"
+  df -h "$APP_HOME" | tail -n 1
+}
+
+cmd_env_set() {
+  local line key tmp
+  umask 077
+  tmp=$(mktemp .env.XXXXXX)
+  cp -p .env "$tmp"
+  while IFS= read -r line || [ -n "$line" ]; do
+    [ -n "$line" ] || continue
+    [[ $line =~ ^[A-Z][A-Z0-9_]*= ]] || { rm -f "$tmp"; die "not a KEY=VALUE line"; }
+    key=${line%%=*}
+    { grep -v "^$key=" "$tmp" || true; printf '%s\n' "$line"; } >"$tmp.2"
+    cat "$tmp.2" >"$tmp"
+    rm -f "$tmp.2"
+    echo "set $key"
+  done
+  mv "$tmp" .env
+}
+
+cmd_domain() {
+  [[ $1 =~ ^[A-Za-z0-9.-]+$ ]] || die "give a bare hostname, such as laporan.example.com"
+  echo "DOMAIN=$1" | cmd_env_set
+  dc "$(current)" up -d
+  wait_https || die "https://$1 does not answer yet. Does its DNS A record point at this server? See: laporan logs caddy"
+  echo "The app is at https://$1"
+}
+
+cmd=${1:-help}
+shift || true
+case $cmd in
+  status) cmd_status ;;
+  check) cmd_check "$@" ;;
+  logs) dc "$(current)" logs -f --tail 200 "$@" ;;
+  restart) if [ $# -gt 0 ]; then dc "$(current)" restart "$@"; else dc "$(current)" up -d; fi ;;
+  admin) dc "$(current)" exec -T app node tools/user-create.mjs --username "${1:?user ID}" --name "${2:?name}" ;;
+  admin-reset) dc "$(current)" exec -T app node tools/user-create.mjs --username "${1:?user ID}" --reset ;;
+  backup)
+    rel=$(current)
+    lock
+    backup "$rel" "${1:-manual}"
+    ;;
+  restore-check) cmd_restore_check "$@" ;;
+  restore) cmd_restore "${1:?backup folder}" "${2:-}" ;;
+  domain) cmd_domain "${1:?hostname}" ;;
+  waha-address) docker inspect -f '{{range .NetworkSettings.Networks}}{{.IPAddress}}{{end}}:3000' "$(dc "$(current)" ps -q waha)" ;;
+  env-set) cmd_env_set ;;
+  release) cmd_release "${1:?release directory}" ;;
+  rollback) cmd_rollback ;;
+  *) usage ;;
+esac
