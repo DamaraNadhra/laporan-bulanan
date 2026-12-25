@@ -1,2 +1,53 @@
-# laporan-bulanan
-Laporan bulanan kelompok: input, persetujuan KI, dan PDF
+# Laporan Bulanan
+
+Laporan bulanan kelompok: input, persetujuan KI, dan PDF.
+
+Each kelompok fills in one report a month, its KI approves it, and desa sees all kelompok side by side. The interface is in Bahasa Indonesia; code and docs are in English.
+
+## Start it
+
+With Docker:
+
+```bash
+docker compose up -d --build
+```
+
+Without Docker (Node 22 and pnpm), for development. It keeps its own Postgres in `.data/` and takes the next free ports, so several checkouts can run side by side:
+
+```bash
+pnpm install && pnpm dev:local
+```
+
+Both open on http://localhost:3100 with example data. `pnpm dev:local` prints the address if that port is taken.
+
+### Demo accounts
+
+The password is `contoh-saja` for all of them.
+
+| User ID | Sees |
+| --- | --- |
+| `penerobos-sydney-1` (also `-sydney-2`, `-cairns`, `-brisbane`, `-auckland`) | Own kelompok, fills in and sends |
+| `ki-sydney-1` and the same four others | Own kelompok, approves |
+| `ku-sydney-1` and the same four others, `pengurus-sydney-1` | Own kelompok, helps fill in |
+| `pengurus-desa`, `ku-desa` | Every kelompok |
+| `admin` | Everything, plus accounts, deadlines and unlocking |
+
+`ku-auckland` shows the question asked at the first login. To start over, delete `.data/`, or run `docker compose down -v`.
+
+## Commands
+
+| Command | What it does |
+| --- | --- |
+| `pnpm check` | Lint, types, tests and build, the same as CI |
+| `pnpm test` | Tests, on an in-memory Postgres |
+| `pnpm db:generate --name <name>` | New migration after changing `src/lib/db/schema.ts` |
+| `pnpm db:migrate`, `pnpm db:seed` | Migrate or seed the database in `DATABASE_URL` |
+| `pnpm user:create --username admin --name "Admin"` | First admin on a new server. Prints a random password once |
+
+While `pnpm dev:local` runs, http://localhost:3100/komponen shows every base component.
+
+## On a server
+
+`docker-compose.yml` is for your own computer. A server needs `DATABASE_URL`, `SEED_DEMO_DATA=false`, HTTPS in front, and no `COOKIE_SECURE` (cookies are then sent over HTTPS only). The proxy must set `X-Forwarded-For`, which the login limit uses. The container migrates the database when it starts.
+
+Never put real passwords, the default password pattern, names or phone numbers in this repo. The pattern is the `defaultPasswordPattern` setting in the database.

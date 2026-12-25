@@ -1,0 +1,41 @@
+.wrap {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+}
+
+.dots {
+  display: flex;
+  align-items: center;
+  flex: 1;
+  max-width: 420px;
+}
+
+.line {
+  flex: 1;
+  height: 3px;
+  background: var(--on-deep);
+  opacity: 0.45;
+}
+
+.dot {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  background: var(--mid);
+  color: var(--ink);
+}
+
+.todo {
+  background: var(--paper);
+  border: 3px solid var(--danger);
+  box-shadow: 0 0 0 2px var(--paper);
+}
+
+.count {
+  font-size: var(--text-strong);
+  white-space: nowrap;
+}

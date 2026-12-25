@@ -1,0 +1,49 @@
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm lint
+      - run: pnpm typecheck
+      - name: Migrations match the schema
+        run: |
+          pnpm db:generate --name drift
+          test -z "$(git status --porcelain drizzle)" || { echo "::error::Run pnpm db:generate and commit the migration."; exit 1; }
+      - run: pnpm test
+      - run: pnpm build
+
+  docker:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - name: Start the app and database
+        run: docker compose up -d --build --wait --wait-timeout 180
+      - name: The app answers, is migrated and has demo accounts
+        run: |
+          curl -fsS http://localhost:3100/api/health
+          curl -fsS http://localhost:3100/masuk | grep -q "Kata sandi"
+          docker compose exec -T postgres psql -U laporan -d laporan -tAc "select count(*) from users" | grep -qx 19
+      - if: failure()
+        run: docker compose logs

@@ -1,0 +1,23 @@
+.page {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 18px;
+  min-height: 100dvh;
+  max-width: 508px;
+  margin-inline: auto;
+  padding: 24px;
+  color: var(--paper);
+}
+
+.page h1 {
+  font-size: var(--text-title);
+  font-weight: 800;
+  line-height: 1.06;
+  letter-spacing: -0.02em;
+}
+
+.page p {
+  color: var(--on-deep);
+  font-size: var(--text-strong);
+}

@@ -1,0 +1,33 @@
+import type { Metadata, Viewport } from "next";
+import localFont from "next/font/local";
+import type { ReactNode } from "react";
+import "./globals.css";
+
+const atkinson = localFont({
+  src: "./fonts/atkinson-next-latin.woff2",
+  weight: "200 800",
+  variable: "--font-atkinson",
+  display: "swap",
+});
+
+export const metadata: Metadata = {
+  title: { default: "Laporan Bulanan", template: "%s · Laporan Bulanan" },
+  description: "Laporan bulanan kelompok",
+  robots: { index: false, follow: false },
+};
+
+export const viewport: Viewport = {
+  width: "device-width",
+  initialScale: 1,
+  viewportFit: "cover",
+  interactiveWidget: "resizes-content",
+  themeColor: "#194a3a",
+};
+
+export default function RootLayout({ children }: { children: ReactNode }) {
+  return (
+    <html lang="id" className={atkinson.variable}>
+      <body>{children}</body>
+    </html>
+  );
+}

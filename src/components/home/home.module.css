@@ -1,0 +1,66 @@
+.groups {
+  display: grid;
+  gap: 24px;
+}
+
+.heading {
+  margin-bottom: 8px;
+  font-size: var(--text-strong);
+  font-weight: 700;
+}
+
+.todo {
+  color: var(--danger);
+}
+
+.cards {
+  display: grid;
+  gap: 8px;
+}
+
+.rows {
+  border-top: 1px solid var(--line);
+}
+
+.row {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  min-height: 72px;
+  padding: 12px 0;
+  border-bottom: 1px solid var(--line);
+  text-decoration: none;
+}
+
+.rowText {
+  flex: 1;
+  min-width: 0;
+}
+
+.rowName {
+  display: block;
+  font-size: 1.3125rem;
+  line-height: 1.2;
+}
+
+.rowState {
+  color: var(--muted);
+  font-size: var(--text-small);
+}
+
+.rowState.todo {
+  color: var(--danger);
+}
+
+.rowCount {
+  font-size: var(--text-row);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .row:hover .rowName {
+    text-decoration: underline;
+    text-decoration-color: var(--mid);
+    text-decoration-thickness: 2px;
+    text-underline-offset: 4px;
+  }
+}
