@@ -1,3 +1,4 @@
+import os from "node:os";
 import path from "node:path";
 import { defineConfig } from "vitest/config";
 
@@ -8,5 +9,5 @@ export default defineConfig({
       "server-only": path.resolve(import.meta.dirname, "tests/server-only.ts"),
     },
   },
-  test: { include: ["tests/**/*.test.ts"], testTimeout: 30_000 },
+  test: { include: ["tests/**/*.test.ts"], testTimeout: 30_000, env: { STORAGE_DIR: path.join(os.tmpdir(), "laporan-bulanan-tests") } },
 });

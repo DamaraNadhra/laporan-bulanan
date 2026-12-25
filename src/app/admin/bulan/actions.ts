@@ -1,0 +1,50 @@
+"use server";
+
+import { notFound } from "next/navigation";
+import { reopenReport } from "@/lib/data/admin-home";
+import { closeMonth, reopenMonth, setDeadline, setDefaultDeadline, setFirstMonth } from "@/lib/data/periods";
+import { RuleError } from "@/lib/errors";
+import type { FormState } from "@/lib/form-state";
+import { fromInputs, parseMonthKey, SYDNEY } from "@/lib/time";
+import { change } from "../access";
+
+const monthOf = (key: string) => parseMonthKey(key) ?? notFound();
+const text = (form: FormData, name: string) => String(form.get(name) ?? "");
+
+export async function setDeadlineAction(key: string, state: FormState, form: FormData): Promise<FormState> {
+  const month = monthOf(key);
+  return change(state, async (db, viewer) => {
+    const deadline = fromInputs(text(form, "date"), text(form, "time"), SYDNEY);
+    if (!deadline) throw new RuleError("date", "Isi tanggal dan jamnya.");
+    await setDeadline(db, viewer, month, deadline);
+  });
+}
+
+export async function closeMonthAction(key: string, state: FormState): Promise<FormState> {
+  const month = monthOf(key);
+  return change(state, (db, viewer) => closeMonth(db, viewer, month));
+}
+
+export async function reopenMonthAction(key: string, state: FormState, form: FormData): Promise<FormState> {
+  const month = monthOf(key);
+  return change(state, (db, viewer) => reopenMonth(db, viewer, month, fromInputs(text(form, "until"), "23:59", SYDNEY)));
+}
+
+export async function setFirstMonthAction(state: FormState, form: FormData): Promise<FormState> {
+  return change(state, async (db, viewer) => {
+    const month = parseMonthKey(`${text(form, "year")}-${text(form, "month").padStart(2, "0")}`);
+    if (!month) throw new RuleError("month", "Pilih bulan dan tahunnya.");
+    await setFirstMonth(db, viewer, month);
+  });
+}
+
+export async function setDefaultDeadlineAction(state: FormState, form: FormData): Promise<FormState> {
+  return change(state, (db, viewer) =>
+    setDefaultDeadline(db, viewer, { deadlineDay: Number(text(form, "day")), deadlineTime: text(form, "time").slice(0, 5) }),
+  );
+}
+
+export async function reopenReportAction(kelompokId: number, key: string, state: FormState, form: FormData): Promise<FormState> {
+  const month = monthOf(key);
+  return change(state, (db, viewer) => reopenReport(db, viewer, { kelompokId, month }, text(form, "reason")));
+}

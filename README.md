@@ -50,4 +50,8 @@ While `pnpm dev:local` runs, http://localhost:3100/komponen shows every base com
 
 `docker-compose.yml` is for your own computer. A server needs `DATABASE_URL`, `SEED_DEMO_DATA=false`, HTTPS in front, and no `COOKIE_SECURE` (cookies are then sent over HTTPS only). The proxy must set `X-Forwarded-For`, which the login limit uses. The container migrates the database when it starts.
 
-Never put real passwords, the default password pattern, names or phone numbers in this repo. The pattern is the `defaultPasswordPattern` setting in the database.
+Uploaded PDFs are files in `STORAGE_DIR` (`/data/files` in the container). Mount a volume there, and back it up together with the database.
+
+Never put real passwords, the default password pattern, names or phone numbers in this repo. Admin fills in the pattern under Pengaturan, and it stays in the database.
+
+To set up the real thing, sign in as admin and go down the list on the home page: Pengaturan (password pattern), Kelompok, Akun (one by one, or paste a list), Bulan (deadline and first month).

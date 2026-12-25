@@ -17,6 +17,7 @@ import { emptyFigures } from "@/lib/report/types";
 import { routes } from "@/lib/routes";
 import { deadlineText, formatDateTime } from "@/lib/time";
 import styles from "./home.module.css";
+import { NotulenLink } from "./notulen-link";
 
 /** The oldest open month that still needs work, otherwise the newest. */
 async function reportToShow(viewer: Viewer, kelompokId: number, now: Date) {
@@ -111,6 +112,7 @@ export async function KelompokHome({ viewer }: { viewer: Viewer }) {
             ))}
           </section>
         )}
+        <NotulenLink />
       </div>
     </AppShell>
   );

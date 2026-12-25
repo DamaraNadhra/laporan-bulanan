@@ -1,13 +1,15 @@
 import { hashPassword } from "@/lib/auth/password";
 import { currentPeriod, defaultDeadline } from "@/lib/data/periods";
+import { uploadNotulen } from "@/lib/data/notulen";
 import { changeReport, saveReport, type ReportPatch } from "@/lib/data/reports";
 import { kelompok, users, type UserLevel, type UserRole } from "@/lib/db/schema";
 import type { Db } from "@/lib/db/types";
 import { roleLabel } from "@/lib/labels";
+import { textPdf } from "@/lib/notulen/pdf";
 import type { Viewer } from "@/lib/permissions";
 import { ITEMS, type ItemKey } from "@/lib/report/types";
 import { getSettings, setSetting } from "@/lib/settings";
-import { addMonths, currentMonth, monthKey, type Month } from "@/lib/time";
+import { addMonths, currentMonth, monthKey, monthLabel, type Month } from "@/lib/time";
 
 /** Every demo account has this password. Demo data is for trying the app out, never for a server people can reach. */
 export const DEMO_PASSWORD = "contoh-saja";
@@ -55,7 +57,7 @@ const ITEM_FIELDS: Record<ItemKey, ItemPatchKeys[]> = {
 const pick = (report: ReportPatch, items: readonly ItemKey[]): ReportPatch =>
   Object.fromEntries(items.flatMap((i) => ITEM_FIELDS[i]).map((f) => [f, report[f]]));
 
-/** Fills an empty database with five kelompok, an account for every role, and three months of reports. */
+/** Fills an empty database with five kelompok, an account for every role, three months of reports, and some notulen. */
 export async function seedIfEmpty(db: Db, now = new Date()): Promise<boolean> {
   if ((await db.select({ id: users.id }).from(users).limit(1)).length) return false;
   const passwordHash = await hashPassword(DEMO_PASSWORD);
@@ -79,7 +81,7 @@ export async function seedIfEmpty(db: Db, now = new Date()): Promise<boolean> {
   };
 
   const admin = await addUser("admin", "admin", null);
-  await addUser("pengurus-desa", "desa", "pengurus");
+  const desa = await addUser("pengurus-desa", "desa", "pengurus");
   await addUser("ku-desa", "desa", "ku");
 
   const team = new Map<string, { id: number; penerobos: Viewer; ki: Viewer }>();
@@ -134,5 +136,16 @@ export async function seedIfEmpty(db: Db, now = new Date()): Promise<boolean> {
   await fill("cairns", ITEMS.filter((i) => i !== "absensi"), exampleReport(40, 80));
   await fill("brisbane", ["absensi", "infaq", "sensus", "pembangunan"], exampleReport(60, 80));
   await fill("auckland", ["sensus", "pembangunan"], exampleReport(50, 80));
+
+  const last = addMonths(current, -1);
+  for (const n of [
+    { type: "pleno_desa_kelompok", ...addMonths(current, -2), title: "Contoh: pleno awal bulan" },
+    { type: "pleno_desa_kelompok", ...last, title: "Contoh: pleno awal bulan" },
+    { type: "4s_desa", ...last, title: "Contoh: persiapan pengajian gabungan" },
+    { type: "pleno_daerah_desa", ...last, title: "Contoh: pleno daerah" },
+  ] as const) {
+    const bytes = textPdf([n.title, monthLabel(n), "Isi notulen ini hanya contoh."]);
+    await uploadNotulen(db, desa, n, { name: "contoh.pdf", bytes });
+  }
   return true;
 }
