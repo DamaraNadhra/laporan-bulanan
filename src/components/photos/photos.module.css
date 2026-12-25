@@ -1,0 +1,159 @@
+.field {
+  display: grid;
+  gap: 12px;
+}
+
+.grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
+  gap: 14px 12px;
+}
+
+.open {
+  display: block;
+  width: 100%;
+  border-radius: var(--radius-small);
+  text-align: left;
+  text-decoration: none;
+  -webkit-touch-callout: none;
+  transition: transform 140ms var(--ease-out);
+}
+
+.open:active {
+  transform: scale(0.98);
+}
+
+.tile img,
+.hidden {
+  display: block;
+  width: 100%;
+  height: auto;
+  aspect-ratio: 4 / 3;
+  object-fit: cover;
+  border-radius: var(--radius-small);
+  background: var(--tint);
+}
+
+.large img,
+.large .hidden {
+  max-height: 44dvh;
+  object-fit: contain;
+}
+
+.hidden {
+  display: grid;
+  place-items: center;
+  color: var(--deep);
+}
+
+.tile figcaption {
+  margin-top: 6px;
+  font-size: var(--text-small);
+  line-height: 1.35;
+  overflow-wrap: anywhere;
+}
+
+.item {
+  display: block;
+}
+
+.held {
+  display: flex;
+  gap: 6px;
+  color: var(--warn);
+  font-weight: 700;
+}
+
+.held svg {
+  margin-top: 2px;
+}
+
+.waiting {
+  display: grid;
+  place-content: center;
+  gap: 10px;
+  aspect-ratio: 4 / 3;
+  border-radius: var(--radius-small);
+  background: var(--tint);
+  color: var(--deep);
+  font-size: var(--text-small);
+  font-weight: 700;
+  text-align: center;
+}
+
+.bar {
+  display: block;
+  width: 84px;
+  height: 6px;
+  overflow: hidden;
+  border-radius: 3px;
+  background: var(--paper);
+}
+
+.bar span {
+  display: block;
+  height: 100%;
+  background: var(--deep);
+  transform-origin: left;
+  transition: transform 200ms linear;
+}
+
+.refused {
+  display: flex;
+  gap: 12px;
+  padding: 12px 4px 12px 16px;
+  border-radius: var(--radius-control);
+  background: var(--danger-tint);
+  color: var(--danger);
+  font-size: var(--text-small);
+  line-height: 1.35;
+}
+
+.refused p {
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.dismiss {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 44px;
+  height: 44px;
+  margin-block: -8px;
+}
+
+.add {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  min-height: 54px;
+  border: 1.5px dashed var(--muted);
+  border-radius: var(--radius-control);
+  color: var(--deep);
+  font-size: var(--text-strong);
+  font-weight: 700;
+  transition: transform 140ms var(--ease-out);
+}
+
+.add:active {
+  transform: scale(0.98);
+}
+
+.hint {
+  color: var(--muted);
+  font-size: var(--text-small);
+}
+
+.editor {
+  display: grid;
+  gap: 14px;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .add:hover {
+    background: var(--tint);
+  }
+}

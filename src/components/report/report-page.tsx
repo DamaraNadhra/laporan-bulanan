@@ -6,6 +6,7 @@ import { Icon, ITEM_ICON } from "@/components/ui/icons";
 import { ItemCard, SummaryLine } from "@/components/ui/item-card";
 import { ProgressDots } from "@/components/ui/progress-dots";
 import { Warning } from "@/components/ui/warning";
+import { WhatsAppMark } from "@/components/ui/whatsapp-mark";
 import { listReportEvents, type ReportView } from "@/lib/data/reports";
 import { getDb } from "@/lib/db/client";
 import { ITEM_HINT, ITEM_LABEL } from "@/lib/labels";
@@ -18,6 +19,8 @@ import { ITEMS, type ReportFigures } from "@/lib/report/types";
 import { warnings } from "@/lib/report/warnings";
 import { routes } from "@/lib/routes";
 import { monthName } from "@/lib/time";
+import { getWhatsApp } from "@/lib/whatsapp/client";
+import { reviewLinkWorks } from "@/lib/whatsapp/review-link";
 import { ReportContents } from "./contents";
 import { PullBackButton, ReviewButtons, SendButton } from "./decisions";
 import { ReportHistory } from "./history";
@@ -79,7 +82,20 @@ export async function ReportPage({
 
   let footer = null;
   if (can.review) footer = <ReviewButtons name={name} revision={report.revision} />;
-  else if (can.send && figures) footer = <SendButton name={name} report={{ figures, revision: report.revision, state: report.state }} />;
+  else if (can.send && figures) {
+    const byWhatsApp = await reviewLinkWorks(getDb(), getWhatsApp(), viewer, kelompok.id);
+    footer = (
+      <div className={styles.stack}>
+        {byWhatsApp && (
+          <p className={styles.viaWhatsApp}>
+            <WhatsAppMark />
+            KI dapat tautannya lewat WhatsApp.
+          </p>
+        )}
+        <SendButton name={name} report={{ figures, revision: report.revision, state: report.state }} />
+      </div>
+    );
+  }
   else if (can.pullBack) footer = <PullBackButton name={name} approved={report.state === "approved"} />;
   else if (can.fill && report.progress.missing[0]) {
     const next = report.progress.missing[0];
@@ -142,7 +158,7 @@ export async function ReportPage({
             <ReportContents figures={figures} {...earliers} />
           </section>
         )}
-        {figures && <ReportPhotos report={report} editable={can.fill} />}
+        {figures && <ReportPhotos viewer={viewer} report={report} editable={can.fill} />}
         {figures && <SummaryLine icon="file-text" name="Lihat lembar laporan" value={report.status === "approved" ? "PDF" : "Draf"} href={routes.sheet(kelompok.slug, period.key)} />}
         <ReportHistory events={events} timezone={kelompok.timezone} />
         {isHome && <NotulenLink />}

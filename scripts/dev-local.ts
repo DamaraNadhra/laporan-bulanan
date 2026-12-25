@@ -46,7 +46,18 @@ await runMigrations();
 await seedIfEmpty(getDb());
 await closeDb();
 
+// Photos are held for admin without the model, so an offline computer can still start.
+await import("./photo-model.mjs" as string).catch((error) => console.error("The photo model could not be downloaded:", String(error)));
+
+// Never a real WhatsApp from here, whatever is set in the shell. `POST /fake {"status":"WORKING"}` pretends a number was linked.
+const { startFakeWaha } = await import("./fake-waha");
+const waha = await startFakeWaha({ port: await freePort(Number(process.env.FAKE_WAHA_PORT ?? 3180)) });
+process.env.WAHA_URL = waha.url;
+process.env.WAHA_API_KEY = waha.apiKey;
+process.env.APP_URL = `http://localhost:${appPort}`;
+
 console.log(`\nApp:      http://localhost:${appPort}`);
+console.log(`WhatsApp: ${waha.url}/fake shows what the fake would have sent`);
 console.log(`Database: ${process.env.DATABASE_URL}`);
 console.log(`Accounts: admin, pengurus-desa, penerobos-sydney-1, imam-sydney-1, ... Password: ${DEMO_PASSWORD}\n`);
 

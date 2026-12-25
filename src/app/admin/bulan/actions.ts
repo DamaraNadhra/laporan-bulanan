@@ -1,11 +1,13 @@
 "use server";
 
 import { notFound } from "next/navigation";
+import { after } from "next/server";
 import { reopenReport } from "@/lib/data/admin-home";
 import { closeMonth, reopenMonth, setDeadline, setDefaultDeadline, setFirstMonth } from "@/lib/data/periods";
 import { RuleError } from "@/lib/errors";
 import type { FormState } from "@/lib/form-state";
 import { fromInputs, parseMonthKey, SYDNEY } from "@/lib/time";
+import { sendSoon } from "@/lib/whatsapp/scheduler";
 import { change } from "../access";
 
 const monthOf = (key: string) => parseMonthKey(key) ?? notFound();
@@ -46,5 +48,8 @@ export async function setDefaultDeadlineAction(state: FormState, form: FormData)
 
 export async function reopenReportAction(kelompokId: number, key: string, state: FormState, form: FormData): Promise<FormState> {
   const month = monthOf(key);
-  return change(state, (db, viewer) => reopenReport(db, viewer, { kelompokId, month }, text(form, "reason")));
+  const done = await change(state, (db, viewer) => reopenReport(db, viewer, { kelompokId, month }, text(form, "reason")));
+  // Reopening has queued the message to the penerobos.
+  if (!done.error) after(sendSoon);
+  return done;
 }

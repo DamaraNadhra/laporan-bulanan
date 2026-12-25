@@ -12,6 +12,11 @@ COPY . .
 ENV NEXT_TELEMETRY_DISABLED=1
 RUN pnpm build
 
+# The models that check photos, about 200 MB. A layer of their own, so a new version of the app does not fetch them again.
+FROM base AS models
+COPY scripts/photo-model.mjs ./
+RUN PHOTO_MODELS=/models node photo-model.mjs
+
 FROM node:22-alpine
 WORKDIR /app
 ENV NODE_ENV=production NEXT_TELEMETRY_DISABLED=1 PORT=3000 HOSTNAME=0.0.0.0 MIGRATE_ON_START=true STORAGE_DIR=/data/files
@@ -19,6 +24,7 @@ ENV NODE_ENV=production NEXT_TELEMETRY_DISABLED=1 PORT=3000 HOSTNAME=0.0.0.0 MIG
 RUN apk add --no-cache chromium font-noto font-noto-arabic font-noto-emoji
 ENV CHROMIUM_PATH=/usr/bin/chromium-browser
 RUN addgroup -S app && adduser -S app -G app && mkdir -p /data/files && chown -R app:app /data
+COPY --from=models /models ./models
 COPY --from=build --chown=app:app /app/.next/standalone ./
 COPY --from=build --chown=app:app /app/.next/static ./.next/static
 COPY --from=build /app/public ./public

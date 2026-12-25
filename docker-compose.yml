@@ -26,6 +26,10 @@ services:
       DATABASE_URL: postgres://laporan:${POSTGRES_PASSWORD:-laporan}@postgres:5432/laporan
       SEED_DEMO_DATA: ${SEED_DEMO_DATA:-true}
       COOKIE_SECURE: "false"
+      APP_URL: ${APP_URL:-http://localhost:${APP_PORT:-3100}}
+      WAHA_URL: http://waha:3000
+      # Empty means no WhatsApp: messages are only logged.
+      WAHA_API_KEY: ${WAHA_API_KEY:-}
     depends_on:
       postgres:
         condition: service_healthy
@@ -39,6 +43,27 @@ services:
       timeout: 3s
       retries: 12
 
+  # Our own WhatsApp connection. Starts only with `--profile whatsapp`; see docs/whatsapp.md.
+  # Never run a second copy with the same sessions: WhatsApp then logs the number out.
+  waha:
+    image: ${WAHA_IMAGE:-devlikeapro/waha:gows-2026.11.1@sha256:21fe3a3be3f500764ab7705609ad045e147845726423e896a90f7ba4ca179b76}
+    profiles: [whatsapp]
+    restart: "no"
+    environment:
+      WAHA_API_KEY: ${WAHA_API_KEY:-}
+      WAHA_DASHBOARD_USERNAME: admin
+      WAHA_DASHBOARD_PASSWORD: ${WAHA_API_KEY:-}
+      WHATSAPP_SWAGGER_ENABLED: "false"
+      WHATSAPP_DEFAULT_ENGINE: GOWS
+      # After a restart the linked number connects again by itself.
+      WHATSAPP_RESTART_ALL_SESSIONS: "true"
+      WAHA_PRINT_QR: "false"
+    volumes:
+      - waha-sessions:/app/.sessions
+    ports:
+      - "127.0.0.1:${WAHA_PORT:-3180}:3000"
+
 volumes:
   pgdata:
   files:
+  waha-sessions:

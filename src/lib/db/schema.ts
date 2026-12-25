@@ -30,6 +30,7 @@ export const reportEventType = pgEnum("report_event_type", [
   "reopened",
 ]);
 export const bulletSection = pgEnum("bullet_section", ["pembangunan", "kendala", "usulan"]);
+export const reportItem = pgEnum("report_item", ["absensi", "infaq", "sensus", "pembangunan", "kendala", "usulan"]);
 export const moderationStatus = pgEnum("moderation_status", ["pending", "approved", "rejected", "failed"]);
 export const notulenType = pgEnum("notulen_type", ["pleno_desa_kelompok", "4s_desa", "pleno_daerah_desa"]);
 export const notulenVisibility = pgEnum("notulen_visibility", ["all", "desa"]);
@@ -262,6 +263,8 @@ export const reportPhotos = pgTable(
     width: integer("width"),
     height: integer("height"),
     caption: text("caption"),
+    /** The item it belongs to. Null for the report as a whole. */
+    item: reportItem("item"),
     position: integer("position").notNull().default(0),
     /** Show a photo to others only when this is `approved`. */
     moderation: moderationStatus("moderation").notNull().default("pending"),

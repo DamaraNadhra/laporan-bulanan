@@ -1,0 +1,167 @@
+import { and, asc, count, desc, eq, inArray, isNull, lt, or, sql } from "drizzle-orm";
+import { kelompok, messageOutbox, users } from "@/lib/db/schema";
+import type { Db } from "@/lib/db/types";
+import { NotFoundError, RuleError } from "@/lib/errors";
+import { roleLabel } from "@/lib/labels";
+import { assertAllowed, canManageWhatsApp, type Viewer } from "@/lib/permissions";
+import { normalizePhone } from "@/lib/phone";
+import { getSettings } from "@/lib/settings";
+import { SYDNEY } from "@/lib/time";
+import type { OutboxNote } from "./dispatch";
+import { messages, type NoticeKind } from "./messages";
+import { stillApplies, type OutboxRow } from "./notices";
+
+/** What happened to a message, as admin sees it. */
+export type MessageState = "waiting" | "sending" | "sent" | "failed" | "unknown" | "logged" | "obsolete" | "resent";
+
+/** A message being handed over is stored as `unknown` too. After this long it really is. */
+const SENDING_MS = 2 * 60_000;
+
+export interface LoggedMessage {
+  id: number;
+  kind: NoticeKind;
+  /** `KI Sydney 1`, or null for a test message. */
+  to: string | null;
+  phone: string;
+  body: string;
+  state: MessageState;
+  note: OutboxNote | null;
+  /** When it went out, or is meant to. */
+  at: Date;
+  timezone: string;
+  attempts: number;
+}
+
+export const FILTERS = {
+  semua: null,
+  menunggu: ["pending"],
+  terkirim: ["sent"],
+  bermasalah: ["failed", "unknown"],
+  dicatat: ["logged"],
+} as const satisfies Record<string, readonly OutboxRow["status"][] | null>;
+export type LogFilter = keyof typeof FILTERS;
+
+const PAGE = 30;
+const againKey = (id: number) => `again-${id}`;
+
+function stateOf(row: OutboxRow, resent: boolean, now: Date): MessageState {
+  if (resent) return "resent";
+  if (row.status === "pending") return "waiting";
+  if (row.status === "logged") return row.lastError === "obsolete" ? "obsolete" : "logged";
+  if (row.status === "unknown") {
+    return row.lastError === null && row.attemptedAt && now.getTime() - row.attemptedAt.getTime() < SENDING_MS ? "sending" : "unknown";
+  }
+  return row.status;
+}
+
+/** Newest first, `before` an id for the next page. */
+export async function listMessages(
+  db: Db,
+  viewer: Viewer,
+  { filter = "semua", before }: { filter?: LogFilter; before?: number } = {},
+  now = new Date(),
+): Promise<{ messages: LoggedMessage[]; next: number | null }> {
+  assertAllowed(canManageWhatsApp(viewer));
+  const statuses = FILTERS[filter];
+  const rows = await db
+    .select({ row: messageOutbox, user: { level: users.level, role: users.role }, kelompok: { name: kelompok.name, timezone: kelompok.timezone } })
+    .from(messageOutbox)
+    .leftJoin(users, eq(users.id, messageOutbox.toUserId))
+    .leftJoin(kelompok, eq(kelompok.id, users.kelompokId))
+    .where(and(statuses ? inArray(messageOutbox.status, [...statuses]) : undefined, before ? lt(messageOutbox.id, before) : undefined))
+    .orderBy(desc(messageOutbox.id))
+    .limit(PAGE + 1);
+  const page = rows.slice(0, PAGE);
+  const again = await db
+    .select({ key: messageOutbox.key })
+    .from(messageOutbox)
+    .where(or(...page.map(({ row }) => sql`${messageOutbox.key} like ${`%:${againKey(row.id)}`}`), sql`false`));
+  return {
+    next: rows.length > PAGE ? (page.at(-1)?.row.id ?? null) : null,
+    messages: page.map(({ row, user, kelompok: k }) => ({
+      id: row.id,
+      kind: row.kind as NoticeKind,
+      to: user ? roleLabel(user, k?.name) : null,
+      phone: row.toPhone,
+      body: row.body,
+      state: stateOf(row, again.some((a) => a.key.endsWith(`:${againKey(row.id)}`)), now),
+      note: row.lastError as OutboxNote | null,
+      at: row.sentAt ?? row.attemptedAt ?? row.sendAfter,
+      timezone: k?.timezone ?? SYDNEY,
+      attempts: row.attempts,
+    })),
+  };
+}
+
+export async function countMessages(db: Db, viewer: Viewer): Promise<Record<LogFilter, number>> {
+  assertAllowed(canManageWhatsApp(viewer));
+  const rows = await db.select({ status: messageOutbox.status, total: count() }).from(messageOutbox).groupBy(messageOutbox.status);
+  const sum = (statuses: readonly OutboxRow["status"][] | null) =>
+    rows.filter((r) => !statuses || statuses.includes(r.status)).reduce((total, r) => total + r.total, 0);
+  return Object.fromEntries(Object.entries(FILTERS).map(([name, statuses]) => [name, sum(statuses)])) as Record<LogFilter, number>;
+}
+
+/** Penerobos and KI who get no messages, because their account has no number. */
+export async function listWithoutPhone(db: Db, viewer: Viewer): Promise<{ id: number; label: string }[]> {
+  assertAllowed(canManageWhatsApp(viewer));
+  const rows = await db
+    .select({ id: users.id, level: users.level, role: users.role, kelompok: kelompok.name })
+    .from(users)
+    .innerJoin(kelompok, eq(kelompok.id, users.kelompokId))
+    .where(and(eq(users.active, true), eq(kelompok.active, true), inArray(users.role, ["penerobos", "ki"]), isNull(users.phone)))
+    .orderBy(asc(kelompok.sortOrder), asc(users.id));
+  return rows.map((r) => ({ id: r.id, label: roleLabel(r, r.kelompok) }));
+}
+
+/** Queues a test message. `requestId` comes with the form, so pressing twice is one message. */
+export async function queueTest(db: Db, viewer: Viewer, input: { phone: string; requestId: string }, now = new Date()) {
+  assertAllowed(canManageWhatsApp(viewer));
+  const phone = normalizePhone(input.phone);
+  if (!phone) throw new RuleError("phone", "Nomor ini belum benar. Tulis dengan kode negara, misalnya +61 400 000 000.");
+  if (!/^[\w-]{8,64}$/.test(input.requestId)) throw new RuleError("request", "Muat ulang halaman, lalu coba lagi.");
+  const key = `test:${input.requestId}`;
+  await db
+    .insert(messageOutbox)
+    .values({ key, kind: "test", toPhone: phone, body: messages.test(), sendAfter: now, createdAt: now })
+    .onConflictDoNothing({ target: messageOutbox.key });
+  return key;
+}
+
+/** Where a test message ended up, for the answer on screen. */
+export async function messageState(db: Db, viewer: Viewer, key: string, now = new Date()) {
+  assertAllowed(canManageWhatsApp(viewer));
+  const [row] = await db.select().from(messageOutbox).where(eq(messageOutbox.key, key));
+  return row ? { state: stateOf(row, false, now), note: row.lastError as OutboxNote | null } : null;
+}
+
+/**
+ * Sends a failed message again, or one without a clear answer after admin has looked in WhatsApp. It becomes a new line in
+ * the log, and only one: pressing twice, or two admins at once, still sends it once.
+ */
+export async function sendAgain(db: Db, viewer: Viewer, id: number, now = new Date()) {
+  assertAllowed(canManageWhatsApp(viewer));
+  const [row] = await db.select().from(messageOutbox).where(eq(messageOutbox.id, id));
+  if (!row) throw new NotFoundError("Pesan tidak ditemukan.");
+  const state = stateOf(row, false, now);
+  if (state !== "failed" && state !== "unknown") throw new RuleError("state", "Hanya pesan yang gagal atau tidak pasti yang bisa dikirim lagi.");
+  if (!(await getSettings(db)).whatsappSending) throw new RuleError("off", "Pengiriman sedang mati. Nyalakan dulu, lalu kirim lagi.");
+  if (!(await stillApplies(db, row, now))) throw new RuleError("obsolete", "Pesan ini sudah tidak berlaku, karena laporannya sudah berubah sejak itu.");
+  const [user] = row.toUserId ? await db.select({ phone: users.phone }).from(users).where(eq(users.id, row.toUserId)) : [];
+  const added = await db
+    .insert(messageOutbox)
+    .values({
+      key: `${row.key}:${againKey(row.id)}`,
+      kind: row.kind,
+      toUserId: row.toUserId,
+      // A number corrected in the meantime is usually why it is sent again.
+      toPhone: user?.phone ?? row.toPhone,
+      body: row.body,
+      reportId: row.reportId,
+      periodId: row.periodId,
+      sendAfter: now,
+      createdAt: now,
+    })
+    .onConflictDoNothing({ target: messageOutbox.key })
+    .returning({ id: messageOutbox.id });
+  if (!added.length) throw new RuleError("again", "Pesan ini sudah dikirim ulang.");
+}

@@ -7,11 +7,14 @@ import { listAttention, type Attention } from "@/lib/data/admin-home";
 import { listKelompok } from "@/lib/data/kelompok";
 import { currentPeriod } from "@/lib/data/periods";
 import { listReports } from "@/lib/data/reports";
+import { countHeldPhotos } from "@/lib/data/photos";
 import { getDb } from "@/lib/db/client";
 import type { Viewer } from "@/lib/permissions";
 import { routes } from "@/lib/routes";
 import { getSettings } from "@/lib/settings";
 import { deadlineText, formatDateTime } from "@/lib/time";
+import { getWhatsApp } from "@/lib/whatsapp/client";
+import { isConnected } from "@/lib/whatsapp/review-link";
 
 function AttentionRow({ item }: { item: Attention }) {
   switch (item.kind) {
@@ -80,9 +83,11 @@ export async function AdminHome({ viewer }: { viewer: Viewer }) {
   const period = await currentPeriod(db, now);
   const reports = period ? await listReports(db, viewer, period, now) : [];
   const attention = await listAttention(db, viewer, now);
+  const heldPhotos = await countHeldPhotos(db, viewer);
   const accounts = await countAccounts(db, viewer);
   const kelompok = (await listKelompok(db, viewer)).length;
   const settings = await getSettings(db);
+  const cutOff = settings.whatsappSending && !(await isConnected(getWhatsApp()));
   const arrived = reports.filter((r) => r.status === "approved").length;
   const title = !kelompok
     ? "Mulai dengan menambah kelompok"
@@ -103,10 +108,28 @@ export async function AdminHome({ viewer }: { viewer: Viewer }) {
     >
       <div className={styles.columns}>
         <div className={styles.groups}>
-          {attention.length > 0 && (
+          {(attention.length > 0 || heldPhotos > 0 || cutOff) && (
             <section>
               <h2 className={styles.heading}>Perlu perhatian</h2>
               <Rows>
+                {cutOff && (
+                  <Row
+                    href={routes.admin.whatsapp}
+                    icon="link"
+                    tone="danger"
+                    name="WhatsApp tidak tersambung"
+                    detail="Pesan menunggu paling lama sehari, lalu gagal."
+                  />
+                )}
+                {heldPhotos > 0 && (
+                  <Row
+                    href={routes.admin.photos}
+                    icon="image"
+                    tone="warn"
+                    name={`${heldPhotos} foto menunggu keputusan Anda`}
+                    detail="Pemeriksaan otomatis tidak yakin."
+                  />
+                )}
                 {attention.map((item, i) => (
                   <AttentionRow key={i} item={item} />
                 ))}
@@ -132,6 +155,8 @@ export async function AdminHome({ viewer }: { viewer: Viewer }) {
             <Row href={routes.admin.kelompok} icon="map-pin" name="Kelompok" detail={`${kelompok} kelompok`} />
             <Row href={routes.admin.months} icon="calendar-clock" name="Bulan" detail="Batas kirim, tutup, dan buka lagi" />
             <Row href={routes.notulen} icon="file-text" name="Notulen" detail="Baca dan unggah PDF" />
+            <Row href={routes.admin.whatsapp} icon="send" name="WhatsApp" detail="Nomor pengirim, pesan uji, dan catatan pesan" />
+            <Row href={routes.admin.photos} icon="image" name="Foto" detail="Yang ditahan, diterima, dan ditolak" />
             <Row href={routes.admin.history} icon="history" name="Riwayat" detail="Siapa melakukan apa" />
             <Row
               href={routes.admin.settings}

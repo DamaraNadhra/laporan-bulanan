@@ -24,6 +24,11 @@ jobs:
           node-version: 22
           cache: pnpm
       - run: pnpm install --frozen-lockfile
+      - uses: actions/cache@v4
+        with:
+          path: models
+          key: photo-models-${{ hashFiles('scripts/photo-model.mjs') }}
+      - run: pnpm photos:model
       - run: pnpm lint
       - run: pnpm typecheck
       - name: Migrations match the schema
@@ -51,6 +56,13 @@ jobs:
           sudo apt-get update -qq && sudo apt-get install -y -qq poppler-utils
           bash scripts/check-pdf.sh pdf
           docker compose images app
+      - name: Photos are checked in the production image
+        run: bash scripts/check-photo.sh pdf
+      - name: Our WhatsApp server starts, asks for its key, and the app can reach it. No number is linked and no session made.
+        run: |
+          export WAHA_API_KEY=$(openssl rand -hex 24)
+          docker compose --profile whatsapp up -d
+          bash scripts/check-waha.sh
       - if: always()
         uses: actions/upload-artifact@v4
         with:
@@ -59,4 +71,4 @@ jobs:
           if-no-files-found: ignore
           retention-days: 7
       - if: failure()
-        run: docker compose logs
+        run: docker compose --profile whatsapp logs

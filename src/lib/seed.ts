@@ -22,6 +22,16 @@ const KELOMPOK = [
   { slug: "auckland", name: "Auckland", timezone: "Pacific/Auckland" },
 ];
 
+/** From the range Australia keeps free for films and books, so nobody has them. The other accounts show what happens without a number. */
+const PHONES: Record<string, string> = {
+  "penerobos-sydney-1": "61491570006",
+  "imam-sydney-1": "61491570156",
+  "penerobos-sydney-2": "61491570157",
+  "imam-sydney-2": "61491570158",
+  "penerobos-auckland": "61491570159",
+  "imam-auckland": "61491570110",
+};
+
 /** Made-up round figures. `size` is the total jamaah. */
 function exampleReport(size: number, hadir: number): Required<Pick<ReportPatch, ItemPatchKeys>> {
   const rest = 100 - hadir;
@@ -71,6 +81,7 @@ export async function seedIfEmpty(db: Db, now = new Date()): Promise<boolean> {
         level,
         role,
         kelompokId: k?.id ?? null,
+        phone: PHONES[username] ?? null,
         passwordHash,
         // One account shows the question asked at the first login.
         mustChangePassword: username === "ku-auckland",

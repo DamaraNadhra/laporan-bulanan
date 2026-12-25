@@ -34,6 +34,8 @@ export const routes = {
     report: (kelompokSlug: string, month: string) => `/admin/bulan/${month}/${kelompokSlug}`,
     history: "/admin/riwayat",
     settings: "/admin/pengaturan",
+    whatsapp: "/admin/whatsapp",
+    photos: "/admin/foto",
   },
 };
 

@@ -50,8 +50,8 @@ Run `pnpm dev:local` to start (no Docker needed) and `pnpm check` before you pus
 | Status board, figures and desa PDF | `src/app/desa/` |
 | Notulen | `src/app/notulen/`, data in `src/lib/data/notulen.ts` |
 | Accounts, deadlines, unlocking, settings | `src/app/admin/` |
-| Photos | `src/lib/photos/`, shown by `ReportPhotos` in `src/components/report/photos.tsx` |
-| WhatsApp and reminders | `src/lib/whatsapp/`. Queue notices in `message_outbox` with the `also` option of `changeReport` |
+| Photos | `src/lib/photos/`, `src/lib/data/photos.ts`, `src/components/photos/`. Limits and results in docs/foto.md |
+| WhatsApp and reminders | `src/lib/whatsapp/`. `changeReport` queues the notice itself, in the same transaction. Nothing else sends. Setup in docs/whatsapp.md |
 
 ## Shared files
 

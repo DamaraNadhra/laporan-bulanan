@@ -1,0 +1,56 @@
+"use client";
+
+import { useActionState, useState } from "react";
+import { TextField } from "@/components/ui/field";
+import { SubmitButton } from "@/components/ui/submit-button";
+import { Warning } from "@/components/ui/warning";
+import { Icon } from "@/components/ui/icons";
+import { testAction, type TestState } from "./actions";
+import styles from "./whatsapp.module.css";
+
+const START: TestState = { phone: "", error: null, result: null };
+
+export function TestForm() {
+  const [state, action] = useActionState(testAction, START);
+  // One id per answer: pressing twice before the answer comes is still one message.
+  const [request, setRequest] = useState<{ after: TestState; id: string } | null>(null);
+  return (
+    <form
+      action={(form) => {
+        const id = request?.after === state ? request.id : crypto.randomUUID();
+        setRequest({ after: state, id });
+        form.set("requestId", id);
+        action(form);
+      }}
+      className={styles.stack}
+    >
+      <TextField
+        label="Kirim ke nomor"
+        name="phone"
+        type="tel"
+        inputMode="tel"
+        autoComplete="off"
+        placeholder="+61 400 000 000"
+        hint="Kirim hanya ke nomor Anda sendiri atau orang yang sudah tahu."
+        error={state.error}
+        defaultValue={state.phone}
+        key={state.phone}
+        required
+      />
+      {state.result &&
+        (state.result.ok ? (
+          <p className={styles.good} role="status">
+            <Icon name="circle-check" />
+            <span>
+              <strong>{state.result.title}.</strong> {state.result.text}
+            </span>
+          </p>
+        ) : (
+          <Warning title={state.result.title}>{state.result.text}</Warning>
+        ))}
+      <SubmitButton tone="outline" icon="send" pendingLabel="Sedang mengirim">
+        Kirim pesan uji
+      </SubmitButton>
+    </form>
+  );
+}

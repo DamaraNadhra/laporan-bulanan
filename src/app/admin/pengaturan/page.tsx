@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import styles from "@/components/admin/admin.module.css";
 import { ActionForm } from "@/components/ui/action-form";
 import { AppShell } from "@/components/ui/app-shell";
-import { Button } from "@/components/ui/button";
+import { Button, ButtonLink } from "@/components/ui/button";
 import { SelectField } from "@/components/ui/select-field";
 import { Sheet, SheetClose } from "@/components/ui/sheet";
 import { getAccount } from "@/lib/data/account";
@@ -81,6 +81,9 @@ export default async function SettingsPage() {
                 </SheetClose>
               </div>
             </Sheet>
+            <ButtonLink tone="quiet" href={routes.admin.whatsapp}>
+              Nomor pengirim dan catatan pesan
+            </ButtonLink>
           </div>
         </section>
       </div>
