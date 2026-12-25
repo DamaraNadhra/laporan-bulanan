@@ -1,0 +1,28 @@
+.other {
+  display: grid;
+  gap: 24px;
+}
+
+.change {
+  color: var(--muted);
+}
+
+/* Too much for one page: the lists go below each other at full width, so they break well over the pages. */
+[data-over] .lists {
+  display: block;
+}
+
+[data-over] .lists section + section {
+  margin-top: 1.6em;
+}
+
+[data-over] .lists h3 {
+  break-after: avoid;
+}
+
+@container paper (min-width: 701px) {
+  [data-over] .lists ul {
+    columns: 2;
+    column-gap: 2.4em;
+  }
+}

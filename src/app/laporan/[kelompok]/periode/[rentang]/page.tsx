@@ -1,0 +1,61 @@
+import type { Metadata } from "next";
+import { Papers } from "@/components/paper/paper";
+import { PeriodChoices, PeriodPicker } from "@/components/report/period-picker";
+import { AppShell } from "@/components/ui/app-shell";
+import { PdfLink } from "@/components/ui/pdf-link";
+import { Warning } from "@/components/ui/warning";
+import { getAccount } from "@/lib/data/account";
+import { getDb } from "@/lib/db/client";
+import { PDF_FAILED } from "@/lib/pdf-response";
+import { missingText, monthCoverage } from "@/lib/report/period";
+import { monthCount, rangeLabel } from "@/lib/report/range";
+import { routes } from "@/lib/routes";
+import { periodChoice } from "../choice";
+import { loadPeriod } from "./load";
+import { PeriodSheet } from "./period-sheet";
+import styles from "./period-sheet.module.css";
+
+export async function generateMetadata({ params }: PageProps<"/laporan/[kelompok]/periode/[rentang]">): Promise<Metadata> {
+  const { period } = await loadPeriod(params, new Date());
+  return { title: `${period.kelompok.name}, ${rangeLabel(period.range)}` };
+}
+
+/** One kelompok over several months. What is on the paper here is also the PDF. */
+export default async function PeriodPage({ params, searchParams }: PageProps<"/laporan/[kelompok]/periode/[rentang]">) {
+  const now = new Date();
+  const { viewer, key, period } = await loadPeriod(params, now);
+  const { kelompok, range, months } = period;
+  const some = months.length > 0;
+  const choice = periodChoice(kelompok.slug, period.all, now);
+  return (
+    <AppShell
+      wide
+      papers={some}
+      left="Beranda"
+      back={routes.home}
+      right={<PeriodPicker key={key} current={key} choice={choice} />}
+      account={await getAccount(getDb(), viewer)}
+      title={
+        !some
+          ? "Belum ada bulan yang disetujui"
+          : months.length === monthCount(range)
+            ? `Semua ${months.length} bulan sudah disetujui KI`
+            : `${monthCoverage(range, period)} sudah disetujui KI`
+      }
+      lead={`${kelompok.name}, ${rangeLabel(range)}. ${missingText(range, period.missing)}`.trim()}
+      aside={some && <PdfLink href={routes.periodPdf(kelompok.slug, key)} />}
+    >
+      {PDF_FAILED in (await searchParams) && <Warning title="PDF belum bisa dibuat">Coba unduh lagi sebentar lagi.</Warning>}
+      {some ? (
+        <Papers>
+          <PeriodSheet period={period} />
+        </Papers>
+      ) : (
+        <div className={styles.other}>
+          <p>Laporan ini dibuat dari laporan bulanan yang sudah disetujui KI. Pilih periode lain, atau buka lagi setelah KI menyetujui.</p>
+          <PeriodChoices key={key} current={key} choice={choice} />
+        </div>
+      )}
+    </AppShell>
+  );
+}

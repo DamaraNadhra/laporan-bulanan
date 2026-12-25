@@ -53,6 +53,11 @@ download pengurus-desa "/laporan/sydney-2/$month/lembar/pdf" sydney-2-desa.pdf 1
 download pengurus-desa "/desa/$month/laporan/pdf" desa.pdf 1 "Desa Timur"
 download pengurus-desa "/desa/$month/laporan/per-bagian/pdf" desa-per-bagian.pdf 6 "Halaman 6 dari 6"
 
+# Over three months: the last one of the example data and the two before it.
+from=$(date -u -d "$month-01 -2 months" +%Y-%m)
+download penerobos-sydney-2 "/laporan/sydney-2/periode/${from}_$month/pdf" sydney-2-periode.pdf 1 "3 dari 3 bulan disetujui KI"
+status penerobos-sydney-1 "/laporan/sydney-2/periode/${from}_$month/pdf" 404
+
 status penerobos-sydney-1 "/laporan/sydney-2/$month/lembar/pdf" 404
 status penerobos-sydney-1 "/desa/$month/laporan/pdf" 404
 status penerobos-sydney-1 "/desa/$month/laporan/per-bagian/pdf" 404

@@ -1,5 +1,5 @@
-import clsx from "clsx";
 import { KelancaranFigures } from "@/components/paper/kelancaran";
+import { MergedPoints } from "@/components/paper/merged-points";
 import { Missing, Paper, PaperHeading, Papers } from "@/components/paper/paper";
 import { Icon, ITEM_ICON } from "@/components/ui/icons";
 import type { DesaMonth } from "@/lib/data/desa";
@@ -7,27 +7,11 @@ import type { DesaTotals } from "@/lib/report/calc";
 import { changeFrom } from "@/lib/report/compare";
 import { counted, coverage } from "@/lib/report/desa-cells";
 import { formatNumber } from "@/lib/report/format";
-import { mergePoints, type LabelledPoint } from "@/lib/report/merged-points";
+import { mergePoints } from "@/lib/report/merged-points";
 import styles from "./desa-sheet.module.css";
 
-/** From this many points a full-width list goes in two columns. */
-const TWO_COLUMNS_FROM = 6;
 /** Up to this many points on the page there is room for the large title. */
 const LARGE_UP_TO = 30;
-
-/** Every point ends with who it is from: `Pemasangan lampu di area parkir (Auckland)`. */
-function MergedPoints({ points, wide = false }: { points: LabelledPoint[]; wide?: boolean }) {
-  if (points.length === 0) return <p>Tidak ada</p>;
-  return (
-    <ul className={clsx(styles.points, wide && points.length >= TWO_COLUMNS_FROM && styles.columns)}>
-      {points.map((p, i) => (
-        <li key={i}>
-          {p.text} <span className={styles.from}>({p.label})</span>
-        </li>
-      ))}
-    </ul>
-  );
-}
 
 function People({ sensus, change }: { sensus: NonNullable<DesaTotals["sensus"]>; change: string | null }) {
   const parts = [

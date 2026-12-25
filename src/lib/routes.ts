@@ -8,6 +8,11 @@ export const routes = {
   /** The one-page report, and the same page as a PDF. */
   sheet: (kelompokSlug: string, month: string) => `/laporan/${kelompokSlug}/${month}/lembar`,
   sheetPdf: (kelompokSlug: string, month: string) => `/laporan/${kelompokSlug}/${month}/lembar/pdf`,
+  /** Choosing a report over several months. */
+  periods: (kelompokSlug: string) => `/laporan/${kelompokSlug}/periode`,
+  /** `range` is a key from lib/report/range.ts, such as `2027-01_2027-03`. */
+  period: (kelompokSlug: string, range: string) => `/laporan/${kelompokSlug}/periode/${range}`,
+  periodPdf: (kelompokSlug: string, range: string) => `/laporan/${kelompokSlug}/periode/${range}/pdf`,
   desaStatus: (month: string) => `/desa/${month}`,
   desaReport: (month: string) => `/desa/${month}/laporan`,
   desaReportPdf: (month: string) => `/desa/${month}/laporan/pdf`,
