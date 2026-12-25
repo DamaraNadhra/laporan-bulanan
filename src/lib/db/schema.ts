@@ -124,6 +124,8 @@ export const periods = pgTable(
     /** Set when admin closes the month early. Otherwise it closes when the next month's deadline passes. */
     closedAt: at("closed_at"),
     closedBy: integer("closed_by").references(() => users.id),
+    /** Set when admin reopens a month that had closed by itself: it stays open until then. */
+    openUntil: at("open_until"),
     createdAt: at("created_at").notNull().defaultNow(),
     updatedAt: at("updated_at").notNull().defaultNow(),
   },
@@ -335,6 +337,22 @@ export const messageOutbox = pgTable(
   ],
 );
 
+/** What admin and desa did outside a report: accounts, kelompok, months, settings, notulen. Rows are only ever added. */
+export const adminEvents = pgTable(
+  "admin_events",
+  {
+    id: serial("id").primaryKey(),
+    actorId: integer("actor_id")
+      .notNull()
+      .references(() => users.id),
+    /** Reads after the person's name, such as `menutup Desember 2026`. Never a password or phone number. */
+    what: text("what").notNull(),
+    note: text("note"),
+    createdAt: at("created_at").notNull().defaultNow(),
+  },
+  (t) => [index("admin_events_time_idx").on(t.createdAt)],
+);
+
 /** One row per key. Known keys, their types and defaults are in lib/settings.ts, so a new setting needs no migration. */
 export const settings = pgTable("settings", {
   key: text("key").primaryKey(),
@@ -352,4 +370,6 @@ export type ReportStatus = ReportRow["status"];
 export type BulletSection = (typeof bulletSection.enumValues)[number];
 export type UserLevel = User["level"];
 export type UserRole = NonNullable<User["role"]>;
+export type Notulen = typeof notulen.$inferSelect;
+export type NotulenType = Notulen["type"];
 export type NotulenVisibility = (typeof notulenVisibility.enumValues)[number];

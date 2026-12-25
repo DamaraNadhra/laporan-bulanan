@@ -1,0 +1,110 @@
+import type { UserLevel, UserRole } from "@/lib/db/schema";
+import { countryCode } from "@/lib/timezones";
+import { baseUsername, freeUsername } from "./username";
+import { parsePhone, PHONE_ERROR } from "./phone";
+
+export const MAX_ROWS = 200;
+
+export interface PasteRow {
+  /** Line in the pasted text, from 1. */
+  line: number;
+  kelompok: string;
+  kelompokId: number | null;
+  level: UserLevel | null;
+  role: UserRole | null;
+  name: string;
+  phone: string | null;
+  /** The user ID it will get. Null while something is wrong. */
+  username: string | null;
+  /** Must be fixed before saving. */
+  errors: string[];
+  /** Worth a look, but can be saved. */
+  notes: string[];
+}
+
+export interface PasteContext {
+  kelompok: { id: number; slug: string; name: string; timezone: string }[];
+  accounts: {
+    username: string;
+    name: string;
+    level: UserLevel;
+    role: UserRole | null;
+    kelompokId: number | null;
+    phone: string | null;
+    active: boolean;
+  }[];
+}
+
+const ROLES: Record<string, UserRole> = {
+  penerobos: "penerobos",
+  ki: "ki",
+  imam: "ki",
+  kyai: "ki",
+  "bapak kyai": "ki",
+  "ki/imam": "ki",
+  ku: "ku",
+  pengurus: "pengurus",
+};
+
+const plain = (text: string) => text.trim().toLowerCase().replace(/[\s-]+/g, " ");
+
+/** Tabs when copied from a spreadsheet, otherwise semicolons or commas. */
+function cells(line: string) {
+  const by = line.includes("\t") ? "\t" : line.includes(";") ? ";" : ",";
+  return line.split(by).map((cell) => cell.trim().replace(/^"(.*)"$/, "$1").trim());
+}
+
+/** Reads rows of kelompok, role, name and phone, and says for each what is wrong with it. Saves nothing. */
+export function readPaste(text: string, context: PasteContext): PasteRow[] {
+  const taken = new Set(context.accounts.map((a) => a.username));
+  const seen = context.accounts.filter((a) => a.active).map((a) => ({ ...a, line: 0 }));
+  const lines = text
+    .split(/\r?\n/)
+    .map((content, i) => ({ content, line: i + 1 }))
+    .filter((l) => l.content.trim());
+  if (lines[0] && plain(cells(lines[0].content)[0] ?? "") === "kelompok") lines.shift();
+
+  return lines.map(({ content, line }) => {
+    const [where = "", what = "", name = "", number = "", ...extra] = cells(content);
+    const errors: string[] = [];
+    const notes: string[] = [];
+
+    const isDesa = plain(where) === "desa";
+    const found = context.kelompok.find((k) => plain(k.name) === plain(where) || plain(k.slug) === plain(where));
+    if (!where) errors.push("Kelompok kosong.");
+    else if (!isDesa && !found) errors.push(`Kelompok "${where}" belum ada.`);
+    const level: UserLevel | null = isDesa ? "desa" : found ? "kelompok" : null;
+
+    const role = ROLES[plain(what)] ?? null;
+    if (!what) errors.push("Peran kosong.");
+    else if (!role) errors.push(`Peran "${what}" tidak dikenal.`);
+    else if (isDesa && role !== "ku" && role !== "pengurus") errors.push("Di desa hanya ada KU dan pengurus.");
+
+    if (!name) errors.push("Nama kosong.");
+    else if (name.length > 80) errors.push("Nama terlalu panjang.");
+    if (extra.some(Boolean)) errors.push("Kolomnya lebih dari empat.");
+
+    const phone = number ? parsePhone(number, countryCode(found?.timezone)) : null;
+    if (number && !phone) errors.push(PHONE_ERROR);
+    if (!number && (role === "penerobos" || role === "ki")) notes.push("Tanpa nomor HP, pesan WhatsApp tidak sampai.");
+
+    const kelompokId = found?.id ?? null;
+    const same = seen.filter((a) => level !== null && a.level === level && a.role === role && a.kelompokId === kelompokId);
+    const place = (a: { line: number }) => (a.line ? `di baris ${a.line}` : "di daftar akun");
+    const twin = same.find((a) => plain(a.name) === plain(name));
+    if (twin) errors.push(`Sudah ada ${place(twin)}.`);
+    else if (same[0] && (role === "penerobos" || role === "ki" || role === "ku")) {
+      notes.push(`${isDesa ? "Desa" : found?.name} sudah punya ${role === "penerobos" ? "penerobos" : role.toUpperCase()}: ${same[0].name}.`);
+    }
+    const samePhone = phone ? seen.find((a) => a.phone === phone && a !== twin) : undefined;
+    if (samePhone) notes.push(`Nomor HP sama dengan ${samePhone.name}. Keduanya harus masuk dengan user ID.`);
+
+    let username: string | null = null;
+    if (!errors.length && level && role) {
+      username = freeUsername(baseUsername({ level, role }, found?.slug), taken);
+      taken.add(username);
+      seen.push({ username, name, level, role, kelompokId, phone, active: true, line });
+    }
+    return { line, kelompok: isDesa ? "Desa" : (found?.name ?? where), kelompokId, level, role, name, phone, username, errors, notes };
+  });
+}

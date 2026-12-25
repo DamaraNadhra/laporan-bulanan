@@ -12,6 +12,7 @@ import { warnings } from "@/lib/report/warnings";
 import { routes } from "@/lib/routes";
 import { deadlineText, formatDateTime } from "@/lib/time";
 import styles from "./home.module.css";
+import { NotulenLink } from "./notulen-link";
 
 const RECENT = 6;
 
@@ -33,7 +34,7 @@ export function KiHome({ account, all, shown, now }: { account: Account; all: Re
       right={<MonthPicker current={(first ?? shown).period.key} months={monthChoices(all)} />}
       account={account}
       title={title}
-      lead={first ? "Periksa dulu sebelum laporan masuk ke desa." : `Laporan muncul di sini setelah dikirim penerobos. ${deadlineText(shown.period.deadlineAt, now)}`}
+      lead={first ? "Periksa dulu sebelum laporan masuk ke desa." : `Laporan muncul di sini setelah dikirim penerobos. ${now < shown.period.closesAt ? deadlineText(shown.period.deadlineAt, now) : ""}`}
       footer={first && <ButtonLink href={href(first)}>Periksa laporan {first.period.label}</ButtonLink>}
     >
       <div className={styles.groups}>
@@ -76,6 +77,7 @@ export function KiHome({ account, all, shown, now }: { account: Account; all: Re
             </ul>
           </section>
         )}
+        <NotulenLink />
       </div>
     </AppShell>
   );

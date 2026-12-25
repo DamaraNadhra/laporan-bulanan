@@ -1,11 +1,12 @@
 import { beforeEach, describe, expect, it } from "vitest";
-import { listPeriods } from "@/lib/data/periods";
+import { reopenReport } from "@/lib/data/admin-home";
+import { listPeriods, reopenMonth } from "@/lib/data/periods";
 import { changeReport, editReport, getReport, listKelompokReports, listReportEvents, saveReport } from "@/lib/data/reports";
 import { periods } from "@/lib/db/schema";
 import { ForbiddenError, NotFoundError, RuleError } from "@/lib/errors";
 import type { Viewer } from "@/lib/permissions";
 import { earlierText, itemHeadline } from "@/lib/report/compare";
-import { offers, reportLead, reportTitle } from "@/lib/report/overview";
+import { offers, reportLead, reportTitle, reportToShow } from "@/lib/report/overview";
 import { safePath, withReturn } from "@/lib/routes";
 import { timeLeft } from "@/lib/time";
 import { COMPLETE, figures, reportRow, testWorld } from "./helpers";
@@ -69,7 +70,7 @@ describe("from empty to approved", () => {
 
   it("offers each person the right next step all the way", async () => {
     const can = async (viewer: Viewer, at = now) => offers(await view(viewer, at), viewer);
-    const nothing = { fill: false, send: false, pullBack: false, review: false };
+    const nothing = { fill: false, send: false, pullBack: false, review: false, reopen: false };
 
     expect(await can(w.penerobos)).toEqual({ ...nothing, fill: true });
     await saveReport(w.db, w.ku, ref, COMPLETE, now);
@@ -93,6 +94,8 @@ describe("from empty to approved", () => {
     expect(await can(w.ki)).toEqual(nothing);
     expect(await can(w.penerobos, later(119))).toEqual({ ...nothing, pullBack: true });
     expect(await can(w.penerobos, later(120))).toEqual(nothing);
+    for (const at of [now, later(120)]) expect(await can(w.admin, at)).toEqual({ ...nothing, reopen: true });
+    expect(await can(w.desa, later(120))).toEqual(nothing);
 
     const events = await listReportEvents(w.db, w.penerobos, ref, now);
     expect(events.map((e) => [e.type, e.actorName])).toEqual([
@@ -140,6 +143,54 @@ describe("months", () => {
     expect(all[3]?.figures?.balita).toBe(4);
     expect((await listKelompokReports(w.db, w.desa, w.satu.id, now))[3]?.figures).toBeNull();
     await expect(listKelompokReports(w.db, w.penerobosDua, w.satu.id, now)).rejects.toThrow(NotFoundError);
+  });
+});
+
+describe("the month a kelompok's home opens on", () => {
+  const june = new Date("2027-06-10T00:00:00Z");
+  const shown = async (viewer: Viewer, at: Date) => {
+    const r = reportToShow(await listKelompokReports(w.db, viewer, w.satu.id, at), at);
+    return r && [r.period.key, r.state];
+  };
+
+  it("is the oldest open month that is not approved, then the newest", async () => {
+    expect(await shown(w.penerobos, now)).toEqual(["2027-02", "draft"]);
+    expect(await shown(w.penerobos, june)).toEqual(["2027-05", "draft"]);
+    for (const m of [5, 6]) {
+      const at = { kelompokId: w.satu.id, month: { year: 2027, month: m } };
+      await saveReport(w.db, w.penerobos, at, COMPLETE, june);
+      const sent = await changeReport(w.db, w.penerobos, at, { type: "submit" }, { now: june });
+      expect(await shown(w.penerobos, june)).toEqual([`2027-0${m}`, "submitted"]);
+      await changeReport(w.db, w.ki, at, { type: "approve", revision: sent.revision }, { now: june });
+    }
+    expect(await shown(w.penerobos, june)).toEqual(["2027-06", "approved"]);
+  });
+
+  it("is a closed month's report that admin reopened, until it is sent", async () => {
+    await saveReport(w.db, w.penerobos, ref, COMPLETE, now);
+    expect(await shown(w.penerobos, june)).toEqual(["2027-05", "draft"]);
+    expect(offers(await view(w.admin, june), w.admin).reopen).toBe(true);
+    await reopenReport(w.db, w.admin, ref, "Salah angka", june);
+    for (const viewer of [w.penerobos, w.ku]) expect(await shown(viewer, june)).toEqual(["2027-03", "reopened"]);
+    expect(reportLead(await view(w.penerobos, june), june)).toContain("masih bisa diperbaiki");
+    await send(june);
+    expect(await shown(w.penerobos, june)).toEqual(["2027-05", "draft"]);
+  });
+
+  it("is a report the KI returned after its month closed", async () => {
+    await saveReport(w.db, w.penerobos, ref, COMPLETE, now);
+    const sent = await send();
+    expect(await shown(w.penerobos, june)).toEqual(["2027-05", "draft"]);
+    await changeReport(w.db, w.ki, ref, { type: "return", revision: sent.revision, note: "Cek absensi." }, { now: june });
+    expect(await shown(w.penerobos, june)).toEqual(["2027-03", "returned"]);
+    expect(offers(await view(w.penerobos, june), w.penerobos)).toMatchObject({ fill: true, send: true });
+  });
+
+  it("is a month admin reopened until a date", async () => {
+    await listPeriods(w.db, june);
+    await reopenMonth(w.db, w.admin, month, new Date("2027-06-20T00:00:00Z"), june);
+    expect(await shown(w.penerobos, june)).toEqual(["2027-03", "draft"]);
+    expect(await shown(w.penerobos, new Date("2027-06-21T00:00:00Z"))).toEqual(["2027-05", "draft"]);
   });
 });
 

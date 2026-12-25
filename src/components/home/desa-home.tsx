@@ -1,27 +1,26 @@
 import clsx from "clsx";
 import Link from "next/link";
 import { AppShell } from "@/components/ui/app-shell";
-import { SummaryLine } from "@/components/ui/item-card";
-import { countAccounts, getAccount } from "@/lib/data/account";
+import { getAccount } from "@/lib/data/account";
 import { currentPeriod } from "@/lib/data/periods";
 import { listReports } from "@/lib/data/reports";
 import { getDb } from "@/lib/db/client";
 import { STATE_LABEL } from "@/lib/labels";
-import { canManageAccounts, type Viewer } from "@/lib/permissions";
+import type { Viewer } from "@/lib/permissions";
 import { routes } from "@/lib/routes";
 import { deadlineText } from "@/lib/time";
 import styles from "./home.module.css";
+import { NotulenLink } from "./notulen-link";
 
-/** Desa and admin: who has sent the report. The full status board and the figures get their own pages. */
+/** Desa: who has sent the report. The full status board and the figures get their own pages. */
 export async function DesaHome({ viewer }: { viewer: Viewer }) {
   const db = getDb();
   const now = new Date();
   const account = await getAccount(db, viewer);
   const period = await currentPeriod(db, now);
-  const left = viewer.level === "admin" ? "Admin" : "Desa";
   if (!period) {
     return (
-      <AppShell left={left} account={account} title="Belum ada bulan yang dibuka">
+      <AppShell left="Desa" account={account} title="Belum ada bulan yang dibuka">
         <p>Laporan akan muncul di sini saat bulan pertama dibuka.</p>
       </AppShell>
     );
@@ -31,7 +30,7 @@ export async function DesaHome({ viewer }: { viewer: Viewer }) {
   const arrived = reports.filter((r) => r.status === "approved").length;
   return (
     <AppShell
-      left={left}
+      left="Desa"
       right={period.label}
       account={account}
       title={`${arrived} dari ${reports.length} laporan sudah masuk`}
@@ -60,12 +59,7 @@ export async function DesaHome({ viewer }: { viewer: Viewer }) {
             ))}
           </ul>
         </section>
-        {canManageAccounts(viewer) && (
-          <section>
-            <h2 className={styles.heading}>Akun</h2>
-            <SummaryLine icon="users-round" name="Akun aktif" value={await countAccounts(db, viewer)} />
-          </section>
-        )}
+        <NotulenLink />
       </div>
     </AppShell>
   );
