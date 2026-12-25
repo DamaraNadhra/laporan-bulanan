@@ -48,7 +48,7 @@ await closeDb();
 
 console.log(`\nApp:      http://localhost:${appPort}`);
 console.log(`Database: ${process.env.DATABASE_URL}`);
-console.log(`Accounts: admin, pengurus-desa, penerobos-sydney-1, ki-sydney-1, ... Password: ${DEMO_PASSWORD}\n`);
+console.log(`Accounts: admin, pengurus-desa, penerobos-sydney-1, imam-sydney-1, ... Password: ${DEMO_PASSWORD}\n`);
 
 const next = spawn("pnpm", ["exec", "next", "dev", "--hostname", "127.0.0.1", "--port", String(appPort)], { stdio: "inherit", env: process.env });
 let stopping = false;

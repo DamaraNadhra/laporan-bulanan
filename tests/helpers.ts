@@ -48,10 +48,10 @@ export async function testWorld() {
     satu,
     dua,
     penerobos: await addUser(db, "penerobos-satu", own("penerobos")),
-    ki: await addUser(db, "ki-satu", own("ki")),
+    ki: await addUser(db, "imam-satu", own("ki")),
     ku: await addUser(db, "ku-satu", own("ku")),
     penerobosDua: await addUser(db, "penerobos-dua", own("penerobos", dua.id)),
-    kiDua: await addUser(db, "ki-dua", own("ki", dua.id)),
+    kiDua: await addUser(db, "imam-dua", own("ki", dua.id)),
     desa: await addUser(db, "pengurus-desa", { level: "desa", role: "pengurus" }),
     admin: await addUser(db, "admin", { level: "admin", role: null }),
   };
