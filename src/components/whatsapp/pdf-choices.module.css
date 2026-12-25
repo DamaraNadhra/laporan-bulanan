@@ -1,0 +1,41 @@
+.choices {
+  display: grid;
+  gap: 10px;
+}
+
+.send {
+  background: color-mix(in srgb, var(--paper) 14%, transparent);
+  color: var(--paper);
+}
+
+.send:disabled {
+  opacity: 1;
+}
+
+.result {
+  color: var(--ink);
+}
+
+@media (min-width: 800px) {
+  .choices {
+    flex: none;
+    grid-template-columns: auto auto;
+    justify-content: start;
+  }
+
+  .send {
+    width: auto;
+  }
+
+  .result {
+    grid-column: 1 / -1;
+    width: 0;
+    min-width: 100%;
+  }
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .send:hover:not(:disabled) {
+    background: color-mix(in srgb, var(--paper) 22%, transparent);
+  }
+}

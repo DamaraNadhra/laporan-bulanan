@@ -10,6 +10,9 @@ const notConfigured: WhatsApp = {
   sendText: async () => {
     throw new Error("WAHA_URL is not set");
   },
+  sendFile: async () => {
+    throw new Error("WAHA_URL is not set");
+  },
 };
 
 export function getWhatsApp(): WhatsApp {

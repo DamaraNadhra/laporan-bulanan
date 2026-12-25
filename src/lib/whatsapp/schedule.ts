@@ -8,6 +8,8 @@ export const DAY_ENDS = 20;
 
 /** Days before the deadline on which a penerobos who has not sent the report is reminded. */
 export const REMIND_DAYS_BEFORE = [3, 1, 0] as const;
+/** The KI gets a copy of this one. */
+export const COPY_KI_DAYS_BEFORE = 3;
 /** A KI is reminded once after a report has waited this long. */
 export const KI_WAIT_HOURS = 24;
 

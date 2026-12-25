@@ -6,9 +6,12 @@ import type { NoticeKind } from "./messages";
 export const KIND_LABEL: Record<NoticeKind, string> = {
   submitted: "Laporan menunggu KI",
   returned: "Laporan dikembalikan",
-  approved: "Laporan disetujui",
+  approved: "Laporan disetujui, dengan PDF",
   reopened: "Laporan dibuka lagi",
+  own_report: "PDF laporan, diminta sendiri",
+  own_desa: "PDF desa, diminta sendiri",
   remind_penerobos: "Pengingat kirim laporan",
+  remind_ki_copy: "Tembusan pengingat untuk KI",
   remind_ki_waiting: "Pengingat KI, sudah 24 jam",
   remind_ki_deadline: "Pengingat KI, hari terakhir",
   test: "Pesan uji",
@@ -27,7 +30,8 @@ export const MESSAGE_STATE: Record<MessageState, { label: string; tone: TagTone 
 
 /** Why, and what to do about it. */
 export const NOTE_TEXT: Record<OutboxNote, string> = {
-  obsolete: "Laporannya sudah berubah sebelum pesan ini sempat dikirim.",
+  obsolete: "Laporan atau akunnya sudah berubah sebelum pesan ini sempat dikirim.",
+  no_pdf: "PDF-nya tidak bisa dibuat.",
   not_connected: "WhatsApp tidak tersambung selama sehari.",
   no_whatsapp: "Nomor ini tidak terdaftar di WhatsApp. Perbaiki nomor di akunnya.",
   refused: "WhatsApp menolak pesan ini.",
