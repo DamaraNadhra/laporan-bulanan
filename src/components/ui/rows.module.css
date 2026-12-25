@@ -1,0 +1,98 @@
+.rows {
+  border-top: 1px solid var(--line);
+}
+
+.row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  border-bottom: 1px solid var(--line);
+}
+
+.main {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  flex: 1;
+  min-width: 0;
+  min-height: 64px;
+  padding: 10px 0;
+}
+
+.link {
+  text-decoration: none;
+}
+
+.link > svg {
+  color: var(--deep);
+}
+
+.link:active {
+  background: var(--tint);
+}
+
+.icon {
+  display: grid;
+  place-items: center;
+  flex: none;
+  color: var(--deep);
+}
+
+.danger,
+.warn {
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+}
+
+.danger {
+  background: var(--danger-tint);
+  color: var(--danger);
+}
+
+.warn {
+  background: var(--warn-tint);
+  color: var(--warn);
+}
+
+.text {
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.name {
+  display: block;
+  font-size: var(--text-row);
+  line-height: 1.25;
+}
+
+.detail {
+  display: block;
+  margin-top: 2px;
+  color: var(--muted);
+  font-size: var(--text-small);
+}
+
+.detail.alert {
+  color: var(--danger);
+}
+
+.end {
+  flex: none;
+  font-weight: 700;
+}
+
+.actions {
+  display: flex;
+  flex: none;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .link:hover .name {
+    text-decoration: underline;
+    text-decoration-color: var(--mid);
+    text-decoration-thickness: 2px;
+    text-underline-offset: 4px;
+  }
+}

@@ -9,6 +9,12 @@ import type { WhatsApp } from "./types";
 /** A page does not wait longer than this for WAHA. */
 const PATIENCE_MS = 1_500;
 
+/** For a page that only wants to know yes or no. No answer in time counts as no. */
+export async function isConnected(whatsapp: WhatsApp): Promise<boolean> {
+  const late = new Promise<null>((done) => setTimeout(done, PATIENCE_MS, null));
+  return (await Promise.race([whatsapp.connection(), late]))?.state === "working";
+}
+
 /** Whether the KI would get the review link by WhatsApp if the report were sent now. */
 export async function reviewLinkWorks(db: Db, whatsapp: WhatsApp, viewer: Viewer, kelompokId: number): Promise<boolean> {
   assertCanViewKelompok(viewer, kelompokId);
@@ -19,8 +25,7 @@ export async function reviewLinkWorks(db: Db, whatsapp: WhatsApp, viewer: Viewer
     .where(and(eq(users.kelompokId, kelompokId), eq(users.role, "ki"), eq(users.active, true), isNotNull(users.phone)))
     .limit(1);
   if (!ki) return false;
-  const late = new Promise<null>((done) => setTimeout(done, PATIENCE_MS, null));
-  return (await Promise.race([whatsapp.connection(), late]))?.state === "working";
+  return isConnected(whatsapp);
 }
 
 /** When the KI got the link to this version of the report, or whether it may still go out within seconds. */

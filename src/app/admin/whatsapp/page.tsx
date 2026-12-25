@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { AppShell } from "@/components/ui/app-shell";
+import { ButtonLink } from "@/components/ui/button";
 import { Tag } from "@/components/ui/tag";
 import { Warning } from "@/components/ui/warning";
 import { requireViewer } from "@/lib/auth/current";
@@ -66,6 +67,12 @@ export default async function WhatsAppPage({ searchParams }: PageProps<"/admin/w
           <Warning title="Alamat situs belum diatur" tone="danger">
             Tautan di pesan belum bisa dibuat, jadi pesan hanya dicatat. Isi APP_URL di server.
           </Warning>
+        )}
+
+        {!whatsappSending && connection.state === "working" && (
+          <ButtonLink tone="outline" href={routes.admin.settings}>
+            Nyalakan pengiriman di Pengaturan
+          </ButtonLink>
         )}
 
         <div className={styles.columns}>

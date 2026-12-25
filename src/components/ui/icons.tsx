@@ -34,6 +34,18 @@ import {
   Camera,
   ImageIcon,
   Link2,
+  ArrowDown,
+  ArrowUp,
+  Copy,
+  Download,
+  History,
+  LockOpen,
+  MapPin,
+  Settings,
+  Trash2,
+  Upload,
+  UserPlus,
+  UserX,
   type LucideIcon,
 } from "lucide-react";
 import type { ItemKey } from "@/lib/report/types";
@@ -75,6 +87,18 @@ const ICONS = {
   camera: Camera,
   image: ImageIcon,
   link: Link2,
+  "arrow-down": ArrowDown,
+  "arrow-up": ArrowUp,
+  copy: Copy,
+  download: Download,
+  history: History,
+  "lock-open": LockOpen,
+  "map-pin": MapPin,
+  settings: Settings,
+  trash: Trash2,
+  upload: Upload,
+  "user-plus": UserPlus,
+  "user-x": UserX,
 } satisfies Record<string, LucideIcon>;
 
 export type IconName = keyof typeof ICONS;

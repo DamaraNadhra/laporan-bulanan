@@ -11,6 +11,25 @@ export const routes = {
   save: (kelompokSlug: string, month: string) => `/laporan/${kelompokSlug}/${month}/simpan`,
   /** Shown once, right after sending. */
   sent: (kelompokSlug: string, month: string) => `/laporan/${kelompokSlug}/${month}/terkirim`,
+  notulen: "/notulen",
+  notulenUpload: "/notulen/unggah",
+  notulenFile: (id: number, download = false) => `/notulen/${id}/berkas${download ? "?unduh=1" : ""}`,
+  admin: {
+    accounts: "/admin/akun",
+    newAccount: "/admin/akun/baru",
+    manyAccounts: "/admin/akun/banyak",
+    account: (id: number) => `/admin/akun/${id}`,
+    kelompok: "/admin/kelompok",
+    newKelompok: "/admin/kelompok/baru",
+    oneKelompok: (slug: string) => `/admin/kelompok/${slug}`,
+    months: "/admin/bulan",
+    month: (month: string) => `/admin/bulan/${month}`,
+    report: (kelompokSlug: string, month: string) => `/admin/bulan/${month}/${kelompokSlug}`,
+    history: "/admin/riwayat",
+    settings: "/admin/pengaturan",
+    whatsapp: "/admin/whatsapp",
+    photos: "/admin/foto",
+  },
 };
 
 /** The query parameter that says where to go after logging in. */

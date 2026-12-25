@@ -1,0 +1,22 @@
+.box {
+  position: relative;
+}
+
+.select {
+  appearance: none;
+  padding-right: 46px;
+  text-overflow: ellipsis;
+}
+
+.arrow {
+  position: absolute;
+  inset: 0 14px 0 auto;
+  display: grid;
+  place-items: center;
+  color: var(--deep);
+  pointer-events: none;
+}
+
+.arrow svg {
+  transform: rotate(90deg);
+}

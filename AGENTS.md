@@ -16,6 +16,8 @@ Run `pnpm dev:local` to start (no Docker needed) and `pnpm check` before you pus
 | `src/lib/data/` | Reading and writing, always with a `viewer` |
 | `src/lib/auth/` | Login, sessions, passwords |
 | `src/lib/settings.ts` | Settings with their defaults |
+| `src/lib/storage.ts` | Uploaded files on disk |
+| `src/lib/accounts/` | User IDs, phone numbers and pasted account lists. No database |
 | `src/lib/db/schema.ts` | All tables |
 
 ## Rules
@@ -25,6 +27,9 @@ Run `pnpm dev:local` to start (no Docker needed) and `pnpm check` before you pus
 - Change a report only through `saveReport`, `editReport` and `changeReport`. They check permission and state, lock the row, and write the history. The form uses `editReport`, which never overwrites what someone else typed meanwhile.
 - A page people open from a link passes its address to `requireViewer({ returnTo })`, so they land there after logging in.
 - `ReportView.figures` is null when desa looks at a report the KI has not approved. Show the status instead; do not fetch the figures another way.
+- Start admin pages and actions with `requireAdmin()` or `change()` from `src/app/admin/access.ts`.
+- Record what admin changes with `record()` from `src/lib/data/history.ts`, in the same transaction. No passwords or phone numbers in it.
+- A file is served only by a route that asks `permissions.ts`, never from `public/`.
 - Never store "locked": it follows from the time. Use `reportState()` or `ReportView.state`.
 - Show times in the kelompok's timezone. Months and deadlines use Sydney time (`src/lib/time.ts`).
 - Interface text is Indonesian. Labels used in more than one place are in `src/lib/labels.ts`.

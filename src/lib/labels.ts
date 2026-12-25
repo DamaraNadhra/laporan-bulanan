@@ -1,4 +1,4 @@
-import type { UserLevel, UserRole } from "@/lib/db/schema";
+import type { NotulenType, UserLevel, UserRole } from "@/lib/db/schema";
 import type { ItemKey } from "@/lib/report/types";
 import type { RefusedReason, ReportState } from "@/lib/report/state";
 
@@ -47,7 +47,7 @@ export const FIGURE_LABEL = {
   balita: "Balita",
 } as const;
 
-const ROLE_LABEL: Record<UserRole, string> = {
+export const ROLE_LABEL: Record<UserRole, string> = {
   penerobos: "Penerobos",
   ki: "KI",
   ku: "KU",
@@ -70,4 +70,10 @@ export const REFUSED_TEXT: Record<RefusedReason, string> = {
   not_locked: "Laporan ini tidak terkunci.",
   changed: "Laporan berubah sejak Anda membukanya. Periksa lagi isinya, lalu ulangi.",
   note_required: "Tulis dulu apa yang perlu diperbaiki.",
+};
+
+export const NOTULEN_LABEL: Record<NotulenType, string> = {
+  pleno_desa_kelompok: "Pleno desa-kelompok",
+  "4s_desa": "Musyawarah 4S desa",
+  pleno_daerah_desa: "Pleno daerah-desa",
 };

@@ -1,3 +1,4 @@
+import { NotulenLink } from "@/components/home/notulen-link";
 import { AppShell } from "@/components/ui/app-shell";
 import type { Account } from "@/components/ui/account-menu";
 import { ButtonLink } from "@/components/ui/button";
@@ -83,7 +84,7 @@ export async function ReportPage({
   const checks = figures ? warnings(figures, previous && { figures: previous.figures, monthName: previous.name }) : [];
   const events = viewer.level === "desa" ? [] : await listReportEvents(getDb(), viewer, { kelompokId: kelompok.id, month: period }, now);
   const review = can.review ? checksTitle(checks.length, previous !== null) : null;
-  const otherMonth = isHome && !can.fill ? all.find((r) => r.period.key !== period.key && offers(r, viewer).fill) : undefined;
+  const otherMonth = isHome && (!can.fill || now >= period.closesAt) ? all.find((r) => r.period.key !== period.key && offers(r, viewer).fill) : undefined;
 
   let footer = null;
   if (can.review) footer = <ReviewButtons name={name} revision={report.revision} />;
@@ -107,6 +108,12 @@ export async function ReportPage({
     footer = (
       <ButtonLink href={routes.fill(kelompok.slug, period.key) + stepQuery({ item: next, part: 1 })}>
         {report.progress.done ? "Lanjut" : "Mulai"} isi {ITEM_LABEL[next].toLowerCase()}
+      </ButtonLink>
+    );
+  } else if (can.reopen) {
+    footer = (
+      <ButtonLink href={routes.admin.report(kelompok.slug, period.key)} tone="outline" icon="lock-open">
+        Buka lagi laporan ini
       </ButtonLink>
     );
   }
@@ -158,6 +165,7 @@ export async function ReportPage({
         )}
         {figures && <ReportPhotos viewer={viewer} report={report} editable={can.fill} />}
         <ReportHistory events={events} timezone={kelompok.timezone} />
+        {isHome && <NotulenLink />}
       </div>
     </AppShell>
   );

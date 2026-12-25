@@ -64,6 +64,6 @@ services:
       - "127.0.0.1:${WAHA_PORT:-3180}:3000"
 
 volumes:
+  pgdata:
   files:
   waha-sessions:
-  pgdata:

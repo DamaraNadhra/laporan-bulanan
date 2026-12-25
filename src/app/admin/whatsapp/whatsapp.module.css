@@ -10,8 +10,9 @@
 
 .heading {
   margin-bottom: 10px;
-  font-size: var(--text-row);
-  font-weight: 700;
+  color: var(--deep);
+  font-size: 1.25rem;
+  font-weight: 800;
   line-height: 1.25;
 }
 

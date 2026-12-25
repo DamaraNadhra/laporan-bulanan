@@ -1,13 +1,15 @@
-import { and, eq } from "drizzle-orm";
+import { and, asc, eq, gt, isNull } from "drizzle-orm";
 import { periods, type Period } from "@/lib/db/schema";
 import type { Db } from "@/lib/db/types";
-import { NotFoundError } from "@/lib/errors";
+import { NotFoundError, RuleError } from "@/lib/errors";
+import { assertAllowed, canManagePeriods, type Viewer } from "@/lib/permissions";
 import type { PeriodTimes } from "@/lib/report/state";
-import { getSettings, type Settings } from "@/lib/settings";
+import { getSettings, setSetting, type Settings } from "@/lib/settings";
 import {
   addMonths,
   compareMonths,
   currentMonth,
+  formatDateTime,
   fromWallClock,
   monthKey,
   monthLabel,
@@ -16,6 +18,7 @@ import {
   SYDNEY,
   type Month,
 } from "@/lib/time";
+import { record } from "./history";
 
 export interface PeriodInfo extends Month, PeriodTimes {
   id: number;
@@ -31,10 +34,21 @@ export function defaultDeadline(month: Month, s: Pick<Settings, "deadlineDay" | 
   return fromWallClock({ ...addMonths(month, 1), day: s.deadlineDay, hour, minute }, SYDNEY);
 }
 
+/**
+ * When a month stops being editable: the next month's deadline, later when admin reopened it until a date,
+ * or earlier when admin closed it.
+ */
+export function closingTime(row: Pick<Period, "closedAt" | "openUntil">, nextDeadline: Date) {
+  const own = row.openUntil && row.openUntil > nextDeadline ? row.openUntil : nextDeadline;
+  return row.closedAt && row.closedAt < own ? row.closedAt : own;
+}
+
 async function findRow(db: Db, m: Month) {
   const [row] = await db.select().from(periods).where(and(eq(periods.year, m.year), eq(periods.month, m.month)));
   return row;
 }
+
+const deadlineOf = async (db: Db, m: Month, s: Settings) => (await findRow(db, m))?.deadlineAt ?? defaultDeadline(m, s);
 
 /**
  * One report month with its deadline, created with the default deadline the first time it is asked for.
@@ -70,7 +84,7 @@ function toInfo(row: Period, nextRow: Period | undefined, s: Settings): PeriodIn
     label: monthLabel(row),
     opensAt: monthOpensAt(row),
     deadlineAt: row.deadlineAt,
-    closesAt: row.closedAt && row.closedAt < nextDeadline ? row.closedAt : nextDeadline,
+    closesAt: closingTime(row, nextDeadline),
   };
 }
 
@@ -97,13 +111,22 @@ export async function listPeriods(db: Db, now = new Date()): Promise<PeriodInfo[
   });
 }
 
-/** Months that can be filled now, oldest first: usually last month until its successor's deadline, and this month. */
+/**
+ * Months that can be filled now, oldest first: usually last month until its successor's deadline, and this month.
+ * Also any older month admin reopened.
+ */
 export async function listOpenPeriods(db: Db, now = new Date()): Promise<PeriodInfo[]> {
   const s = await getSettings(db);
   const first = parseMonthKey(s.firstMonth);
   const open: PeriodInfo[] = [];
-  for (let back = 2; back >= 0; back--) {
-    const month = addMonths(currentMonth(now), -back);
+  const recent = [2, 1, 0].map((back) => addMonths(currentMonth(now), -back));
+  const reopened = await db
+    .select({ year: periods.year, month: periods.month })
+    .from(periods)
+    .where(gt(periods.openUntil, now))
+    .orderBy(asc(periods.year), asc(periods.month));
+  const older = reopened.filter((m) => recent[0] && compareMonths(m, recent[0]) < 0);
+  for (const month of [...older, ...recent]) {
     if (first && compareMonths(month, first) < 0) continue;
     const period = await getPeriod(db, month, now, s);
     if (now < period.closesAt) open.push(period);
@@ -115,4 +138,131 @@ export async function listOpenPeriods(db: Db, now = new Date()): Promise<PeriodI
 export async function currentPeriod(db: Db, now = new Date()): Promise<PeriodInfo | null> {
   const open = await listOpenPeriods(db, now);
   return open.find((p) => now < p.deadlineAt) ?? open.at(-1) ?? null;
+}
+
+export interface AdminPeriod extends PeriodInfo {
+  /** The deadline is still the default from settings. */
+  isDefault: boolean;
+  closedByAdmin: boolean;
+  /** Reopening needs a date, because the month would close again at once. */
+  closesByItself: boolean;
+}
+
+/** A month with what only admin needs to know about it. */
+export async function getAdminPeriod(db: Db, viewer: Viewer, month: Month, now = new Date()): Promise<AdminPeriod> {
+  assertAllowed(canManagePeriods(viewer));
+  const s = await getSettings(db);
+  const info = await getPeriod(db, month, now, s);
+  const row = await findRow(db, month);
+  const nextDeadline = await deadlineOf(db, addMonths(month, 1), s);
+  return {
+    ...info,
+    isDefault: row?.deadlineSetBy == null,
+    closedByAdmin: row?.closedAt?.getTime() === info.closesAt.getTime(),
+    closesByItself: now >= nextDeadline,
+  };
+}
+
+/** Every month from the first one to `ahead` months from now, newest first. */
+export async function listAdminPeriods(db: Db, viewer: Viewer, now = new Date(), ahead = 2): Promise<AdminPeriod[]> {
+  assertAllowed(canManagePeriods(viewer));
+  const first = parseMonthKey((await getSettings(db)).firstMonth);
+  const months: AdminPeriod[] = [];
+  let month = addMonths(currentMonth(now), ahead);
+  while (first && compareMonths(month, first) >= 0) {
+    months.push(await getAdminPeriod(db, viewer, month, now));
+    month = addMonths(month, -1);
+  }
+  return months;
+}
+
+const sydneyText = (date: Date) => `${formatDateTime(date, SYDNEY)} waktu Sydney`;
+
+/** Sets one month's deadline. It stays between the deadlines around it, because each deadline also closes the month before. */
+export async function setDeadline(db: Db, viewer: Viewer, month: Month, deadline: Date, now = new Date()) {
+  const period = await getAdminPeriod(db, viewer, month, now);
+  if (now >= period.closesAt) throw new RuleError("closed", `${period.label} sudah ditutup. Buka lagi dulu.`);
+  if (deadline <= now) throw new RuleError("past", "Batas kirim harus masih akan datang.");
+  if (deadline <= period.opensAt) throw new RuleError("too_early", `Batas kirim harus sesudah ${period.label} dimulai.`);
+
+  const s = await getSettings(db);
+  const [before, after] = [addMonths(month, -1), addMonths(month, 1)];
+  const first = parseMonthKey(s.firstMonth);
+  if (!first || compareMonths(before, first) >= 0) {
+    const limit = await deadlineOf(db, before, s);
+    if (deadline <= limit) {
+      throw new RuleError("before_previous", `Harus sesudah batas kirim ${monthLabel(before)}, ${sydneyText(limit)}.`);
+    }
+  }
+  const limit = await deadlineOf(db, after, s);
+  if (deadline >= limit) {
+    throw new RuleError("after_next", `Harus sebelum batas kirim ${monthLabel(after)}, ${sydneyText(limit)}.`);
+  }
+
+  await db.transaction(async (tx) => {
+    await tx
+      .update(periods)
+      .set({ deadlineAt: deadline, deadlineSetBy: viewer.id, updatedAt: now })
+      .where(eq(periods.id, period.id));
+    await record(tx, viewer, `mengubah batas kirim ${period.label}`, `Menjadi ${sydneyText(deadline)}.`);
+  });
+}
+
+/** Closes a month now. Reports not yet sent can no longer be edited; those with the KI can still be approved. */
+export async function closeMonth(db: Db, viewer: Viewer, month: Month, now = new Date()) {
+  const period = await getAdminPeriod(db, viewer, month, now);
+  if (now < period.opensAt) throw new RuleError("upcoming", `${period.label} belum dimulai.`);
+  if (now >= period.closesAt) throw new RuleError("closed", `${period.label} sudah ditutup.`);
+  await db.transaction(async (tx) => {
+    await tx.update(periods).set({ closedAt: now, closedBy: viewer.id, updatedAt: now }).where(eq(periods.id, period.id));
+    await record(tx, viewer, `menutup ${period.label}`);
+  });
+}
+
+/** Opens a closed month for every kelompok that has not sent its report. Approved reports stay locked. */
+export async function reopenMonth(db: Db, viewer: Viewer, month: Month, until: Date | null, now = new Date()) {
+  const period = await getAdminPeriod(db, viewer, month, now);
+  if (now < period.closesAt) throw new RuleError("open", `${period.label} masih dibuka.`);
+  if (period.closesByItself && (!until || until <= now)) {
+    throw new RuleError("until_required", "Pilih sampai kapan bulan ini dibuka. Tanggalnya harus masih akan datang.");
+  }
+  const openUntil = period.closesByItself ? until : null;
+  await db.transaction(async (tx) => {
+    await tx
+      .update(periods)
+      .set({ closedAt: null, closedBy: null, openUntil, updatedAt: now })
+      .where(eq(periods.id, period.id));
+    await record(tx, viewer, `membuka lagi ${period.label}`, openUntil && `Sampai ${sydneyText(openUntil)}.`);
+  });
+}
+
+/** Reports from before this month are hidden, not deleted. */
+export async function setFirstMonth(db: Db, viewer: Viewer, month: Month, now = new Date()) {
+  assertAllowed(canManagePeriods(viewer));
+  if (compareMonths(month, currentMonth(now)) > 12) throw new RuleError("too_far", "Bulan pertama paling jauh setahun dari sekarang.");
+  await db.transaction(async (tx) => {
+    await setSetting(tx, viewer, "firstMonth", monthKey(month));
+    await record(tx, viewer, `mengubah bulan pertama menjadi ${monthLabel(month)}`);
+  });
+}
+
+/** The default deadline, also for months whose deadline nobody has changed and where the new one is still to come. */
+export async function setDefaultDeadline(
+  db: Db,
+  viewer: Viewer,
+  value: Pick<Settings, "deadlineDay" | "deadlineTime">,
+  now = new Date(),
+) {
+  assertAllowed(canManagePeriods(viewer));
+  await db.transaction(async (tx) => {
+    await setSetting(tx, viewer, "deadlineDay", value.deadlineDay);
+    await setSetting(tx, viewer, "deadlineTime", value.deadlineTime);
+    const untouched = await tx.select().from(periods).where(and(isNull(periods.deadlineSetBy), gt(periods.deadlineAt, now)));
+    for (const row of untouched) {
+      const deadlineAt = defaultDeadline(row, value);
+      if (deadlineAt > now) await tx.update(periods).set({ deadlineAt, updatedAt: now }).where(eq(periods.id, row.id));
+    }
+    const time = value.deadlineTime.replace(":", ".");
+    await record(tx, viewer, "mengubah batas kirim bawaan", `Menjadi tanggal ${value.deadlineDay} bulan berikutnya, ${time} waktu Sydney.`);
+  });
 }
