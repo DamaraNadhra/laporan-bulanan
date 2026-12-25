@@ -27,7 +27,7 @@ The password is `contoh-saja` for all of them.
 | User ID | Sees |
 | --- | --- |
 | `penerobos-sydney-1` (also `-sydney-2`, `-cairns`, `-brisbane`, `-auckland`) | Own kelompok, fills in and sends |
-| `ki-sydney-1` and the same four others | Own kelompok, approves |
+| `imam-sydney-1` and the same four others | Own kelompok, approves |
 | `ku-sydney-1` and the same four others, `pengurus-sydney-1` | Own kelompok, helps fill in |
 | `pengurus-desa`, `ku-desa` | Every kelompok |
 | `admin` | Everything, plus accounts, deadlines and unlocking |
