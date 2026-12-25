@@ -36,8 +36,8 @@ export async function testWorld() {
   const rows = await db
     .insert(schema.kelompok)
     .values([
-      { slug: "satu", name: "Satu", timezone: "Australia/Sydney", sortOrder: 1 },
-      { slug: "dua", name: "Dua", timezone: "Pacific/Auckland", sortOrder: 2 },
+      { slug: "satu", name: "Satu", timezone: "Australia/Sydney", sortOrder: 1, createdAt: new Date("2026-01-01") },
+      { slug: "dua", name: "Dua", timezone: "Pacific/Auckland", sortOrder: 2, createdAt: new Date("2026-01-01") },
     ])
     .returning();
   const [satu, dua] = rows;

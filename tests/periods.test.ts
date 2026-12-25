@@ -1,3 +1,4 @@
+import { eq } from "drizzle-orm";
 import { beforeEach, describe, expect, it } from "vitest";
 import { listAttention, reopenReport } from "@/lib/data/admin-home";
 import { listHistory } from "@/lib/data/history";
@@ -16,6 +17,7 @@ import {
 } from "@/lib/data/periods";
 import { changeReport, getReport, listReportEvents, saveReport } from "@/lib/data/reports";
 import { setGraceMinutes, setWhatsappSending } from "@/lib/data/settings";
+import { kelompok } from "@/lib/db/schema";
 import { ForbiddenError, NotFoundError } from "@/lib/errors";
 import { getSettings } from "@/lib/settings";
 import { fromInputs, SYDNEY, toInputs } from "@/lib/time";
@@ -157,6 +159,12 @@ it("lists what needs attention", async () => {
   const soon = await listAttention(w.db, w.admin, now);
   expect(soon.map((a) => a.kind)).toEqual(["late", "no_phone"]);
   expect(soon[0]).toMatchObject({ period: { key: "2027-02" }, reports: [{ kelompok: { slug: "satu" } }, { kelompok: { slug: "dua" } }] });
+  const [added] = await w.db
+    .insert(kelompok)
+    .values({ slug: "baru-saja", name: "Baru Saja", timezone: SYDNEY, createdAt: now })
+    .returning();
+  expect((await listAttention(w.db, w.admin, now))[0]).toMatchObject({ reports: { length: 2 } });
+  await w.db.delete(kelompok).where(eq(kelompok.id, added?.id ?? 0));
   const nextDay = await listAttention(w.db, w.admin, new Date(now.getTime() + 25 * 3_600_000));
   expect(nextDay.map((a) => a.kind)).toEqual(["late", "waiting", "no_phone"]);
 });

@@ -29,7 +29,9 @@ export async function listAttention(db: Db, viewer: Viewer, now = new Date()): P
   const waiting: Attention[] = [];
   for (const period of await listOpenPeriods(db, now)) {
     const monthReports = await listReports(db, viewer, period, now);
-    const overdue = monthReports.filter((r) => r.late);
+    // A kelompok added after the deadline could not have made it.
+    const existed = new Set(all.filter((k) => k.createdAt < period.deadlineAt).map((k) => k.id));
+    const overdue = monthReports.filter((r) => r.late && existed.has(r.kelompok.id));
     if (overdue.length) late.push({ kind: "late", period, reports: overdue });
     for (const report of monthReports) {
       if (report.state === "submitted" && report.submittedAt && now.getTime() - report.submittedAt.getTime() >= WAITING_MS) {
