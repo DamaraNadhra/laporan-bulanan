@@ -44,6 +44,7 @@ export default async function MonthsPage() {
   );
   return (
     <AppShell
+      wide
       left="Bulan"
       back={routes.home}
       account={await getAccount(db, viewer)}

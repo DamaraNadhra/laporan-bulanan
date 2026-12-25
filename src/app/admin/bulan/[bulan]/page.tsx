@@ -33,6 +33,7 @@ export default async function MonthPage({ params }: PageProps<"/admin/bulan/[bul
   const closed = now >= period.closesAt;
   return (
     <AppShell
+      wide
       left="Bulan"
       back={routes.admin.months}
       account={await getAccount(db, viewer)}

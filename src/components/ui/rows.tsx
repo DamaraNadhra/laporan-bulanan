@@ -45,7 +45,7 @@ export function Row({
         {detail && <span className={clsx(styles.detail, alert && styles.alert)}>{detail}</span>}
       </span>
       {end && <span className={styles.end}>{end}</span>}
-      {href && <Icon name="chevron-right" size={20} />}
+      {href && !children && <Icon name="chevron-right" size={20} />}
     </>
   );
   return (

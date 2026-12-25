@@ -1,12 +1,14 @@
 .groups {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: 28px;
 }
 
 .heading {
   margin-bottom: 8px;
-  font-size: var(--text-row);
-  font-weight: 700;
+  color: var(--deep);
+  font-size: 1.25rem;
+  font-weight: 800;
 }
 
 .filter {
@@ -34,12 +36,14 @@
 
 .stack {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: 18px;
   max-width: 480px;
 }
 
 .actions {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: 10px;
 }
 

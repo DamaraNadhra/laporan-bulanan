@@ -30,6 +30,7 @@ export default async function OneKelompokPage({ params }: PageProps<"/admin/kelo
   const add = (role?: string) => `${routes.admin.newAccount}?kelompok=${k.slug}${role ? `&peran=${role}` : ""}`;
   return (
     <AppShell
+      wide
       left="Kelompok"
       back={routes.admin.kelompok}
       account={await getAccount(db, viewer)}

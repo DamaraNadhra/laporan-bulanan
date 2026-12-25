@@ -13,7 +13,7 @@ export function ReportRows({ reports }: { reports: ReportView[] }) {
           href={routes.admin.report(r.kelompok.slug, r.period.key)}
           name={r.kelompok.name}
           detail={`${r.late && r.state !== "closed" ? "Terlambat. " : ""}${STATE_LABEL[r.state]}`}
-          alert={r.late}
+          alert={r.late || !r.progress.complete}
           end={`${r.progress.done}/${r.progress.total}`}
         />
       ))}

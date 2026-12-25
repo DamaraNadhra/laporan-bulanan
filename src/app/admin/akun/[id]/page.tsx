@@ -44,7 +44,7 @@ export default async function AccountPage({ params }: PageProps<"/admin/akun/[id
 
   const place = row.level === "kelompok" ? String(row.kelompokId) : row.level;
   return (
-    <AppShell {...shell} lead={`${role}. User ID: ${row.username}`}>
+    <AppShell {...shell} wide lead={`${role}. User ID: ${row.username}`}>
       <div className={styles.columns}>
         <ActionForm action={updateAccountAction.bind(null, row.id)} submit="Simpan perubahan">
           <AccountFields

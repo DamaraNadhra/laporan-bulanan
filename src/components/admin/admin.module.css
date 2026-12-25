@@ -1,12 +1,14 @@
 .groups {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: 32px;
 }
 
 .heading {
-  margin-bottom: 8px;
-  font-size: var(--text-row);
-  font-weight: 700;
+  margin-bottom: 10px;
+  color: var(--deep);
+  font-size: 1.25rem;
+  font-weight: 800;
   line-height: 1.25;
 }
 
@@ -18,22 +20,25 @@
 
 .actions {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: 10px;
 }
 
 .pair {
   display: grid;
-  grid-template-columns: 1fr 1fr;
+  grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr);
   gap: 12px;
 }
 
 .columns {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: 32px;
 }
 
 .stack {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: 18px;
   max-width: 480px;
 }

@@ -38,7 +38,7 @@ export default async function KelompokPage() {
             key={k.id}
             href={routes.admin.oneKelompok(k.slug)}
             name={k.name}
-            detail={`${accounts.filter((a) => a.kelompokId === k.id).length} akun, waktu ${timezoneLabel(k.timezone)}`}
+            detail={`${accounts.filter((a) => a.kelompokId === k.id).length} akun, waktu ${timezoneLabel(k.timezone).split(",")[0]}`}
           >
             <form action={moveKelompokAction.bind(null, k.id, -1)}>
               <IconButton type="submit" icon="arrow-up" label={`Naikkan ${k.name}`} disabled={i === 0} />

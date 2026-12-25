@@ -49,6 +49,7 @@ export default async function AdminReportPage({ params }: PageProps<"/admin/bula
   const reason = notNeeded(report);
   return (
     <AppShell
+      wide
       left={report.period.label}
       back={routes.admin.month(report.period.key)}
       account={await getAccount(db, viewer)}
