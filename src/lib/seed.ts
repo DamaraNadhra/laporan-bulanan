@@ -87,7 +87,7 @@ export async function seedIfEmpty(db: Db, now = new Date()): Promise<boolean> {
     const [k] = await db.insert(kelompok).values({ ...values, sortOrder }).returning();
     if (!k) throw new Error("Seed failed");
     const penerobos = await addUser(`penerobos-${k.slug}`, "kelompok", "penerobos", k);
-    const ki = await addUser(`ki-${k.slug}`, "kelompok", "ki", k);
+    const ki = await addUser(`imam-${k.slug}`, "kelompok", "ki", k);
     await addUser(`ku-${k.slug}`, "kelompok", "ku", k);
     if (k.slug === "sydney-1") await addUser(`pengurus-${k.slug}`, "kelompok", "pengurus", k);
     team.set(k.slug, { id: k.id, penerobos, ki });
