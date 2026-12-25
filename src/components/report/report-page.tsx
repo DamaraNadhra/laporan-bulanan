@@ -1,0 +1,192 @@
+import { AppShell } from "@/components/ui/app-shell";
+import type { Account } from "@/components/ui/account-menu";
+import { ButtonLink } from "@/components/ui/button";
+import { Icon, ITEM_ICON } from "@/components/ui/icons";
+import { ItemCard, SummaryLine } from "@/components/ui/item-card";
+import { ProgressDots } from "@/components/ui/progress-dots";
+import { Warning } from "@/components/ui/warning";
+import { listReportEvents, type ReportView } from "@/lib/data/reports";
+import { getDb } from "@/lib/db/client";
+import { ITEM_HINT, ITEM_LABEL } from "@/lib/labels";
+import type { Viewer } from "@/lib/permissions";
+import { itemHeadline, type Earlier } from "@/lib/report/compare";
+import { offers, reportLead, reportTitle } from "@/lib/report/overview";
+import { isEditable } from "@/lib/report/state";
+import { stepQuery } from "@/lib/report/steps";
+import { ITEMS, type ReportFigures } from "@/lib/report/types";
+import { warnings } from "@/lib/report/warnings";
+import { routes } from "@/lib/routes";
+import { addMonths, monthKey, monthName } from "@/lib/time";
+import { ReportContents } from "./contents";
+import { PullBackButton, ReviewButtons, SendButton } from "./decisions";
+import { ReportHistory } from "./history";
+import { MonthPicker, type MonthChoice } from "./month-picker";
+import { ReportPhotos } from "./photos";
+import { ReviewChecks } from "./review";
+import { TimeLeft } from "./time-left";
+import { UnsavedChanges } from "./unsaved";
+import styles from "./report.module.css";
+
+/** Last month and the same month last year, from a kelompok's list of reports. */
+export function earlierReports(report: ReportView, all: ReportView[]): { previous: Earlier | null; lastYear: Earlier | null } {
+  const back = (n: number) => all.find((r) => r.period.key === monthKey(addMonths(report.period, -n)));
+  const last = back(1);
+  const year = back(12);
+  return {
+    previous: last?.figures ? { name: monthName(last.period.month), figures: last.figures } : null,
+    lastYear: year?.figures ? { name: year.period.label, figures: year.figures } : null,
+  };
+}
+
+export const monthChoices = (all: ReportView[]): MonthChoice[] =>
+  all.map((r) => ({
+    key: r.period.key,
+    href: routes.report(r.kelompok.slug, r.period.key),
+    state: r.state,
+    progress: `${r.progress.done}/${r.progress.total}`,
+  }));
+
+function checksTitle(count: number, hasPrevious: boolean): { title: string; lead: string } {
+  if (count) return { title: `${count} hal perlu Anda lihat`, lead: "Bagian lain wajar. Kalau semua sudah benar, setujui laporannya." };
+  return {
+    title: "Laporan siap Anda setujui",
+    lead: hasPrevious ? "Tidak ada angka yang berubah jauh dari bulan lalu." : "Belum ada bulan lalu untuk dibandingkan.",
+  };
+}
+
+/** One month's report for whoever is looking: what is left to fill in, the KI's review, or the finished report. */
+export async function ReportPage({
+  viewer,
+  account,
+  report,
+  all,
+  now,
+  isHome = false,
+}: {
+  viewer: Viewer;
+  account: Account;
+  report: ReportView;
+  /** Every month of this kelompok, from `listKelompokReports`. */
+  all: ReportView[];
+  now: Date;
+  isHome?: boolean;
+}) {
+  const { kelompok, period, figures } = report;
+  const can = offers(report, viewer);
+  const earliers = earlierReports(report, all);
+  const { previous } = earliers;
+  const thisMonth = monthName(period.month);
+  const name = { viewerId: viewer.id, kelompok: kelompok.slug, month: period.key };
+  const checks = figures ? warnings(figures, previous && { figures: previous.figures, monthName: previous.name }) : [];
+  const events = viewer.level === "desa" ? [] : await listReportEvents(getDb(), viewer, { kelompokId: kelompok.id, month: period }, now);
+  const review = can.review ? checksTitle(checks.length, previous !== null) : null;
+  const otherMonth = isHome && !can.fill ? all.find((r) => r.period.key !== period.key && offers(r, viewer).fill) : undefined;
+
+  let footer = null;
+  if (can.review) footer = <ReviewButtons name={name} revision={report.revision} />;
+  else if (can.send && figures) footer = <SendButton name={name} report={{ figures, revision: report.revision, state: report.state }} />;
+  else if (can.pullBack) footer = <PullBackButton name={name} approved={report.state === "approved"} />;
+  else if (can.fill && report.progress.missing[0]) {
+    const next = report.progress.missing[0];
+    footer = (
+      <ButtonLink href={routes.fill(kelompok.slug, period.key) + stepQuery({ item: next, part: 1 })}>
+        {report.progress.done ? "Lanjut" : "Mulai"} isi {ITEM_LABEL[next].toLowerCase()}
+      </ButtonLink>
+    );
+  }
+
+  return (
+    <AppShell
+      left={isHome ? kelompok.name : "Beranda"}
+      back={isHome ? undefined : routes.home}
+      right={<MonthPicker current={period.key} months={monthChoices(all)} />}
+      account={account}
+      title={review?.title ?? reportTitle(report, viewer)}
+      lead={review?.lead ?? reportLead(report, now)}
+      leadIcon={isEditable(report.state) ? "calendar-clock" : report.state === "locked" ? "lock" : undefined}
+      hero={
+        isEditable(report.state) ? (
+          <ProgressDots progress={report.progress} />
+        ) : report.state === "approved" && report.graceEndsAt ? (
+          <span className={styles.timeLeft}>
+            <Icon name="clock" size={20} />
+            <TimeLeft until={report.graceEndsAt} now={now} />
+          </span>
+        ) : undefined
+      }
+      footer={footer}
+    >
+      <div className={styles.groups}>
+        {can.fill && figures && <UnsavedChanges name={name} report={{ figures, revision: report.revision, state: report.state }} />}
+        {report.returnNote && <Warning title="Catatan KI">{report.returnNote}</Warning>}
+        {otherMonth && (
+          <SummaryLine
+            icon="calendar-clock"
+            name={`${otherMonth.period.label} sudah bisa diisi`}
+            value={`${otherMonth.progress.done}/${otherMonth.progress.total}`}
+            href={routes.report(kelompok.slug, otherMonth.period.key)}
+          />
+        )}
+        {can.review && figures && checks.length > 0 && (
+          <ReviewChecks checks={checks} figures={figures} previous={previous} monthName={thisMonth} />
+        )}
+        {figures === null ? (
+          <p>Isi laporan bisa dilihat setelah disetujui KI.</p>
+        ) : can.fill ? (
+          <Items report={report} figures={figures} previous={previous} warned={checks.map((c) => c.item)} />
+        ) : (
+          <section>
+            <h2 className={styles.heading}>Isi laporan {thisMonth}</h2>
+            <ReportContents figures={figures} {...earliers} />
+          </section>
+        )}
+        {figures && <ReportPhotos report={report} editable={can.fill} />}
+        <ReportHistory events={events} timezone={kelompok.timezone} />
+      </div>
+    </AppShell>
+  );
+}
+
+/** The six items while the report is being filled in: unfinished ones first, in red. Each one leads to its form. */
+function Items({ report, figures, previous, warned }: { report: ReportView; figures: ReportFigures; previous: Earlier | null; warned: string[] }) {
+  const { missing, complete } = report.progress;
+  const href = (item: (typeof ITEMS)[number]) => routes.fill(report.kelompok.slug, report.period.key) + stepQuery({ item, part: 1 });
+  const finished = ITEMS.filter((item) => !missing.includes(item));
+  return (
+    <>
+      {missing.length > 0 && (
+        <section>
+          <h2 className={`${styles.heading} ${styles.todo}`}>Belum diisi</h2>
+          <div className={styles.cards}>
+            {missing.map((item) => (
+              <ItemCard key={item} icon={ITEM_ICON[item]} name={ITEM_LABEL[item]} hint={ITEM_HINT[item]} href={href(item)} />
+            ))}
+          </div>
+        </section>
+      )}
+      {finished.length > 0 && (
+        <section>
+          <h2 className={styles.heading}>{complete ? `Isi laporan ${monthName(report.period.month)}` : "Sudah selesai"}</h2>
+          {finished.map((item) => {
+            const headline = itemHeadline(figures, item, previous);
+            return (
+              <SummaryLine
+                key={item}
+                icon={ITEM_ICON[item]}
+                name={ITEM_LABEL[item]}
+                value={headline?.value}
+                note={
+                  <>
+                    {headline?.note}
+                    {warned.includes(item) && <span className={styles.warned}>Coba cek lagi</span>}
+                  </>
+                }
+                href={href(item)}
+              />
+            );
+          })}
+        </section>
+      )}
+    </>
+  );
+}

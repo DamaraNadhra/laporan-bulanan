@@ -4,13 +4,15 @@ import { useActionState } from "react";
 import { PasswordField, TextField } from "@/components/ui/field";
 import { SubmitButton } from "@/components/ui/submit-button";
 import { Warning } from "@/components/ui/warning";
+import { RETURN_PARAM } from "@/lib/routes";
 import { logInAction } from "./actions";
 import styles from "./masuk.module.css";
 
-export function LoginForm() {
+export function LoginForm({ returnTo }: { returnTo: string | null }) {
   const [state, action] = useActionState(logInAction, { login: "", error: null });
   return (
     <form action={action} className={styles.form}>
+      {returnTo && <input type="hidden" name={RETURN_PARAM} value={returnTo} />}
       <TextField
         label="User ID atau nomor HP"
         name="login"

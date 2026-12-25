@@ -94,6 +94,11 @@ textarea.input {
   border-color: var(--danger);
 }
 
+.numberInput[data-flagged] {
+  border-color: var(--warn);
+  background: var(--warn-tint);
+}
+
 .unit {
   font-weight: 700;
 }
@@ -103,9 +108,17 @@ textarea.input {
   height: 108px;
   border-color: transparent;
   border-radius: var(--radius-control);
-  font-size: 4rem;
+  font-size: 4.5rem;
   line-height: 1;
   letter-spacing: -0.03em;
+}
+
+.big .numberInput[data-long] {
+  font-size: 3.25rem;
+}
+
+.big .numberInput[aria-invalid="true"] {
+  border: 3px solid var(--danger);
 }
 
 .big .unit {

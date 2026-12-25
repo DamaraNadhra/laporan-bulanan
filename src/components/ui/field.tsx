@@ -97,6 +97,7 @@ export function NumberField({
   onChange,
   big = false,
   invalid = false,
+  flagged = false,
   ...props
 }: Omit<ComponentProps<"input">, "type" | "value" | "onChange"> & {
   kind: "count" | "percent";
@@ -105,6 +106,8 @@ export function NumberField({
   /** The large figure on the green ground. */
   big?: boolean;
   invalid?: boolean;
+  /** Amber: worth a second look. */
+  flagged?: boolean;
 }) {
   const parse = kind === "percent" ? parsePercent : parseCount;
   const [text, setText] = useState(toText(value));
@@ -123,7 +126,10 @@ export function NumberField({
         autoComplete="off"
         enterKeyHint="next"
         aria-invalid={invalid || undefined}
+        data-flagged={flagged || undefined}
+        data-long={text.length > 3 || undefined}
         value={text}
+        onFocus={(e) => e.target.select()}
         onChange={(e) => {
           const typed = e.target.value.trim();
           const unfinished = typed === "" || (kind === "percent" && /^\d{1,3}[.,]$/.test(typed) && parse(typed.slice(0, -1)) !== null);

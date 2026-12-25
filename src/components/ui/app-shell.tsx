@@ -12,10 +12,14 @@ import styles from "./app-shell.module.css";
  */
 export function AppShell({
   left,
+  leftIcon,
   right,
   back,
+  onBack,
   account,
+  top,
   title,
+  titleSize = "title",
   lead,
   leadIcon,
   hero,
@@ -25,12 +29,21 @@ export function AppShell({
 }: {
   /** Where you are: a kelompok, "Desa", or the item being filled in. */
   left: string;
-  /** Usually the month, or "1 dari 2". */
-  right?: string;
+  /** The item's own icon, on a form step. */
+  leftIcon?: IconName;
+  /** Usually the month or the month choice, or "1 dari 2". */
+  right?: ReactNode;
   /** Makes `left` a link back. */
   back?: string;
-  account: Account;
+  /** Like `back`, for a page that has something to do before it is left. */
+  onBack?: () => void;
+  /** Left out on a form step. */
+  account?: Account;
+  /** Above the title, such as step bars. */
+  top?: ReactNode;
   title: string;
+  /** `question` is the smaller title of a form step. */
+  titleSize?: "title" | "question";
   lead?: ReactNode;
   leadIcon?: IconName;
   /** More on the green ground, such as progress dots or the big figure. */
@@ -40,15 +53,25 @@ export function AppShell({
   wide?: boolean;
   children: ReactNode;
 }) {
+  const place = (
+    <>
+      <Icon name="chevron-left" size={26} />
+      {leftIcon && <Icon name={leftIcon} />}
+      {left}
+    </>
+  );
   return (
     <div className={clsx(styles.shell, wide && styles.wide)}>
       <header className={styles.bar}>
         <div className={styles.left}>
           {back ? (
             <Link className={styles.back} href={back} aria-label={`Kembali dari ${left}`}>
-              <Icon name="chevron-left" size={26} />
-              {left}
+              {place}
             </Link>
+          ) : onBack ? (
+            <button type="button" className={styles.back} onClick={onBack} aria-label={`Kembali dari ${left}`}>
+              {place}
+            </button>
           ) : (
             <>
               <LogoMark />
@@ -56,12 +79,15 @@ export function AppShell({
             </>
           )}
         </div>
-        {right && <span>{right}</span>}
-        <AccountMenu account={account} />
+        {right && <span className={styles.right}>{right}</span>}
+        {account && <AccountMenu account={account} />}
       </header>
       <main style={{ display: "contents" }}>
         <div className={styles.hero}>
-          <h1 className={styles.title}>{title}</h1>
+          {top}
+          <h1 className={clsx(styles.title, titleSize === "question" && styles.question)} tabIndex={-1}>
+            {title}
+          </h1>
           {lead && (
             <div className={styles.lead}>
               {leadIcon && <Icon name={leadIcon} size={20} />}

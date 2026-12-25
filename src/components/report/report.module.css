@@ -1,0 +1,316 @@
+.groups {
+  display: grid;
+  gap: 28px;
+}
+
+.stack {
+  display: grid;
+  gap: 12px;
+}
+
+.cards {
+  display: grid;
+  gap: 8px;
+}
+
+.choices {
+  display: grid;
+  grid-template-columns: 1fr 1.35fr;
+  gap: 10px;
+}
+
+.heading {
+  margin-bottom: 8px;
+  font-size: var(--text-strong);
+  font-weight: 700;
+}
+
+.todo {
+  color: var(--danger);
+}
+
+.warned {
+  display: block;
+  color: var(--warn);
+  font-weight: 700;
+}
+
+.footnote {
+  color: var(--muted);
+  font-size: var(--text-small);
+  text-align: center;
+}
+
+.timeLeft {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 14px 6px 10px;
+  border-radius: 999px;
+  background: var(--mid);
+  color: var(--ink);
+  font-weight: 700;
+}
+
+/* One item of a finished report: a line that opens to show everything in it. */
+.item {
+  border-bottom: 1px solid var(--line);
+}
+
+.item summary {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 52px;
+  padding: 8px 0;
+  cursor: pointer;
+  list-style: none;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+.item summary::-webkit-details-marker {
+  display: none;
+}
+
+.item summary > svg {
+  color: var(--deep);
+}
+
+.itemName {
+  flex: 1;
+}
+
+.itemValue {
+  max-width: 62%;
+  text-align: right;
+}
+
+.itemValue strong {
+  display: block;
+}
+
+.itemNote {
+  display: block;
+  color: var(--muted);
+  font-size: var(--text-small);
+  line-height: 1.3;
+}
+
+.chevron {
+  display: flex;
+  color: var(--deep);
+}
+
+.item[open] .chevron {
+  transform: rotate(180deg);
+}
+
+.itemBody {
+  padding: 2px 0 16px 32px;
+}
+
+.figure {
+  display: flex;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 7px 0;
+}
+
+.figureValue {
+  flex: none;
+  max-width: 60%;
+  text-align: right;
+}
+
+.points {
+  display: grid;
+  gap: 10px;
+}
+
+.points li {
+  display: flex;
+  gap: 10px;
+  overflow-wrap: anywhere;
+}
+
+.points li::before {
+  content: "";
+  flex: none;
+  width: 8px;
+  height: 8px;
+  margin-top: 0.45em;
+  border-radius: 50%;
+  background: var(--mid);
+}
+
+.remarks {
+  display: flex;
+  gap: 10px;
+  overflow-wrap: anywhere;
+}
+
+.remarks svg {
+  margin-top: 2px;
+  color: var(--deep);
+}
+
+.itemBody .remarks {
+  margin-top: 8px;
+}
+
+/* What the KI should look at first. */
+.check {
+  display: grid;
+  gap: 12px;
+}
+
+.checkTitle {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 1.25rem;
+  font-weight: 800;
+  line-height: 1.25;
+}
+
+.checkTitle svg {
+  color: var(--deep);
+}
+
+.bars {
+  display: grid;
+  grid-template-columns: max-content 1fr max-content;
+  align-items: center;
+  gap: 8px 10px;
+}
+
+.barName {
+  color: var(--muted);
+}
+
+.bar {
+  height: 20px;
+  border-radius: 6px;
+  background: var(--tint);
+}
+
+.barFill {
+  display: block;
+  height: 100%;
+  border-radius: 6px;
+  background: var(--mid);
+}
+
+.barNow {
+  background: var(--deep);
+}
+
+.barValue {
+  text-align: right;
+}
+
+.history {
+  display: grid;
+  gap: 14px;
+}
+
+.event {
+  display: flex;
+  gap: 12px;
+}
+
+.event svg {
+  margin-top: 1px;
+  color: var(--deep);
+}
+
+.eventText {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.eventText strong,
+.eventText span {
+  display: block;
+}
+
+.eventWhen {
+  color: var(--muted);
+  font-size: var(--text-small);
+}
+
+.eventNote {
+  margin-top: 4px;
+}
+
+/* Full green confirmation after sending. */
+.sent {
+  display: flex;
+  flex-direction: column;
+  min-height: 100dvh;
+  max-width: 508px;
+  margin-inline: auto;
+  padding: calc(24px + env(safe-area-inset-top, 0px)) 24px calc(24px + env(safe-area-inset-bottom, 0px));
+  color: var(--paper);
+}
+
+.sentBar {
+  display: flex;
+  justify-content: space-between;
+  font-size: var(--text-strong);
+  font-weight: 700;
+}
+
+.sentPlace {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.sentText {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  justify-content: center;
+  gap: 18px;
+}
+
+.sentText h1 {
+  font-size: 2.75rem;
+  font-weight: 800;
+  line-height: 1.06;
+  letter-spacing: -0.02em;
+}
+
+.sentText p {
+  color: var(--on-deep);
+  font-size: var(--text-strong);
+}
+
+.sentMark {
+  display: grid;
+  place-items: center;
+  width: 76px;
+  height: 76px;
+  border-radius: 50%;
+  background: var(--mid);
+  color: var(--ink);
+  transition:
+    transform 400ms var(--ease-out),
+    opacity 200ms var(--ease-out);
+
+  @starting-style {
+    transform: scale(0.8);
+    opacity: 0;
+  }
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .item summary:hover .itemName {
+    text-decoration: underline;
+    text-decoration-color: var(--mid);
+    text-decoration-thickness: 2px;
+    text-underline-offset: 4px;
+  }
+}
