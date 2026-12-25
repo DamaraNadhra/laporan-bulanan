@@ -123,3 +123,28 @@ export function deadlineText(deadline: Date, now: Date) {
   const left = days === 0 ? "Hari ini terakhir." : days === 1 ? "Tinggal sampai besok." : `Masih ${days} hari.`;
   return `Batas kirim ${when}. ${left}`;
 }
+
+/** A moment as the values of a date and a time input, such as `2027-01-07` and `23:59`. */
+export function toInputs(date: Date, timeZone: string) {
+  const w = wallClock(date, timeZone);
+  const two = (n: number) => String(n).padStart(2, "0");
+  return { date: `${w.year}-${two(w.month)}-${two(w.day)}`, time: `${two(w.hour)}:${two(w.minute)}` };
+}
+
+/** The reverse of `toInputs`. Null when either is empty or not a real date. */
+export function fromInputs(date: string, time: string, timeZone: string): Date | null {
+  const d = /^(20\d\d)-(\d\d)-(\d\d)$/.exec(date);
+  const t = /^([01]\d|2[0-3]):([0-5]\d)/.exec(time);
+  if (!d || !t) return null;
+  const w = { year: Number(d[1]), month: Number(d[2]), day: Number(d[3]), hour: Number(t[1]), minute: Number(t[2]) };
+  const day = new Date(Date.UTC(w.year, w.month - 1, w.day));
+  if (day.getUTCMonth() !== w.month - 1 || day.getUTCDate() !== w.day) return null;
+  return fromWallClock(w, timeZone);
+}
+
+/** `Kamis 24 Desember 2026` in `timeZone`. */
+export function formatDay(date: Date, timeZone: string) {
+  const w = wallClock(date, timeZone);
+  const day = DAYS[new Date(Date.UTC(w.year, w.month - 1, w.day)).getUTCDay()];
+  return `${day} ${w.day} ${monthName(w.month)} ${w.year}`;
+}

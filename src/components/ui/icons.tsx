@@ -28,6 +28,18 @@ import {
   UserCheck,
   UsersRound,
   X,
+  ArrowDown,
+  ArrowUp,
+  Copy,
+  Download,
+  History,
+  LockOpen,
+  MapPin,
+  Settings,
+  Trash2,
+  Upload,
+  UserPlus,
+  UserX,
   type LucideIcon,
 } from "lucide-react";
 import type { ItemKey } from "@/lib/report/types";
@@ -63,6 +75,18 @@ const ICONS = {
   "user-check": UserCheck,
   "users-round": UsersRound,
   x: X,
+  "arrow-down": ArrowDown,
+  "arrow-up": ArrowUp,
+  copy: Copy,
+  download: Download,
+  history: History,
+  "lock-open": LockOpen,
+  "map-pin": MapPin,
+  settings: Settings,
+  trash: Trash2,
+  upload: Upload,
+  "user-plus": UserPlus,
+  "user-x": UserX,
 } satisfies Record<string, LucideIcon>;
 
 export type IconName = keyof typeof ICONS;

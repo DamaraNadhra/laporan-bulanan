@@ -6,19 +6,19 @@ import { parseCount, parsePercent } from "@/lib/report/format";
 import { Icon } from "./icons";
 import styles from "./field.module.css";
 
-interface FieldText {
+export interface FieldText {
   label: string;
   hint?: string;
   error?: string | null;
 }
 
-function useField({ hint, error }: Pick<FieldText, "hint" | "error">) {
+export function useField({ hint, error }: Pick<FieldText, "hint" | "error">) {
   const id = useId();
   const describedBy = [hint && `${id}-hint`, error && `${id}-error`].filter(Boolean).join(" ") || undefined;
   return { id, control: { id, "aria-describedby": describedBy, "aria-invalid": error ? true : undefined } };
 }
 
-function Frame({ id, label, hint, error, children }: FieldText & { id: string; children: React.ReactNode }) {
+export function Frame({ id, label, hint, error, children }: FieldText & { id: string; children: React.ReactNode }) {
   return (
     <div className={styles.field}>
       <label className={styles.label} htmlFor={id}>
