@@ -60,7 +60,7 @@ html {
 body {
   min-height: 100dvh;
   color: var(--ink);
-  font-family: var(--font-atkinson), system-ui, sans-serif;
+  font-family: var(--font-atkinson), "Noto Sans Arabic", system-ui, sans-serif;
   font-size: var(--text-body);
   line-height: 1.4;
   font-variant-numeric: tabular-nums;
