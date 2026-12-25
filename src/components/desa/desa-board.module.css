@@ -57,7 +57,7 @@
 .board tr > :first-child::before {
   content: "";
   position: absolute;
-  inset-block: -2px 0;
+  inset-block: -3px -1px;
   right: 100%;
   width: var(--gutter);
   background: var(--paper);
