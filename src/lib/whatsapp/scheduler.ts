@@ -19,6 +19,12 @@ export async function tick() {
   }
 }
 
+/** Sends what was just queued without waiting for the next round. For `after()` in an action. */
+export async function sendSoon() {
+  if (process.env.SCHEDULER === "off") return;
+  await dispatch(getDb(), getWhatsApp()).catch((error) => console.error("WhatsApp messages wait for the next round.", error));
+}
+
 /** Runs inside the app's own server process, so it needs no cron service. Several copies of the app may run it at once. */
 export function startScheduler() {
   if (store.__laporanScheduler) return;

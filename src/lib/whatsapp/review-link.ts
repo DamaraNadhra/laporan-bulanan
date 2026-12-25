@@ -1,0 +1,48 @@
+import { and, desc, eq, isNotNull, like } from "drizzle-orm";
+import { messageOutbox, reportEvents, users } from "@/lib/db/schema";
+import type { Db } from "@/lib/db/types";
+import { assertCanViewKelompok, type Viewer } from "@/lib/permissions";
+import { getSettings } from "@/lib/settings";
+import { hasAppUrl } from "./notices";
+import type { WhatsApp } from "./types";
+
+/** A page does not wait longer than this for WAHA. */
+const PATIENCE_MS = 1_500;
+
+/** Whether the KI would get the review link by WhatsApp if the report were sent now. */
+export async function reviewLinkWorks(db: Db, whatsapp: WhatsApp, viewer: Viewer, kelompokId: number): Promise<boolean> {
+  assertCanViewKelompok(viewer, kelompokId);
+  if (!hasAppUrl() || !(await getSettings(db)).whatsappSending) return false;
+  const [ki] = await db
+    .select({ id: users.id })
+    .from(users)
+    .where(and(eq(users.kelompokId, kelompokId), eq(users.role, "ki"), eq(users.active, true), isNotNull(users.phone)))
+    .limit(1);
+  if (!ki) return false;
+  const late = new Promise<null>((done) => setTimeout(done, PATIENCE_MS, null));
+  return (await Promise.race([whatsapp.connection(), late]))?.state === "working";
+}
+
+/** When the KI got the link to this version of the report, or whether it may still go out within seconds. */
+export async function reviewLinkSent(
+  db: Db,
+  viewer: Viewer,
+  report: { id: number | null; kelompok: { id: number } },
+  now = new Date(),
+): Promise<{ sentAt: Date | null; soon: boolean }> {
+  assertCanViewKelompok(viewer, report.kelompok.id);
+  if (report.id === null) return { sentAt: null, soon: false };
+  const [latest] = await db
+    .select({ id: reportEvents.id })
+    .from(reportEvents)
+    .where(eq(reportEvents.reportId, report.id))
+    .orderBy(desc(reportEvents.id))
+    .limit(1);
+  if (!latest) return { sentAt: null, soon: false };
+  const rows = await db.select().from(messageOutbox).where(like(messageOutbox.key, `submitted:event-${latest.id}:%`));
+  const { whatsappSending } = await getSettings(db);
+  return {
+    sentAt: rows.find((r) => r.status === "sent")?.sentAt ?? null,
+    soon: whatsappSending && rows.some((r) => (r.status === "pending" && r.sendAfter <= now) || (r.status === "unknown" && r.lastError === null)),
+  };
+}

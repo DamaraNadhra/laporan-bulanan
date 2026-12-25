@@ -1,12 +1,13 @@
 import { asc, eq } from "drizzle-orm";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { startFakeWaha, type FakeWaha } from "../scripts/fake-waha";
-import { changeReport, saveReport, type ReportRef } from "@/lib/data/reports";
+import { changeReport, getReport, saveReport, type ReportRef } from "@/lib/data/reports";
 import { messageOutbox, periods, settings, users } from "@/lib/db/schema";
 import { ForbiddenError } from "@/lib/errors";
 import { dispatch } from "@/lib/whatsapp/dispatch";
 import { countMessages, listMessages, listWithoutPhone, queueTest, sendAgain } from "@/lib/whatsapp/log";
 import { queueReminders } from "@/lib/whatsapp/notices";
+import { reviewLinkSent, reviewLinkWorks } from "@/lib/whatsapp/review-link";
 import { nextSendTime, reminderTime } from "@/lib/whatsapp/schedule";
 import { WahaClient } from "@/lib/whatsapp/waha";
 import { COMPLETE, testWorld } from "./helpers";
@@ -220,6 +221,39 @@ describe("while the switch is on", () => {
     expect(waha.sent).toHaveLength(1);
     const { messages } = await listMessages(w.db, w.admin, {}, hours(1));
     expect(messages.map((m) => m.state)).toEqual(["sent", "resent"]);
+  });
+});
+
+describe("what the penerobos reads about the KI's link", () => {
+  const link = async (at: Date) => reviewLinkSent(w.db, w.penerobos, await getReport(w.db, w.penerobos, ref, at), at);
+
+  it("is a promise only when a message would really go out", async () => {
+    expect(await reviewLinkWorks(w.db, client, w.penerobos, w.satu.id)).toBe(false);
+    await turnOn(now);
+    expect(await reviewLinkWorks(w.db, client, w.penerobos, w.satu.id)).toBe(true);
+    waha.status = "STOPPED";
+    expect(await reviewLinkWorks(w.db, client, w.penerobos, w.satu.id)).toBe(false);
+    waha.status = "WORKING";
+    await w.db.update(users).set({ phone: null }).where(eq(users.id, w.ki.id));
+    expect(await reviewLinkWorks(w.db, client, w.penerobos, w.satu.id)).toBe(false);
+    await expect(reviewLinkWorks(w.db, client, w.penerobosDua, w.satu.id)).rejects.toThrow();
+  });
+
+  it("says the KI has it only after it was sent, for this version of the report", async () => {
+    await submit();
+    await run(now);
+    expect(await link(now)).toEqual({ sentAt: null, soon: false });
+    await turnOn(hours(1));
+    await changeReport(w.db, w.penerobos, ref, { type: "pull_back" }, { now: hours(2) });
+    await submit(hours(2));
+    expect(await link(hours(2))).toEqual({ sentAt: null, soon: true });
+    await run(hours(2));
+    expect(await link(hours(2))).toEqual({ sentAt: hours(2), soon: false });
+    await changeReport(w.db, w.penerobos, ref, { type: "pull_back" }, { now: hours(3) });
+    waha.mode = "error";
+    await submit(hours(3));
+    await run(hours(3));
+    expect(await link(hours(3))).toEqual({ sentAt: null, soon: false });
   });
 });
 

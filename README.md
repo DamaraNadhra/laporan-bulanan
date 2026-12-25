@@ -46,8 +46,15 @@ The password is `contoh-saja` for all of them.
 
 While `pnpm dev:local` runs, http://localhost:3100/komponen shows every base component.
 
+## WhatsApp and photos
+
+- [docs/whatsapp.md](docs/whatsapp.md): linking a number, switching sending on, and what to do when it disconnects, in Indonesian and English. Sending is off until admin turns it on.
+- [docs/foto.md](docs/foto.md): how photos are checked, how well that works, and how much memory it needs.
+
+`pnpm dev:local` downloads the photo models once (about 200 MB) and uses a fake WhatsApp.
+
 ## On a server
 
-`docker-compose.yml` is for your own computer. A server needs `DATABASE_URL`, `SEED_DEMO_DATA=false`, HTTPS in front, and no `COOKIE_SECURE` (cookies are then sent over HTTPS only). The proxy must set `X-Forwarded-For`, which the login limit uses. The container migrates the database when it starts.
+`docker-compose.yml` is for your own computer. A server needs `DATABASE_URL`, `SEED_DEMO_DATA=false`, HTTPS in front, and no `COOKIE_SECURE` (cookies are then sent over HTTPS only). The proxy must set `X-Forwarded-For`, which the login limit uses. The container migrates the database when it starts. Keep the `files` volume (`STORAGE_DIR`) in the backups: photos are only there. Set `APP_URL` to the public address, or messages are only logged.
 
 Never put real passwords, the default password pattern, names or phone numbers in this repo. The pattern is the `defaultPasswordPattern` setting in the database.

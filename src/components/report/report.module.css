@@ -41,6 +41,15 @@
   text-align: center;
 }
 
+.viaWhatsApp {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  color: var(--muted);
+  font-size: var(--text-small);
+}
+
 .timeLeft {
   display: inline-flex;
   align-items: center;
@@ -284,6 +293,28 @@
 
 .sentText p {
   color: var(--on-deep);
+  font-size: var(--text-strong);
+}
+
+.sentText .sentLink {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 14px 18px;
+  border-radius: 14px;
+  background: var(--paper);
+  color: var(--muted);
+  font-size: var(--text-small);
+  transition: opacity 200ms var(--ease-out);
+
+  @starting-style {
+    opacity: 0;
+  }
+}
+
+.sentLink strong {
+  display: block;
+  color: var(--ink);
   font-size: var(--text-strong);
 }
 

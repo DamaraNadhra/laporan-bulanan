@@ -1,14 +1,17 @@
 import type { Metadata } from "next";
 import { redirect } from "next/navigation";
+import { RefreshSoon } from "@/components/report/refresh-soon";
 import styles from "@/components/report/report.module.css";
 import { ButtonLink } from "@/components/ui/button";
 import { Icon } from "@/components/ui/icons";
 import { LogoMark } from "@/components/ui/logo";
+import { WhatsAppMark } from "@/components/ui/whatsapp-mark";
 import { requireViewer } from "@/lib/auth/current";
 import { getReport } from "@/lib/data/reports";
 import { getDb } from "@/lib/db/client";
 import { routes } from "@/lib/routes";
-import { formatDateTime } from "@/lib/time";
+import { formatDateTime, formatTime } from "@/lib/time";
+import { reviewLinkSent } from "@/lib/whatsapp/review-link";
 import { orNotFound, refFromPath } from "../load";
 
 export const metadata: Metadata = { title: "Terkirim" };
@@ -20,6 +23,7 @@ export default async function SentPage({ params }: PageProps<"/laporan/[kelompok
   const viewer = await requireViewer({ returnTo: back });
   const report = await orNotFound(refFromPath(viewer, path).then((ref) => getReport(getDb(), viewer, ref)));
   if (report.state !== "submitted" || !report.submittedAt) redirect(back);
+  const link = await reviewLinkSent(getDb(), viewer, report);
   return (
     <main className={styles.sent}>
       <div className={styles.sentBar}>
@@ -38,6 +42,17 @@ export default async function SentPage({ params }: PageProps<"/laporan/[kelompok
           Terkirim {formatDateTime(report.submittedAt, report.kelompok.timezone)}. Selama KI belum menyetujui, laporan masih bisa
           ditarik lewat tombol Perbaiki.
         </p>
+        {link.sentAt ? (
+          <p className={styles.sentLink} role="status">
+            <WhatsAppMark size={36} />
+            <span>
+              <strong>Tautan periksa sudah di KI</strong>
+              Lewat WhatsApp, {formatTime(link.sentAt, report.kelompok.timezone)}
+            </span>
+          </p>
+        ) : (
+          link.soon && <RefreshSoon />
+        )}
       </div>
       <ButtonLink tone="ondark" href={back}>
         Kembali ke laporan

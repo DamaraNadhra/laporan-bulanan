@@ -1,11 +1,13 @@
 "use server";
 
+import { after } from "next/server";
 import { z } from "zod";
 import { requireViewer } from "@/lib/auth/current";
 import { changeReport } from "@/lib/data/reports";
 import { getDb } from "@/lib/db/client";
 import { messageFor } from "@/lib/errors";
 import { routes } from "@/lib/routes";
+import { sendSoon } from "@/lib/whatsapp/scheduler";
 import { refFromPath } from "./load";
 
 const revision = z.number().int();
@@ -24,6 +26,8 @@ export async function changeReportAction(kelompok: string, bulan: string, action
   try {
     const ref = await refFromPath(viewer, { kelompok, bulan });
     await changeReport(getDb(), viewer, ref, input.parse(action));
+    // The change has queued its WhatsApp message.
+    after(sendSoon);
     return { error: null };
   } catch (error) {
     return { error: messageFor(error) };
