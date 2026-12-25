@@ -6,6 +6,7 @@ import { resetPassword } from "@/lib/auth/account";
 import { defaultPassword, randomPassword } from "@/lib/auth/default-password";
 import { clearFailures } from "@/lib/auth/login";
 import { hashPassword } from "@/lib/auth/password";
+import { fillPattern } from "@/lib/auth/password-pattern";
 import { deleteUserSessions } from "@/lib/auth/session";
 import { kelompok, users, type UserLevel, type UserRole } from "@/lib/db/schema";
 import type { Db } from "@/lib/db/types";
@@ -130,7 +131,7 @@ function firstPassword(
     nama: who.name,
     ki: who.role === "ki" ? who.name : ki,
   };
-  const random = pattern?.includes("{ki}") && !values.ki;
+  const random = pattern !== null && fillPattern(pattern, values).missing.includes("ki");
   return {
     password: defaultPassword(pattern, values),
     note: random ? "Dibuat acak, karena polanya memakai nama KI dan KI-nya belum ada." : null,

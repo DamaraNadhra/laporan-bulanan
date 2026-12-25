@@ -32,6 +32,21 @@ export const STATE_LABEL: Record<ReportState, string> = {
   closed: "Ditutup, tidak dikirim",
 };
 
+/** What each number in the form is called. */
+export const FIGURE_LABEL = {
+  totalJamaah: "Total jamaah",
+  hadirPct: "Hadir",
+  terlambatPct: "Terlambat",
+  izinPct: "Izin",
+  tanpaKeteranganPct: "Tanpa keterangan",
+  wajibInfaq: "Total jamaah yang wajib infaq",
+  infaqPct: "Infaq",
+  dewasaLaki: "Dewasa laki-laki",
+  dewasaWanita: "Dewasa wanita",
+  generus: "Generus/muda-mudi",
+  balita: "Balita",
+} as const;
+
 export const ROLE_LABEL: Record<UserRole, string> = {
   penerobos: "Penerobos",
   ki: "KI",
@@ -53,7 +68,7 @@ export const REFUSED_TEXT: Record<RefusedReason, string> = {
   not_submitted: "Laporan ini tidak sedang menunggu persetujuan.",
   not_pullable: "Waktu untuk memperbaiki sudah habis. Minta admin membukanya lagi.",
   not_locked: "Laporan ini tidak terkunci.",
-  changed: "Laporan berubah sejak Anda membukanya. Muat ulang, lalu periksa lagi.",
+  changed: "Laporan berubah sejak Anda membukanya. Periksa lagi isinya, lalu ulangi.",
   note_required: "Tulis dulu apa yang perlu diperbaiki.",
 };
 

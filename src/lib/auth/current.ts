@@ -4,7 +4,7 @@ import { redirect } from "next/navigation";
 import { cache } from "react";
 import { getDb } from "@/lib/db/client";
 import type { Viewer } from "@/lib/permissions";
-import { routes } from "@/lib/routes";
+import { routes, withReturn } from "@/lib/routes";
 import { readSession, SESSION_COOKIE } from "./session";
 
 export async function sessionToken() {
@@ -35,12 +35,13 @@ export const getViewer = cache(async (): Promise<Viewer | null> => {
 
 /**
  * Start every page, server action and route handler with this. Sends people without a session to the login page,
- * and those who still have to answer the password question to that page.
+ * and those who still have to answer the password question to that page. Pass `returnTo` on pages people open from a
+ * link, so they land there afterwards.
  */
-export async function requireViewer(options: { allowPasswordPrompt?: boolean } = {}): Promise<Viewer> {
+export async function requireViewer(options: { allowPasswordPrompt?: boolean; returnTo?: string } = {}): Promise<Viewer> {
   const viewer = await getViewer();
-  if (!viewer) redirect(routes.login);
-  if (viewer.mustChangePassword && !options.allowPasswordPrompt) redirect(routes.password);
+  if (!viewer) redirect(withReturn(routes.login, options.returnTo));
+  if (viewer.mustChangePassword && !options.allowPasswordPrompt) redirect(withReturn(routes.password, options.returnTo));
   return viewer;
 }
 

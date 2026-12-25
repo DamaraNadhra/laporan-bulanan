@@ -73,6 +73,28 @@ describe("password pattern", () => {
     expect(unknownFields("{ki}{imam}x{")).toEqual(["{imam}", "{"]);
   });
 
+  it("keeps capitals when the field is written with them, inside a phrase of any case", () => {
+    const from = { ki: "contoh  IMAM", nama: "Budi Contoh", kelompok: "Sydney 1", peran: "ku" };
+    expect(fillPattern("BukuTamu{Nama KI}42!", from)).toEqual({ text: "BukuTamuContohImam42!", missing: [] });
+    expect(fillPattern("BukuTamu{nama ki}42!", from).text).toBe("BukuTamucontohimam42!");
+    expect(fillPattern("{Nama}{Kelompok}{Peran}", from).text).toBe("BudiContohSydney1Ku");
+    expect(fillPattern("{KI}{ki}", from).text).toBe("ContohImamcontohimam");
+    expect(fillPattern("{Nama KI}9", { ki: " " }).missing).toEqual(["ki"]);
+    expect(unknownFields("{Nama KI}{nama ki}{Nama}{NAMA}{nama KI}")).toEqual(["{NAMA}", "{nama KI}"]);
+  });
+
+  it("gives an account a password with the KI's name in capitals, or a random one without a KI", async () => {
+    await setPasswordPattern(w.db, w.admin, "BukuTamu{Nama KI}42!");
+    await w.db.update(users).set({ name: "Contoh Imam" }).where(eq(users.id, w.ki.id));
+    const [satu] = await createAccounts(w.db, w.admin, [person()]);
+    expect(satu).toMatchObject({ password: "BukuTamuContohImam42!", note: null });
+    expect(await signIn("pengurus-satu", "BukuTamuContohImam42!")).toMatchObject({ ok: true });
+    expect(await signIn("pengurus-satu", "bukutamucontohimam42!")).toMatchObject({ ok: false });
+    const [desa] = await createAccounts(w.db, w.admin, [person({ level: "desa", role: "ku", kelompokId: null })]);
+    expect(desa?.password).toMatch(/^\w{4}-\w{4}-\w{4}$/);
+    expect(desa?.note).toContain("acak");
+  });
+
   it("is used for new accounts, with a random password when the KI is unknown and always for admin", async () => {
     await setPasswordPattern(w.db, w.admin, "{ki}-contoh-9");
     const [satu] = await createAccounts(w.db, w.admin, [person()]);

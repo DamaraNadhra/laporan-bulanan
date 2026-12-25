@@ -6,7 +6,7 @@ import { clearSessionCookie, clientIp, sessionToken, setSessionCookie } from "@/
 import { logIn } from "@/lib/auth/login";
 import { deleteSession } from "@/lib/auth/session";
 import { getDb } from "@/lib/db/client";
-import { routes } from "@/lib/routes";
+import { RETURN_PARAM, routes, safePath } from "@/lib/routes";
 
 export interface LoginState {
   login: string;
@@ -32,7 +32,7 @@ export async function logInAction(_: LoginState, form: FormData): Promise<LoginS
     return { login, error: "User ID atau kata sandi salah." };
   }
   await setSessionCookie(result.token, result.expiresAt);
-  redirect(routes.home);
+  redirect(safePath(form.get(RETURN_PARAM)) ?? routes.home);
 }
 
 export async function logOutAction() {

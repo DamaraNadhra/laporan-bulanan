@@ -10,10 +10,8 @@ export function randomPassword() {
 }
 
 /**
- * The first password of a new account. `pattern` is the `defaultPasswordPattern` setting and may use
- * `{peran}`, `{kelompok}`, `{nama}` (the account's name) and `{ki}` (the name of that kelompok's KI).
- * Values are lowercased with spaces removed. Falls back to a random password when there is no pattern
- * or a value it needs is missing.
+ * The first password of a new account, from the `defaultPasswordPattern` setting. The fields it may use are in
+ * password-pattern.ts. Falls back to a random password when there is no pattern or a value it needs is missing.
  */
 export function defaultPassword(pattern: string | null, values: PatternValues) {
   if (!pattern) return randomPassword();

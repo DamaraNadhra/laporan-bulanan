@@ -1,0 +1,88 @@
+.trigger {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  min-height: 44px;
+  font-weight: 700;
+  transition: transform 140ms var(--ease-out);
+}
+
+.trigger:active {
+  transform: scale(0.97);
+}
+
+.year {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 12px;
+  font-size: 1.25rem;
+}
+
+.turn {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  color: var(--deep);
+}
+
+.turn:disabled {
+  opacity: 0.3;
+  cursor: default;
+}
+
+.months {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 8px;
+}
+
+.month {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  min-height: 64px;
+  padding: 8px 10px;
+  border: 1.5px solid var(--line);
+  border-radius: var(--radius-small);
+  line-height: 1.25;
+  text-decoration: none;
+  transition: transform 140ms var(--ease-out);
+}
+
+.month span {
+  color: var(--muted);
+  font-size: var(--text-small);
+}
+
+a.month:active {
+  transform: scale(0.97);
+}
+
+.month .open {
+  color: var(--danger);
+  font-weight: 700;
+}
+
+.none {
+  border-color: transparent;
+  color: var(--muted);
+}
+
+.none strong {
+  font-weight: 400;
+}
+
+.chosen {
+  border-color: var(--deep);
+  background: var(--tint);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  a.month:hover,
+  .turn:hover:not(:disabled) {
+    background: var(--tint);
+  }
+}

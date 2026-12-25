@@ -70,7 +70,11 @@ export async function getPeriod(db: Db, month: Month, now = new Date(), known?: 
   }
   if (!row) throw new Error(`Period ${monthKey(month)} could not be created`);
 
-  const nextDeadline = await deadlineOf(db, addMonths(month, 1), s);
+  return toInfo(row, await findRow(db, addMonths(month, 1)), s);
+}
+
+function toInfo(row: Period, nextRow: Period | undefined, s: Settings): PeriodInfo {
+  const nextDeadline = nextRow?.deadlineAt ?? defaultDeadline(addMonths(row, 1), s);
   const { year, month: number } = row;
   return {
     id: row.id,
@@ -82,6 +86,29 @@ export async function getPeriod(db: Db, month: Month, now = new Date(), known?: 
     deadlineAt: row.deadlineAt,
     closesAt: closingTime(row, nextDeadline),
   };
+}
+
+/** Every month from the first one up to this month, oldest first. */
+export async function listPeriods(db: Db, now = new Date()): Promise<PeriodInfo[]> {
+  const s = await getSettings(db);
+  const last = currentMonth(now);
+  const months: Month[] = [];
+  for (let m = parseMonthKey(s.firstMonth) ?? last; compareMonths(m, last) <= 0; m = addMonths(m, 1)) months.push(m);
+
+  const find = (rows: Period[], m: Month) => rows.find((r) => compareMonths(r, m) === 0);
+  let rows = await db.select().from(periods);
+  const missing = months.filter((m) => !find(rows, m));
+  if (missing.length) {
+    await db
+      .insert(periods)
+      .values(missing.map((m) => ({ year: m.year, month: m.month, deadlineAt: defaultDeadline(m, s) })))
+      .onConflictDoNothing();
+    rows = await db.select().from(periods);
+  }
+  return months.flatMap((m) => {
+    const row = find(rows, m);
+    return row ? [toInfo(row, find(rows, addMonths(m, 1)), s)] : [];
+  });
 }
 
 /**

@@ -4,26 +4,22 @@ import { useRef, useState } from "react";
 import styles from "@/components/admin/admin.module.css";
 import { ActionForm } from "@/components/ui/action-form";
 import { TextField } from "@/components/ui/field";
-import { fillPattern, unknownFields, type PatternField } from "@/lib/auth/password-pattern";
+import { fillPattern, unknownFields } from "@/lib/auth/password-pattern";
 import { setPatternAction } from "./actions";
 
 const EXAMPLE = { peran: "penerobos", kelompok: "Sydney 1", nama: "Contoh Nama", ki: "Contoh Imam" };
-const PARTS: { field: PatternField; label: string }[] = [
-  { field: "ki", label: "Nama KI" },
-  { field: "nama", label: "Nama orangnya" },
-  { field: "kelompok", label: "Kelompok" },
-  { field: "peran", label: "Peran" },
-];
+/** With and without capitals. */
+const PARTS = ["{Nama KI}", "{nama ki}", "{Nama}", "{nama}", "{Kelompok}", "{kelompok}", "{Peran}", "{peran}"];
 
 export function PatternForm({ pattern: saved }: { pattern: string }) {
   const [pattern, setPattern] = useState(saved);
   const input = useRef<HTMLInputElement>(null);
   const unknown = unknownFields(pattern);
 
-  function insert(field: PatternField) {
+  function insert(part: string) {
     const at = input.current?.selectionStart ?? pattern.length;
     const end = input.current?.selectionEnd ?? at;
-    setPattern(`${pattern.slice(0, at)}{${field}}${pattern.slice(end)}`);
+    setPattern(`${pattern.slice(0, at)}${part}${pattern.slice(end)}`);
     input.current?.focus();
   }
 
@@ -49,11 +45,15 @@ export function PatternForm({ pattern: saved }: { pattern: string }) {
         />
         <div className={styles.chips}>
           {PARTS.map((p) => (
-            <button key={p.field} type="button" className={styles.chip} onClick={() => insert(p.field)}>
-              + {p.label}
+            <button key={p} type="button" className={styles.chip} onClick={() => insert(p)} aria-label={`Sisipkan ${p}`}>
+              {p}
             </button>
           ))}
         </div>
+        <p className={styles.derived}>
+          Huruf besar ikut menentukan: <strong>{"{Nama KI}"}</strong> menjadi {fillPattern("{Nama KI}", EXAMPLE).text},{" "}
+          <strong>{"{nama ki}"}</strong> menjadi {fillPattern("{nama ki}", EXAMPLE).text}. Spasi di nama dihapus.
+        </p>
         {pattern.trim() && !unknown.length && (
           <p className={styles.derived} aria-live="polite">
             Contoh untuk penerobos Sydney 1 bernama {EXAMPLE.nama}, dengan KI bernama {EXAMPLE.ki}:{" "}

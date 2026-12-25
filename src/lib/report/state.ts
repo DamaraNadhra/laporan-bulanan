@@ -61,8 +61,8 @@ export function isLate(r: Pick<ReportTimes, "status" | "submittedAt">, p: Pick<P
 }
 
 export type ReportAction =
-  /** Penerobos sends it to the KI. */
-  | { type: "submit" }
+  /** Penerobos sends it to the KI. With `revision`, only if it is still the version on their screen. */
+  | { type: "submit"; revision?: number }
   /** "Perbaiki": penerobos takes it back from the KI, or within the grace period after approval. */
   | { type: "pull_back" }
   /** `revision` is the version the KI was looking at. */
@@ -110,6 +110,7 @@ export function transition(
     case "submit":
       if (state === "upcoming" || state === "closed") return no(state);
       if (!isEditable(state)) return no("not_editable");
+      if (action.revision !== undefined && action.revision !== r.revision) return no("changed");
       if (!ctx.complete) return no("incomplete");
       return {
         ok: true,

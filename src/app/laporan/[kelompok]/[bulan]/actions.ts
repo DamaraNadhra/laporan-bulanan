@@ -1,0 +1,31 @@
+"use server";
+
+import { z } from "zod";
+import { requireViewer } from "@/lib/auth/current";
+import { changeReport } from "@/lib/data/reports";
+import { getDb } from "@/lib/db/client";
+import { messageFor } from "@/lib/errors";
+import { routes } from "@/lib/routes";
+import { refFromPath } from "./load";
+
+const revision = z.number().int();
+const input = z.discriminatedUnion("type", [
+  z.object({ type: z.literal("submit"), revision }),
+  z.object({ type: z.literal("pull_back") }),
+  z.object({ type: z.literal("approve"), revision }),
+  z.object({ type: z.literal("return"), revision, note: z.string().max(500) }),
+]);
+
+export type PageAction = z.infer<typeof input>;
+
+/** Send, "Perbaiki", approve and return. Opening a locked report again belongs to admin. */
+export async function changeReportAction(kelompok: string, bulan: string, action: PageAction): Promise<{ error: string | null }> {
+  const viewer = await requireViewer({ returnTo: routes.report(kelompok, bulan) });
+  try {
+    const ref = await refFromPath(viewer, { kelompok, bulan });
+    await changeReport(getDb(), viewer, ref, input.parse(action));
+    return { error: null };
+  } catch (error) {
+    return { error: messageFor(error) };
+  }
+}

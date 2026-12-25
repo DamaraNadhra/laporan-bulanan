@@ -5,7 +5,7 @@ import { changeOwnPassword, skipPasswordPrompt } from "@/lib/auth/account";
 import { requireViewer, sessionToken } from "@/lib/auth/current";
 import { getDb } from "@/lib/db/client";
 import { messageFor } from "@/lib/errors";
-import { routes } from "@/lib/routes";
+import { RETURN_PARAM, routes, safePath } from "@/lib/routes";
 
 export interface PasswordState {
   error: string | null;
@@ -27,11 +27,11 @@ export async function changePasswordAction(_: PasswordState, form: FormData): Pr
   } catch (error) {
     return { error: messageFor(error), done: false };
   }
-  if (viewer.mustChangePassword) redirect(routes.home);
+  if (viewer.mustChangePassword) redirect(safePath(form.get(RETURN_PARAM)) ?? routes.home);
   return { error: null, done: true };
 }
 
-export async function skipPasswordAction() {
+export async function skipPasswordAction(form: FormData) {
   await skipPasswordPrompt(getDb(), await requireViewer({ allowPasswordPrompt: true }));
-  redirect(routes.home);
+  redirect(safePath(form.get(RETURN_PARAM)) ?? routes.home);
 }

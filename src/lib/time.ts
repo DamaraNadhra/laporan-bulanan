@@ -148,3 +148,11 @@ export function formatDay(date: Date, timeZone: string) {
   const day = DAYS[new Date(Date.UTC(w.year, w.month - 1, w.day)).getUTCDay()];
   return `${day} ${w.day} ${monthName(w.month)} ${w.year}`;
 }
+
+/** `1 jam 12 menit`, `45 menit`, `kurang dari 1 menit` */
+export function timeLeft(until: Date, now: Date): string {
+  const minutes = Math.floor((until.getTime() - now.getTime()) / 60_000);
+  if (minutes < 1) return "kurang dari 1 menit";
+  const hours = Math.floor(minutes / 60);
+  return [hours && `${hours} jam`, minutes % 60 && `${minutes % 60} menit`].filter(Boolean).join(" ");
+}

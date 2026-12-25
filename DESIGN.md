@@ -35,6 +35,16 @@ Atkinson Hyperlegible Next, self-hosted, with tabular figures. Titles are 800 we
 - `ActionForm` keeps what was typed when something is wrong, and says so above its button.
 - Touch targets are at least 44px.
 
+## Filling in a report
+
+- One question per screen, on the green ground, with the figure it asks for beside its headcount. All steps run in the browser, so they work without a connection.
+- Next to a figure stands last month's, and last year's once there is one: "Februari 76%, turun 28 poin".
+- Everything saves by itself. One line above the button says how that is going; red only when something is still on the device.
+- "Simpan" leads to the next unfinished item. Going on with empty fields asks first, and "Lewati dulu" lets people pass.
+- When two people changed the same field, both values are shown and someone chooses.
+- A finished report is a list of lines that open in place. Bullets start open, figures closed.
+- The month in the green bar opens the month choice (`MonthPicker`): one year of twelve months, each with its state in words.
+
 ## Motion
 
 Press feedback scales to 0.97 in 140ms. The sheet takes 450ms on a phone and 200ms on desktop. Nothing else moves. Hover styles sit behind `(hover: hover) and (pointer: fine)`, and `prefers-reduced-motion` is respected.

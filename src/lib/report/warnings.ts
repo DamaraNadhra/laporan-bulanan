@@ -22,7 +22,8 @@ export interface Warning {
   message: string;
 }
 
-const NAMES: Record<Exclude<WarningField, "absensiSum">, string> = {
+/** How a warning names its figure. */
+export const WARNING_NAME: Record<Exclude<WarningField, "absensiSum">, string> = {
   totalJamaah: "Total jamaah",
   hadirPct: "Hadir",
   terlambatPct: "Terlambat",
@@ -52,7 +53,7 @@ export function warnings(
     found.push({
       item,
       field,
-      message: `${NAMES[field]} ${verb} ${formatNumber(Math.abs(c.diff))} orang dari ${previous?.monthName} (${formatNumber(c.from)}).`,
+      message: `${WARNING_NAME[field]} ${verb} ${formatNumber(Math.abs(c.diff))} orang dari ${previous?.monthName} (${formatNumber(c.from)}).`,
     });
   };
   const percent = (item: Warning["item"], field: AbsensiField | "infaqPct") => {
@@ -62,7 +63,7 @@ export function warnings(
     found.push({
       item,
       field,
-      message: `${NAMES[field]} ${verb} ${formatPercent(Math.abs(c.diff), "")} poin dari ${previous?.monthName} (${formatPercent(c.from)}).`,
+      message: `${WARNING_NAME[field]} ${verb} ${formatPercent(Math.abs(c.diff), "")} poin dari ${previous?.monthName} (${formatPercent(c.from)}).`,
     });
   };
 
