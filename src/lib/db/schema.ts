@@ -101,7 +101,7 @@ export const loginAttempts = pgTable(
   "login_attempts",
   {
     id: serial("id").primaryKey(),
-    /** The account's user ID, or what was typed when it matches no account. */
+    /** The account's user ID. When what was typed matches no account, a code that only tells the same text apart from other text. */
     login: text("login").notNull(),
     ip: text("ip").notNull(),
     outcome: text("outcome", { enum: ["failed", "succeeded", "blocked"] }).notNull(),

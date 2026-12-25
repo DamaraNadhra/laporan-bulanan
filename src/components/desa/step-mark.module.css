@@ -9,6 +9,13 @@
   background: var(--paper);
 }
 
+@media (max-width: 359px) {
+  .mark {
+    width: 30px;
+    height: 30px;
+  }
+}
+
 .small {
   width: 20px;
   height: 20px;

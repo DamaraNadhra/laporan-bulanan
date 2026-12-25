@@ -5,7 +5,7 @@ import { defaultPassword, randomPassword } from "@/lib/auth/default-password";
 import { lockedUntil, logIn } from "@/lib/auth/login";
 import { hashPassword, verifyPassword } from "@/lib/auth/password";
 import { deleteSession, readSession } from "@/lib/auth/session";
-import { sessions, users } from "@/lib/db/schema";
+import { loginAttempts, sessions, users } from "@/lib/db/schema";
 import { ForbiddenError } from "@/lib/errors";
 import { normalizePhone } from "@/lib/phone";
 import { addUser, testWorld } from "./helpers";
@@ -52,6 +52,19 @@ describe("logging in", () => {
     expect(await tryLogin("tidak-ada")).toEqual(invalid);
     await w.db.update(users).set({ active: false }).where(eq(users.id, w.penerobos.id));
     expect(await tryLogin("penerobos-satu")).toEqual(invalid);
+  });
+});
+
+describe("the log of wrong tries", () => {
+  it("never holds what was typed when it matches no account, and still locks it", async () => {
+    const typed = "Rahasia-Saya-123";
+    for (let i = 0; i < 5; i++) expect(await tryLogin(typed)).toMatchObject({ error: "invalid" });
+    expect(await tryLogin(typed)).toMatchObject({ error: "locked" });
+    await tryLogin("penerobos-satu", "salah");
+    const logged = (await w.db.select().from(loginAttempts)).map((row) => row.login);
+    expect(logged.join(" ").toLowerCase()).not.toContain("rahasia");
+    expect(new Set(logged.slice(0, 6)).size).toBe(1);
+    expect(logged.at(-1)).toBe("penerobos-satu");
   });
 });
 

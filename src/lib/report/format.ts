@@ -21,3 +21,9 @@ export function parseCount(text: string): number | null {
   const t = text.trim();
   return /^\d{1,6}$/.test(t) ? Number(t) : null;
 }
+
+/** `16 KB` or `2,4 MB` */
+export function formatBytes(bytes: number) {
+  const kb = bytes / 1024;
+  return kb < 1024 ? `${Math.max(1, Math.round(kb))} KB` : `${(kb / 1024).toFixed(1).replace(".", ",")} MB`;
+}

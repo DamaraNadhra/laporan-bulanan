@@ -46,6 +46,15 @@ export function changeText(kind: FigureKind, current: number | null, before: num
   return `${c.direction === "up" ? "naik" : "turun"} ${size}${kind === "sensus" ? shareText(c.percent) : ""}`;
 }
 
+/** `turun dari 76% ke 48%`, or `naik dari 135 ke 175, bertambah 40 jiwa (29,6%)` for sensus. Null when nothing moved. */
+export function movedText(kind: FigureKind, current: number | null, before: number | null | undefined): string | null {
+  const c = change(current, before);
+  if (!c || c.direction === "same") return null;
+  const text = `${c.direction === "up" ? "naik" : "turun"} dari ${formatFigure(kind, c.from)} ke ${formatFigure(kind, c.to)}`;
+  if (kind !== "sensus") return text;
+  return `${text}, ${c.direction === "up" ? "bertambah" : "berkurang"} ${formatNumber(Math.abs(c.diff))} jiwa${shareText(c.percent)}`;
+}
+
 /** `naik 1 (0,7%) dari Februari`, `sama seperti Februari`. */
 export function changeFrom(kind: FigureKind, current: number | null, before: number | null | undefined, name: string): string | null {
   const text = changeText(kind, current, before);

@@ -72,7 +72,7 @@ export function warnings(
   for (const field of ABSENSI_FIELDS) percent("absensi", field);
 
   const a = absensi(current);
-  if (a && Math.abs(a.recordedPct - 100) > WARNING_LIMITS.absensiSum) {
+  if (a && a.total > 0 && Math.abs(a.recordedPct - 100) > WARNING_LIMITS.absensiSum) {
     const gap = Math.abs(a.recordedPct - 100);
     found.push({
       item: "absensi",

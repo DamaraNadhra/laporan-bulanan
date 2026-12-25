@@ -2,16 +2,16 @@ import type { Metadata } from "next";
 import styles from "@/components/admin/admin.module.css";
 import { ActionForm } from "@/components/ui/action-form";
 import { AppShell } from "@/components/ui/app-shell";
-import { Button, ButtonLink } from "@/components/ui/button";
+import { ButtonLink } from "@/components/ui/button";
 import { SelectField } from "@/components/ui/select-field";
-import { Sheet, SheetClose } from "@/components/ui/sheet";
 import { getAccount } from "@/lib/data/account";
 import { getDb } from "@/lib/db/client";
 import { routes } from "@/lib/routes";
 import { getSettings } from "@/lib/settings";
 import { requireAdmin } from "../access";
-import { setGraceAction, setSendingAction } from "./actions";
+import { setGraceAction } from "./actions";
 import { PatternForm } from "./pattern-form";
+import { SendingSwitch } from "./sending-switch";
 
 export const metadata: Metadata = { title: "Pengaturan" };
 
@@ -62,25 +62,7 @@ export default async function SettingsPage() {
               : "Pesan hanya dicatat, tidak ada yang dikirim. Pesan yang tercatat tidak dikirim belakangan."}
           </p>
           <div className={styles.actions}>
-            <Sheet
-              title={settings.whatsappSending ? "Matikan pengiriman WhatsApp?" : "Nyalakan pengiriman WhatsApp?"}
-              description={
-                settings.whatsappSending
-                  ? "Mulai sekarang pesan hanya dicatat."
-                  : "Mulai sekarang pesan benar-benar dikirim ke penerobos dan KI. Pastikan nomor HP di akun sudah benar."
-              }
-              trigger={<Button tone="outline">{settings.whatsappSending ? "Matikan" : "Nyalakan"}</Button>}
-            >
-              <div className={styles.actions}>
-                <ActionForm
-                  action={setSendingAction.bind(null, !settings.whatsappSending)}
-                  submit={settings.whatsappSending ? "Matikan pengiriman" : "Nyalakan pengiriman"}
-                />
-                <SheetClose>
-                  <Button tone="quiet">Batal</Button>
-                </SheetClose>
-              </div>
-            </Sheet>
+            <SendingSwitch on={settings.whatsappSending} />
             <ButtonLink tone="quiet" href={routes.admin.whatsapp}>
               Nomor pengirim dan catatan pesan
             </ButtonLink>

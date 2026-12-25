@@ -7,7 +7,7 @@ import type { Db } from "@/lib/db/types";
 import { roleLabel } from "@/lib/labels";
 import { textPdf } from "@/lib/notulen/pdf";
 import type { Viewer } from "@/lib/permissions";
-import { ITEMS, type ItemKey } from "@/lib/report/types";
+import type { ItemKey } from "@/lib/report/types";
 import { getSettings, setSetting } from "@/lib/settings";
 import { addMonths, currentMonth, monthKey, monthLabel, type Month } from "@/lib/time";
 
@@ -67,7 +67,10 @@ const ITEM_FIELDS: Record<ItemKey, ItemPatchKeys[]> = {
 const pick = (report: ReportPatch, items: readonly ItemKey[]): ReportPatch =>
   Object.fromEntries(items.flatMap((i) => ITEM_FIELDS[i]).map((f) => [f, report[f]]));
 
-/** Fills an empty database with five kelompok, an account for every role, three months of reports, and some notulen. */
+/**
+ * Fills an empty database with five kelompok, an account for every role, three months of reports, and some notulen.
+ * The reports show how one looks half filled in, with the KI, returned, locked, late, and closed.
+ */
 export async function seedIfEmpty(db: Db, now = new Date()): Promise<boolean> {
   if ((await db.select({ id: users.id }).from(users).limit(1)).length) return false;
   const passwordHash = await hashPassword(DEMO_PASSWORD);
@@ -112,17 +115,19 @@ export async function seedIfEmpty(db: Db, now = new Date()): Promise<boolean> {
   if (!current) throw new Error("Seed failed");
   await setSetting(db, admin, "firstMonth", monthKey(addMonths(current, -2)));
 
-  const send = async (slug: string, month: Month, report: ReportPatch, at: Date, approve: boolean) => {
+  /** Sends a report, then the KI approves it, returns it with a note, or has yet to look. */
+  const send = async (slug: string, month: Month, report: ReportPatch, at: Date, ki: "approves" | "waits" | { note: string }) => {
     const t = team.get(slug);
     if (!t) return;
     const ref = { kelompokId: t.id, month };
     await saveReport(db, t.penerobos, ref, report, at);
     const sent = await changeReport(db, t.penerobos, ref, { type: "submit" }, { now: at });
-    if (approve) await changeReport(db, t.ki, ref, { type: "approve", revision: sent.revision }, { now: at });
+    if (ki === "approves") await changeReport(db, t.ki, ref, { type: "approve", revision: sent.revision }, { now: at });
+    else if (ki !== "waits") await changeReport(db, t.ki, ref, { type: "return", revision: sent.revision, note: ki.note }, { now: at });
   };
-  const fill = async (slug: string, items: readonly ItemKey[], report: ReportPatch) => {
+  const fill = async (slug: string, items: readonly ItemKey[], report: ReportPatch, month: Month = current) => {
     const t = team.get(slug);
-    if (t) await saveReport(db, t.penerobos, { kelompokId: t.id, month: current }, pick(report, items), now);
+    if (t) await saveReport(db, t.penerobos, { kelompokId: t.id, month }, pick(report, items), now);
   };
 
   const sizes = { "sydney-1": 100, "sydney-2": 80, cairns: 40, brisbane: 60, auckland: 50 };
@@ -131,20 +136,23 @@ export async function seedIfEmpty(db: Db, now = new Date()): Promise<boolean> {
     const month = addMonths(current, -back);
     const twoDaysEarly = new Date(defaultDeadline(month, settings).getTime() - 2 * 86_400_000);
     for (const [slug, size] of Object.entries(sizes)) {
-      await send(slug, month, exampleReport(size - back, 80 - back), twoDaysEarly, true);
+      // Auckland never sent these two: one month has closed, the other is late and can still be sent.
+      if (slug !== "auckland") await send(slug, month, exampleReport(size - back, 80 - back), twoDaysEarly, "approves");
     }
   }
+  await fill("auckland", ["absensi", "infaq", "sensus"], exampleReport(49, 79), addMonths(current, -1));
 
-  await send("sydney-1", current, exampleReport(100, 80), now, false);
+  await send("sydney-1", current, exampleReport(100, 80), now, "waits");
   // A sharp drop, so the "Coba cek lagi" warning has an example.
   await send(
     "sydney-2",
     current,
     { ...exampleReport(80, 50), izinPct: 20, absensiRemarks: "Contoh: banyak yang mudik." },
-    now,
-    true,
+    // Long enough ago to be locked, unless the month has only just begun.
+    new Date(Math.max(now.getTime() - 86_400_000, current.opensAt.getTime())),
+    "approves",
   );
-  await fill("cairns", ITEMS.filter((i) => i !== "absensi"), exampleReport(40, 80));
+  await send("cairns", current, exampleReport(40, 80), now, { note: "Contoh: tolong cek lagi jumlah balita." });
   await fill("brisbane", ["absensi", "infaq", "sensus", "pembangunan"], exampleReport(60, 80));
   await fill("auckland", ["sensus", "pembangunan"], exampleReport(50, 80));
 

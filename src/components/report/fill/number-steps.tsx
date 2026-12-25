@@ -116,8 +116,9 @@ function NumberRow({ form, field, kind }: { form: FormProps; field: keyof typeof
 }
 
 /** "Tidak jauh beda dari Februari", once this figure is there, or that there is no last month to compare with. */
-function nearPrevious({ figures, previous }: FormProps, pick: (figures: ReportFigures) => number | null) {
+function nearPrevious({ figures, previous, calm }: FormProps, pick: (figures: ReportFigures) => number | null) {
   if (!previous) return NO_PREVIOUS;
+  if (!calm) return null;
   return pick(figures) !== null && pick(previous.figures) !== null ? `Tidak jauh beda dari ${previous.name}.` : null;
 }
 
@@ -130,9 +131,12 @@ export function HadirPanel({ form }: { form: FormProps }) {
   );
 }
 
+/** The four percentages added up, as far as they are filled in. */
+const absensiSum = (r: ReportFigures) => ABSENSI_FIELDS.reduce((n, f) => n + Math.round((r[f] ?? 0) * 10), 0) / 10;
+
 /** Hadir plus what is typed so far, as a bar towards 100%. */
 export function RestHero({ figures: r }: { figures: ReportFigures }) {
-  const sum = ABSENSI_FIELDS.reduce((n, f) => n + Math.round((r[f] ?? 0) * 10), 0) / 10;
+  const sum = absensiSum(r);
   const present = r.totalJamaah !== null && r.hadirPct !== null ? `, ${people(headcount(r.totalJamaah, r.hadirPct))}` : "";
   return (
     <div>
@@ -156,7 +160,7 @@ export function RestPanel({ form }: { form: FormProps }) {
           <NumberRow key={field} form={form} field={field} kind="percent" />
         ))}
       </div>
-      <Checks checks={checks} fine={ABSENSI_FIELDS.every((f) => r[f] !== null) ? "Jumlahnya sudah pas." : null} />
+      <Checks checks={checks} fine={ABSENSI_FIELDS.every((f) => r[f] !== null) && absensiSum(r) === 100 ? "Jumlahnya sudah pas." : null} />
       {checks.length > 0 && (
         <>
           <p className={styles.small}>Tetap bisa disimpan kalau memang begitu.</p>

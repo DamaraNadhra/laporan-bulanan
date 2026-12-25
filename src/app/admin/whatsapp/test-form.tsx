@@ -5,6 +5,7 @@ import { TextField } from "@/components/ui/field";
 import { SubmitButton } from "@/components/ui/submit-button";
 import { Warning } from "@/components/ui/warning";
 import { Icon } from "@/components/ui/icons";
+import { randomId } from "@/lib/random-id";
 import { testAction, type TestState } from "./actions";
 import styles from "./whatsapp.module.css";
 
@@ -17,7 +18,7 @@ export function TestForm() {
   return (
     <form
       action={(form) => {
-        const id = request?.after === state ? request.id : crypto.randomUUID();
+        const id = request?.after === state ? request.id : randomId();
         setRequest({ after: state, id });
         form.set("requestId", id);
         action(form);

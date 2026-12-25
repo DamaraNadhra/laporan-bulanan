@@ -11,6 +11,7 @@ import { Sheet } from "@/components/ui/sheet";
 import type { PhotoView, UploadResult } from "@/lib/data/photos";
 import { ITEM_LABEL } from "@/lib/labels";
 import { MAX_CAPTION, MAX_PHOTO_BYTES, MAX_PHOTOS, PHOTO_ACCEPT } from "@/lib/photos/limits";
+import { randomId } from "@/lib/random-id";
 import { ITEMS, type ItemKey } from "@/lib/report/types";
 import styles from "./photos.module.css";
 import { PhotoTile } from "./photo-tile";
@@ -65,7 +66,7 @@ export function PhotoField({ address, photos }: { address: ReportAddress; photos
   async function add(files: File[]) {
     const chosen = files.map((file, i) => ({
       file,
-      key: crypto.randomUUID(),
+      key: randomId(),
       error:
         file.size > MAX_PHOTO_BYTES
           ? "Lebih dari 10 MB. Pilih foto yang lebih kecil."

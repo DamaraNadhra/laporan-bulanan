@@ -18,7 +18,15 @@ Without Docker (Node 22 and pnpm), for development. It keeps its own Postgres in
 pnpm install && pnpm dev:local
 ```
 
-Both open on http://localhost:3100 with example data. `pnpm dev:local` prints the address if that port is taken.
+To try it as people will use it, build it first. Pages then open at once:
+
+```bash
+pnpm install && pnpm start:local
+```
+
+All three open on http://localhost:3100 with example data. The last two print the address if that port is taken, share the database in `.data/`, and stop with Ctrl+C.
+
+`pnpm start:local --wifi` also lets a phone on the same Wi-Fi in, at the address it prints. Anyone on that network can then sign in with the demo password, so use it only on a network you trust.
 
 ### Demo accounts
 
