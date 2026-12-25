@@ -1,0 +1,89 @@
+"use server";
+
+import { revalidatePath } from "next/cache";
+import type { PasteRow } from "@/lib/accounts/paste";
+import {
+  checkPaste,
+  createAccounts,
+  createFromPaste,
+  resetAccountPassword,
+  setAccountActive,
+  updateAccount,
+  type AccountInput,
+  type Credentials,
+} from "@/lib/data/accounts";
+import { getDb } from "@/lib/db/client";
+import { userRole } from "@/lib/db/schema";
+import { messageFor } from "@/lib/errors";
+import type { FormState } from "@/lib/form-state";
+import { change, requireAdmin } from "../access";
+
+/** `place` is `desa`, `admin` or a kelompok's id. */
+function accountInput(form: FormData): AccountInput {
+  const place = String(form.get("place") ?? "");
+  const role = userRole.enumValues.find((r) => r === form.get("role")) ?? null;
+  const level = place === "desa" || place === "admin" ? place : "kelompok";
+  return {
+    level,
+    role: level === "admin" ? null : role,
+    kelompokId: level === "kelompok" ? Number(place) || null : null,
+    name: String(form.get("name") ?? ""),
+    phone: String(form.get("phone") ?? ""),
+  };
+}
+
+export interface CreateState {
+  error: string | null;
+  /** Only in this one answer. Nothing keeps the passwords. */
+  made: Credentials[] | null;
+}
+
+export async function createAccountAction(_: CreateState, form: FormData): Promise<CreateState> {
+  const viewer = await requireAdmin();
+  try {
+    const made = await createAccounts(getDb(), viewer, [accountInput(form)]);
+    revalidatePath("/", "layout");
+    return { error: null, made };
+  } catch (error) {
+    return { error: messageFor(error), made: null };
+  }
+}
+
+export interface PasteState extends CreateState {
+  /** The text `rows` belongs to, to notice when it was changed after the check. */
+  text: string;
+  rows: PasteRow[] | null;
+}
+
+export async function pasteAction(_: PasteState, form: FormData): Promise<PasteState> {
+  const viewer = await requireAdmin();
+  // Browsers send line breaks as CRLF.
+  const text = String(form.get("rows") ?? "").replace(/\r\n/g, "\n").slice(0, 50_000);
+  let rows: PasteRow[] | null = null;
+  try {
+    rows = await checkPaste(getDb(), viewer, text);
+    if (form.get("intent") !== "save") return { error: null, made: null, text, rows };
+    const made = await createFromPaste(getDb(), viewer, text);
+    revalidatePath("/", "layout");
+    return { error: null, made, text, rows };
+  } catch (error) {
+    return { error: messageFor(error), made: null, text, rows };
+  }
+}
+
+export async function updateAccountAction(id: number, state: FormState, form: FormData): Promise<FormState> {
+  return change(state, (db, viewer) => updateAccount(db, viewer, id, accountInput(form)));
+}
+
+export async function setActiveAction(id: number, active: boolean, state: FormState): Promise<FormState> {
+  return change(state, (db, viewer) => setAccountActive(db, viewer, id, active));
+}
+
+export async function resetPasswordAction(id: number): Promise<CreateState> {
+  const viewer = await requireAdmin();
+  try {
+    return { error: null, made: [await resetAccountPassword(getDb(), viewer, id)] };
+  } catch (error) {
+    return { error: messageFor(error), made: null };
+  }
+}

@@ -45,6 +45,7 @@ jobs:
           curl -fsS http://localhost:3100/api/health
           curl -fsS http://localhost:3100/masuk | grep -q "Kata sandi"
           docker compose exec -T postgres psql -U laporan -d laporan -tAc "select count(*) from users" | grep -qx 19
+          docker compose exec -T app sh -c 'ls /data/files/notulen | grep -c pdf' | grep -qx 4
       - name: PDFs come out of the production image
         run: |
           sudo apt-get update -qq && sudo apt-get install -y -qq poppler-utils

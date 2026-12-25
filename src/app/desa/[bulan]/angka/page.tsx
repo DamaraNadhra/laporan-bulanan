@@ -39,7 +39,8 @@ export default async function DesaFiguresPage({ params }: PageProps<"/desa/[bula
   return (
     <AppShell
       wide
-      left={viewer.level === "admin" ? "Admin" : "Desa"}
+      left={viewer.level === "admin" ? "Beranda" : "Desa"}
+      back={viewer.level === "admin" ? routes.home : undefined}
       right={await desaMonthPicker(period, routes.desaFigures, now)}
       account={await getAccount(getDb(), viewer)}
       title={

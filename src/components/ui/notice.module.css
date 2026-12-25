@@ -1,0 +1,18 @@
+.box {
+  display: flex;
+  gap: 12px;
+  padding: 12px 16px;
+  border-radius: var(--radius-control);
+  background: var(--tint);
+  color: var(--deep);
+}
+
+.title {
+  display: block;
+  font-size: var(--text-strong);
+}
+
+.body {
+  font-size: var(--text-small);
+  line-height: 1.35;
+}

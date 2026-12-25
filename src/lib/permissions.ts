@@ -76,6 +76,16 @@ export function canUploadNotulen(v: Viewer) {
   return v.level !== "kelompok";
 }
 
+/** Desa removes its own uploads, admin any. */
+export function canDeleteNotulen(v: Viewer, uploadedBy: number) {
+  return v.level === "admin" || (canUploadNotulen(v) && v.id === uploadedBy);
+}
+
+/** The history of everything done in the app, with names. */
+export function canViewHistory(v: Viewer) {
+  return v.level === "admin";
+}
+
 /** Throws ForbiddenError unless `allowed`. */
 export function assertAllowed(allowed: boolean): asserts allowed {
   if (!allowed) throw new ForbiddenError("Akun ini tidak boleh melakukan itu.");

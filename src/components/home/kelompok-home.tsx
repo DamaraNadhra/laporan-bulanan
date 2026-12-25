@@ -1,16 +1,12 @@
 import { AppShell } from "@/components/ui/app-shell";
 import { ReportPage } from "@/components/report/report-page";
 import { getAccount } from "@/lib/data/account";
-import { listKelompokReports, type ReportView } from "@/lib/data/reports";
+import { listKelompokReports } from "@/lib/data/reports";
 import { getDb } from "@/lib/db/client";
 import { NotFoundError } from "@/lib/errors";
 import type { Viewer } from "@/lib/permissions";
+import { reportToShow } from "@/lib/report/overview";
 import { KiHome } from "./ki-home";
-
-/** The oldest month that is still open and not approved, otherwise the newest. */
-function reportToShow(all: ReportView[], now: Date) {
-  return all.find((r) => now < r.period.closesAt && r.status !== "approved") ?? all.at(-1);
-}
 
 export async function KelompokHome({ viewer }: { viewer: Viewer }) {
   if (viewer.kelompokId === null) throw new NotFoundError("Tidak ditemukan.");

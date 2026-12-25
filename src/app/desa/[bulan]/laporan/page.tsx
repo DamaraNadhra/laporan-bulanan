@@ -26,7 +26,8 @@ export default async function DesaReportPage({ params, searchParams }: PageProps
     <AppShell
       wide
       papers={approved > 0}
-      left={viewer.level === "admin" ? "Admin" : "Desa"}
+      left={viewer.level === "admin" ? "Beranda" : "Desa"}
+      back={viewer.level === "admin" ? routes.home : undefined}
       right={await desaMonthPicker(period, routes.desaReport, now)}
       account={await getAccount(getDb(), viewer)}
       title={approved === 0 ? `Belum ada laporan ${period.label}` : approved === rows.length ? "Laporan desa sudah lengkap" : "Laporan desa belum lengkap"}
