@@ -112,9 +112,9 @@ function ItemBody({ item, figures: r, ...earliers }: Earliers & { item: ItemKey;
     return (
       <>
         {SENSUS_FIELDS.map((field) => (
-          <Figure key={field} name={FIGURE_LABEL[field]} kind="count" value={r[field]} pick={(f) => f[field]} {...earliers} />
+          <Figure key={field} name={FIGURE_LABEL[field]} kind="sensus" value={r[field]} pick={(f) => f[field]} {...earliers} />
         ))}
-        <Figure name="Total" kind="count" value={sensusTotal(r)} pick={sensusTotal} {...earliers} />
+        <Figure name="Total" kind="sensus" value={sensusTotal(r)} pick={sensusTotal} {...earliers} />
         {r.sensusRemarks && <Remarks>{r.sensusRemarks}</Remarks>}
       </>
     );

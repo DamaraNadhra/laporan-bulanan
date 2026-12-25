@@ -25,6 +25,11 @@
   font-weight: 700;
 }
 
+.noPrevious {
+  margin-bottom: 8px;
+  color: var(--muted);
+}
+
 .todo {
   color: var(--danger);
 }

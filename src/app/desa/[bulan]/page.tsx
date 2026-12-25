@@ -4,12 +4,13 @@ import { DesaHome } from "@/components/home/desa-home";
 import { getPeriod } from "@/lib/data/periods";
 import { getDb } from "@/lib/db/client";
 import { NotFoundError } from "@/lib/errors";
+import { routes } from "@/lib/routes";
 import { openDesa } from "../load";
 
 export const metadata: Metadata = { title: "Status desa" };
 
 export default async function DesaStatusPage({ params }: PageProps<"/desa/[bulan]">) {
-  const { viewer, month } = await openDesa(params);
+  const { viewer, month } = await openDesa(params, routes.desaStatus);
   try {
     await getPeriod(getDb(), month);
   } catch (error) {

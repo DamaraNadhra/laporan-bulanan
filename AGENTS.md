@@ -34,6 +34,7 @@ Run `pnpm dev:local` to start (no Docker needed) and `pnpm check` before you pus
 - A file is served only by a route that asks `permissions.ts`, never from `public/`.
 - Never store "locked": it follows from the time. Use `reportState()` or `ReportView.state`.
 - Desa pages and totals use approved reports only: `getDesaMonth` in `src/lib/data/desa.ts`. The order and columns of the desa report are the `PAGES` list in `src/app/desa/[bulan]/laporan/desa-report.tsx`.
+- Comparisons with an earlier month use approved reports only: `earlierReports` in `src/lib/report/compare.ts`, `getSheet` and `getDesaMonth`. The words for a change (`naik 1 (0,7%) dari Februari`) all come from `compare.ts`.
 - Do not link to a `/pdf` address with `next/link`: it prefetches, which makes the PDF. Use `PdfLink`.
 - Show times in the kelompok's timezone. Months and deadlines use Sydney time (`src/lib/time.ts`).
 - Interface text is Indonesian. Labels used in more than one place are in `src/lib/labels.ts`.

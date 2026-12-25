@@ -3,7 +3,8 @@ import { Icon, ITEM_ICON } from "@/components/ui/icons";
 import type { SheetView } from "@/lib/data/sheet";
 import { FIGURE_LABEL, ITEM_LABEL } from "@/lib/labels";
 import { absensi, infaq, sensusTotal } from "@/lib/report/calc";
-import { countChange, sheetSummary, unrecordedText } from "@/lib/report/sheet-text";
+import { earlierLine, NO_PREVIOUS } from "@/lib/report/compare";
+import { sheetSummary, unrecordedText } from "@/lib/report/sheet-text";
 import { formatNumber, formatPercent } from "@/lib/report/format";
 import { ABSENSI_FIELDS, BULLET_SECTIONS, SENSUS_FIELDS, type ReportFigures } from "@/lib/report/types";
 import { formatDate } from "@/lib/time";
@@ -77,6 +78,7 @@ export function ReportSheet({ sheet, figures, draft }: { sheet: SheetView; figur
         ) : (
           <Missing />
         )}
+        {!lastMonth && <p className={styles.before}>{NO_PREVIOUS}</p>}
         {a && lastYear && (
           <p className={styles.before}>
             {lastYear.label}: hadir {formatPercent(lastYear.figures.hadirPct ?? 0)} dari {formatNumber(lastYear.figures.totalJamaah ?? 0)} jamaah
@@ -120,7 +122,7 @@ export function ReportSheet({ sheet, figures, draft }: { sheet: SheetView; figur
               ))}
               {earlier.map((c) => (
                 <p key={c.label} className={styles.before}>
-                  {countChange(s, sensusTotal(c.figures), c.label, "jiwa")}
+                  {earlierLine("sensus", s, sensusTotal(c.figures) ?? 0, c.label)}
                 </p>
               ))}
             </>

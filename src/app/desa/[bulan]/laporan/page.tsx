@@ -13,14 +13,14 @@ import { loadDesaMonth } from "../../load";
 import { DesaReport } from "./desa-report";
 
 export async function generateMetadata({ params }: PageProps<"/desa/[bulan]/laporan">): Promise<Metadata> {
-  const { data } = await loadDesaMonth(params, new Date());
+  const { data } = await loadDesaMonth(params, routes.desaReport, new Date());
   return { title: `Laporan desa, ${data.period.label}` };
 }
 
 /** The combined report of all kelompok. What is on the papers here is also the PDF. */
 export default async function DesaReportPage({ params, searchParams }: PageProps<"/desa/[bulan]/laporan">) {
   const now = new Date();
-  const { viewer, data } = await loadDesaMonth(params, now);
+  const { viewer, data } = await loadDesaMonth(params, routes.desaReport, now);
   const { period, approved, rows } = data;
   return (
     <AppShell

@@ -2,7 +2,7 @@ import clsx from "clsx";
 import { Icon, ITEM_ICON } from "@/components/ui/icons";
 import { Warning } from "@/components/ui/warning";
 import { absensi, change, sensusTotal } from "@/lib/report/calc";
-import { formatFigure, type Earlier } from "@/lib/report/compare";
+import { changeText, formatFigure, type Earlier } from "@/lib/report/compare";
 import { formatNumber } from "@/lib/report/format";
 import type { ItemKey, ReportFigures } from "@/lib/report/types";
 import { WARNING_NAME, type Warning as Check, type WarningField } from "@/lib/report/warnings";
@@ -22,7 +22,8 @@ function Moved({ item, field, figures, previous, monthName }: { item: ItemKey; f
     <>
       <h3 className={styles.checkTitle}>
         <Icon name={ITEM_ICON[item]} />
-        {WARNING_NAME[field]} {c.direction === "up" ? "naik" : "turun"} dari {formatFigure(kind, c.from)} ke {formatFigure(kind, c.to)}
+        {WARNING_NAME[field]} {field === "sensusTotal" ? `${changeText("sensus", c.to, c.from)},` : c.direction === "up" ? "naik" : "turun"} dari {formatFigure(kind, c.from)} ke{" "}
+        {formatFigure(kind, c.to)}
       </h3>
       <div className={styles.bars} aria-hidden>
         <span className={styles.barName}>{previous.name}</span>

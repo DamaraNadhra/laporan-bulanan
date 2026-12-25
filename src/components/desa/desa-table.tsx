@@ -1,5 +1,5 @@
 import clsx from "clsx";
-import type { ReactNode } from "react";
+import { Fragment, type ReactNode } from "react";
 import { Icon, type IconName } from "@/components/ui/icons";
 import type { DesaMonth, DesaRow } from "@/lib/data/desa";
 import type { BulletSection } from "@/lib/db/schema";
@@ -35,8 +35,15 @@ function Value({ value, note, bar, before = [] }: { value: string; note?: string
         </span>
       )}
       {before.map((line) => (
-        <span key={line} className={styles.note}>
-          {line}
+        <span key={line} className={styles.earlier}>
+          {line.split(", ").map((part, i, all) => (
+            <Fragment key={part}>
+              <span>
+                {part}
+                {i < all.length - 1 && ","}
+              </span>{" "}
+            </Fragment>
+          ))}
         </span>
       ))}
     </>
@@ -64,11 +71,10 @@ function share(label: string, percent: Pick, people: Pick, look: Partial<Column>
   };
 }
 
-function count(label: string, pick: Pick, look: Partial<Column> = {}, compare = true): Column {
+function count(label: string, pick: Pick, compare: "count" | "sensus" | null = "count"): Column {
   return {
     label,
-    ...look,
-    cell: (s) => <Value value={formatNumber(pick(s.now) ?? 0)} before={compare ? earlierLines(s, "count", pick) : []} />,
+    cell: (s) => <Value value={formatNumber(pick(s.now) ?? 0)} before={compare ? earlierLines(s, compare, pick) : []} />,
   };
 }
 
@@ -82,8 +88,8 @@ export const COLUMNS = {
   wajibInfaq: count("Wajib infaq", (t) => t.infaq?.wajib),
   infaq: share("Infaq", (t) => t.infaq?.infaqPct, (t) => t.infaq?.infaq, { wide: true, compare: true }),
   tidakInfaq: share("Tidak infaq", (t) => t.infaq?.tidakInfaqPct, (t) => t.infaq?.tidakInfaq),
-  sensusParts: SENSUS_FIELDS.map((field) => count(FIGURE_LABEL[field], (t) => t.sensus?.[field], {}, false)),
-  sensusTotal: count("Total", (t) => t.sensus?.total),
+  sensusParts: SENSUS_FIELDS.map((field) => count(FIGURE_LABEL[field], (t) => t.sensus?.[field], null)),
+  sensusTotal: count("Total", (t) => t.sensus?.total, "sensus"),
   points: (label: string, section: BulletSection): Column => ({
     label,
     cell: (s) => {

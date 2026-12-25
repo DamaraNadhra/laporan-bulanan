@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 import { FillWizard } from "@/components/report/fill/wizard";
-import { earlierReports } from "@/components/report/report-page";
+import { earlierReports } from "@/lib/report/compare";
 import { requireViewer } from "@/lib/auth/current";
 import { getReport, listKelompokReports } from "@/lib/data/reports";
 import { getDb } from "@/lib/db/client";
