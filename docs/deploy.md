@@ -20,7 +20,18 @@ The server runs four programs: the app, its database (Postgres), our own WhatsAp
 
 ### Why 4 GB
 
-Measured by the Server test, still to be filled in.
+Checking a photo loads two models, and every PDF starts a browser. Both need memory for a short while. Measured on 26 December 2026 in a virtual machine with 4 GB (3.9 GB usable) and 2 processors, with six 48 megapixel photos, eight PDFs and a 24 MB upload within the same minute. That is far busier than a normal month.
+
+| | |
+| --- | --- |
+| In use when nothing happens | 1.0 GB |
+| In use at the busiest moment | 2.4 GB |
+| Most by the app, and by WhatsApp without a number | 2.1 GB and 0.7 GB |
+| One 48 megapixel photo, with everything else going on | 11 to 28 seconds |
+| One PDF, with everything else going on | 3 to 7 seconds |
+| Disk after setup and two versions of the app | 11 GB |
+
+A 2 GB server would run out at such a moment. 4 GB leaves 1.5 GB to spare, also for a linked WhatsApp number, which was not measured.
 
 ## Who does what
 
@@ -132,4 +143,4 @@ Log in with `ssh deploy@<ip>`. `laporan` alone lists every command.
 
 The Server test workflow starts a virtual machine with this size and Ubuntu version and does all of the above on it. It sets the server up, deploys, and logs in as the first admin in a real browser. It then deploys a newer version over it, one that does not start and one whose migration fails. It deletes everything and restores it from the backup, tries to start with a demo account, and reboots. It runs when files that matter for this change, or by hand under Actions.
 
-Not tested, because it needs the real thing: a certificate from Let's Encrypt, the DNS record, the Deploy workflow reaching a server over the internet, and a linked WhatsApp number.
+Not tested, because it needs the real thing: a certificate from Let's Encrypt, the DNS record, the Deploy workflow reaching a server over the internet, moving to a second server, and a linked WhatsApp number.
