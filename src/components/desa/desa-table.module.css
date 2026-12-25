@@ -29,6 +29,10 @@
   vertical-align: middle;
 }
 
+.table th:first-child {
+  padding-right: 1.2em;
+}
+
 .table thead th {
   padding-block: 0 0.6em;
   border-top: 0;

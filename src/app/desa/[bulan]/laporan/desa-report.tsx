@@ -80,6 +80,7 @@ function points(section: BulletSection) {
               ) : (
                 <p className={clsx(styles.status, status.missing && styles.missing)}>
                   <StepMark small state={status.missing ? "missing" : report.state === "submitted" ? "waiting" : "ahead"} />
+                  {report.late && "Terlambat. "}
                   {status.text}
                 </p>
               )}

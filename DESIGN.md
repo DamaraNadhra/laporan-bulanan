@@ -33,6 +33,14 @@ Atkinson Hyperlegible Next, self-hosted, with tabular figures. Titles are 800 we
 - The next step is one full-width button at the bottom of the screen.
 - Touch targets are at least 44px.
 
+## A4 pages (`src/components/paper`)
+
+`Paper` is one A4 page with a green header, used by the one-page report and the desa report. Sizes inside are in `em`, because a full page shrinks all its text together until it fits (15px down to 10px). On a phone a page becomes one readable column; parts use `@container paper` for that. A report the KI has not approved gets the draft mark across the page and in the header.
+
+## Desa pages
+
+`DesaTabs` (Status, Angka, Laporan) sits beside the title on a desktop and below it on a phone, in `AppShell`'s `aside`. `MonthPicker` takes the place of the month in the bar. `DesaTable` puts kelompok below each other with the total in green; without room for the columns, each kelompok becomes a block with a label at every figure.
+
 ## Motion
 
 Press feedback scales to 0.97 in 140ms. The sheet takes 450ms on a phone and 200ms on desktop. Nothing else moves. Hover styles sit behind `(hover: hover) and (pointer: fine)`, and `prefers-reduced-motion` is respected.

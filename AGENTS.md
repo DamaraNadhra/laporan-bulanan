@@ -10,6 +10,8 @@ Run `pnpm dev:local` to start (no Docker needed) and `pnpm check` before you pus
 | --- | --- |
 | `src/app/` | Pages, with their own `actions.ts` and `*.module.css` |
 | `src/components/ui/` | Base components, shown at `/komponen` in development |
+| `src/components/paper/` | A4 pages, the same on screen and in the PDF |
+| `src/lib/pdf-response.ts` | Any page made of `Paper` as a PDF download |
 | `src/lib/permissions.ts` | Every rule about who may see or do what |
 | `src/lib/report/` | Pure functions: calculations, warnings, progress, state changes. No database |
 | `src/lib/data/` | Reading and writing, always with a `viewer` |
@@ -24,6 +26,8 @@ Run `pnpm dev:local` to start (no Docker needed) and `pnpm check` before you pus
 - Change a report only through `saveReport` and `changeReport`. They check permission and state, lock the row, and write the history.
 - `ReportView.figures` is null when desa looks at a report the KI has not approved. Show the status instead; do not fetch the figures another way.
 - Never store "locked": it follows from the time. Use `reportState()` or `ReportView.state`.
+- Desa pages and totals use approved reports only: `getDesaMonth` in `src/lib/data/desa.ts`. The order and columns of the desa report are the `PAGES` list in `src/app/desa/[bulan]/laporan/desa-report.tsx`.
+- Do not link to a `/pdf` address with `next/link`: it prefetches, which makes the PDF. Use `PdfLink`.
 - Show times in the kelompok's timezone. Months and deadlines use Sydney time (`src/lib/time.ts`).
 - Interface text is Indonesian. Labels used in more than one place are in `src/lib/labels.ts`.
 - No real names, phone numbers, passwords or password pattern anywhere in the repo.
