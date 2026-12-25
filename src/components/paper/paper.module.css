@@ -10,6 +10,10 @@
   gap: 32px;
 }
 
+.papers:not(:first-child) {
+  margin-top: 24px;
+}
+
 .page {
   --scale: 1;
   container: paper / inline-size;

@@ -64,4 +64,7 @@ from (select r.id from reports r join kelompok k on k.id = r.kelompok_id where k
   unnest(enum_range(null::bullet_section)) s(section), generate_series(1, 5) n;
 update reports set usulan_none = false, absensi_remarks = left(repeat('Banyak yang mudik dan kembali awal bulan. ', 20), 500), infaq_remarks = left(repeat('Sebagian infaq masuk bulan depan. ', 20), 500), sensus_remarks = left(repeat('Ada keluarga yang baru pindah. ', 20), 500)
 where id = (select r.id from reports r join kelompok k on k.id = r.kelompok_id where k.slug = 'sydney-2' order by r.id desc limit 1)"
+sql "update report_bullets set body = 'السلام عليكم 😀' where position = 1 and section = 'usulan' and report_id = (select r.id from reports r join kelompok k on k.id = r.kelompok_id where k.slug = 'sydney-2' order by r.id desc limit 1)"
 download penerobos-sydney-2 "/laporan/sydney-2/$month/lembar/pdf" sydney-2-penuh.pdf 1 "Disetujui KI"
+pdffonts "$out/sydney-2-penuh.pdf" | grep -qi "noto.*arab" || fail "Arabic text has no font"
+pdffonts "$out/sydney-2-penuh.pdf" | grep -qi "emoji" || fail "Emoji have no font"
