@@ -64,7 +64,7 @@ export async function listMessages(
   assertAllowed(canManageWhatsApp(viewer));
   const statuses = FILTERS[filter];
   const rows = await db
-    .select({ row: messageOutbox, user: { level: users.level, role: users.role }, kelompok: { name: kelompok.name, timezone: kelompok.timezone } })
+    .select({ row: messageOutbox, user: { level: users.level, role: users.role, phone: users.phone }, kelompok: { name: kelompok.name, timezone: kelompok.timezone } })
     .from(messageOutbox)
     .leftJoin(users, eq(users.id, messageOutbox.toUserId))
     .leftJoin(kelompok, eq(kelompok.id, users.kelompokId))
@@ -82,7 +82,7 @@ export async function listMessages(
       id: row.id,
       kind: row.kind as NoticeKind,
       to: user ? roleLabel(user, k?.name) : null,
-      phone: row.toPhone,
+      phone: (row.status === "pending" && user?.phone) || row.toPhone,
       body: row.body,
       state: stateOf(row, again.some((a) => a.key.endsWith(`:${againKey(row.id)}`)), now),
       note: row.lastError as OutboxNote | null,

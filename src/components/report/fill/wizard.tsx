@@ -103,14 +103,15 @@ export function FillWizard({
   const asksPoints = item in POINTS;
   const empty: Field[] = asksPoints ? (isItemDone(figures, item) ? [] : [item as Field]) : figuresOf(step).filter((f) => figures[f] === null);
   const asking = askedOn === key && empty.length > 0;
+  const checksOf = (f: typeof figures) =>
+    warnings(f, previous && { figures: previous.figures, monthName: previous.name }).filter((c) => stepQuery(stepOf(c.field)) === key);
   const props: FormProps = {
     figures,
     set: (field, value) => queue?.set(field, value),
     previous,
     lastYear,
-    checks: warnings(settled, previous && { figures: previous.figures, monthName: previous.name }).filter(
-      (c) => stepQuery(stepOf(c.field)) === key,
-    ),
+    checks: checksOf(settled),
+    calm: checksOf(figures).length === 0,
     missing: asking ? empty : [],
   };
 

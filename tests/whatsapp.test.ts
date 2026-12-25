@@ -2,6 +2,7 @@ import { asc, eq } from "drizzle-orm";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { startFakeWaha, type FakeWaha } from "../scripts/fake-waha";
 import { changeReport, getReport, saveReport, type ReportRef } from "@/lib/data/reports";
+import { setWhatsappSending } from "@/lib/data/settings";
 import { messageOutbox, periods, settings, users } from "@/lib/db/schema";
 import { ForbiddenError } from "@/lib/errors";
 import { dispatch } from "@/lib/whatsapp/dispatch";
@@ -193,6 +194,35 @@ describe("while the switch is on", () => {
     await run(hours(2));
     expect(waha.sent).toEqual([]);
     expect((await outbox())[0]).toMatchObject({ status: "logged", lastError: "obsolete" });
+  });
+
+  it("goes to the number on the account at that moment, or to nobody when it was taken off", async () => {
+    waha.status = "SCAN_QR_CODE";
+    await submit();
+    await w.db.update(users).set({ phone: "61491570313" }).where(eq(users.id, w.ki.id));
+    expect((await listMessages(w.db, w.admin, {}, now)).messages[0]?.phone).toBe("61491570313");
+    waha.status = "WORKING";
+    await run(hours(1));
+    expect(waha.sent.map((m) => m.chatId)).toEqual(["61491570313@c.us"]);
+    expect((await outbox())[0]?.toPhone).toBe("61491570313");
+
+    waha.status = "SCAN_QR_CODE";
+    await changeReport(w.db, w.penerobos, ref, { type: "pull_back" }, { now: hours(2) });
+    await submit(hours(2));
+    await w.db.update(users).set({ phone: null }).where(eq(users.id, w.ki.id));
+    waha.status = "WORKING";
+    await run(hours(3));
+    expect(waha.sent).toHaveLength(1);
+    expect((await outbox())[1]).toMatchObject({ status: "logged", lastError: "obsolete" });
+  });
+
+  it("still sends what was waiting when admin saves the switch again as it was", async () => {
+    waha.status = "SCAN_QR_CODE";
+    await submit();
+    await setWhatsappSending(w.db, w.admin, true);
+    waha.status = "WORKING";
+    await run(hours(1));
+    expect(waha.sent).toHaveLength(1);
   });
 
   it("keeps quiet at night, also for a message that was due earlier", async () => {

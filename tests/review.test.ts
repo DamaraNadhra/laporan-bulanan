@@ -5,7 +5,7 @@ import { changeReport, editReport, getReport, listKelompokReports, listReportEve
 import { periods } from "@/lib/db/schema";
 import { ForbiddenError, NotFoundError, RuleError } from "@/lib/errors";
 import type { Viewer } from "@/lib/permissions";
-import { changeFrom, changeText, earlierReports, earlierText, itemHeadline } from "@/lib/report/compare";
+import { changeFrom, changeText, earlierReports, earlierText, itemHeadline, movedText } from "@/lib/report/compare";
 import { offers, reportLead, reportTitle, reportToShow } from "@/lib/report/overview";
 import { safePath, withReturn } from "@/lib/routes";
 import { timeLeft } from "@/lib/time";
@@ -208,6 +208,14 @@ describe("comparing", () => {
     expect(earlierText("percent", 48, february, (f) => f.hadirPct)).toBe("Februari 76%, turun 28 poin");
     expect(earlierText("percent", null, february, (f) => f.hadirPct)).toBe("Februari 76%");
     expect(earlierText("percent", 48, { name: "Maret 2026", figures: figures() }, (f) => f.hadirPct)).toBeNull();
+  });
+
+  it("says in one sentence what moved", () => {
+    expect(movedText("percent", 48, 76)).toBe("turun dari 76% ke 48%");
+    expect(movedText("sensus", 175, 135)).toBe("naik dari 135 ke 175, bertambah 40 jiwa (29,6%)");
+    expect(movedText("sensus", 60, 100)).toBe("turun dari 100 ke 60, berkurang 40 jiwa (40%)");
+    expect(movedText("sensus", 12, 0)).toBe("naik dari 0 ke 12, bertambah 12 jiwa");
+    expect(movedText("count", 5, 5)).toBeNull();
   });
 
   it("gives the change in sensus as a percentage too", () => {

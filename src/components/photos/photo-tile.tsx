@@ -4,7 +4,7 @@ import type { PhotoView } from "@/lib/data/photos";
 import { ITEM_LABEL } from "@/lib/labels";
 import styles from "./photos.module.css";
 
-const HELD = { held: "Menunggu diperiksa admin", checking: "Sedang diperiksa", approved: "" };
+const HELD = { held: "Menunggu diperiksa admin", checking: "Sedang diperiksa", late: "Belum masuk laporan, KI belum melihatnya", approved: "" };
 
 /** A photo with its caption. One that is still held says so, and shows the picture only to those who may see it. */
 export function PhotoTile({ photo, large = false }: { photo: PhotoView; large?: boolean }) {

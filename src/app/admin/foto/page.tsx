@@ -19,6 +19,13 @@ const REASON = {
   unavailable: "Pemeriksaan otomatis tidak bisa berjalan",
 };
 
+const note = (p: ReviewPhoto, held: boolean) =>
+  [
+    held && p.reason && `${REASON[p.reason]}.`,
+    p.waitsForKi && "Laporannya sudah disetujui KI tanpa foto ini. Foto baru masuk kalau laporan dibuka lagi dan disetujui lagi.",
+  ]
+    .filter(Boolean)
+    .join(" ") || null;
 const place = (p: ReviewPhoto) => `${p.kelompok.name}, ${p.month.label}`;
 const time = (p: ReviewPhoto) => `${formatDateTime(p.uploadedAt, p.kelompok.timezone)} waktu setempat`;
 
@@ -44,7 +51,7 @@ export default async function PhotosPage() {
         {held.length > 0 && (
           <ul className={styles.cards}>
             {held.map((p) => (
-              <ReviewCard key={p.id} id={p.id} title={place(p)} detail={time(p)} reason={p.reason ? REASON[p.reason] : null} held />
+              <ReviewCard key={p.id} id={p.id} title={place(p)} detail={time(p)} reason={note(p, true)} held />
             ))}
           </ul>
         )}
@@ -54,7 +61,7 @@ export default async function PhotosPage() {
             <p className={styles.intro}>Pemeriksaan otomatis bisa keliru. Hapus dari sini kalau ada yang tidak pantas.</p>
             <ul className={styles.cards}>
               {approved.map((p) => (
-                <ReviewCard key={p.id} id={p.id} title={place(p)} detail={time(p)} reason={null} held={false} />
+                <ReviewCard key={p.id} id={p.id} title={place(p)} detail={time(p)} reason={note(p, false)} held={false} />
               ))}
             </ul>
           </section>

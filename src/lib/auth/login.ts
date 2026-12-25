@@ -1,3 +1,4 @@
+import { createHmac, randomBytes } from "node:crypto";
 import { and, desc, eq, gt, inArray, lt } from "drizzle-orm";
 import { loginAttempts, users } from "@/lib/db/schema";
 import type { Db } from "@/lib/db/types";
@@ -35,6 +36,11 @@ export type LoginResult =
 
 let dummyHash: Promise<string> | undefined;
 
+/** Kept in memory only, so nobody can work out what was typed from the database. */
+const secret = randomBytes(32);
+/** For a login that matches no account. People sometimes type their password there, so it is not stored as typed. */
+const disguised = (typed: string) => `tidak-dikenal:${createHmac("sha256", secret).update(typed).digest("hex")}`;
+
 /** `login` is a user ID or a phone number. */
 export async function logIn(
   db: Db,
@@ -49,7 +55,7 @@ export async function logIn(
     .where(and(where, eq(users.active, true)))
     .limit(2);
   const account = matches.length === 1 ? matches[0] : undefined;
-  const login = account?.username ?? typed;
+  const login = account?.username ?? disguised(typed);
 
   // Count this try as wrong before checking the password, so parallel tries cannot slip past the limit.
   const [attempt] = await db

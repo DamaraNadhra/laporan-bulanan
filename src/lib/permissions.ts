@@ -55,9 +55,11 @@ export function canDoReportAction(v: Viewer, action: ReportAction["type"], kelom
  */
 export function canSeePhoto(
   v: Viewer,
-  photo: { kelompokId: number; status: ReportStatus; moderation: "pending" | "approved" | "rejected" | "failed"; uploadedBy: number },
+  photo: { kelompokId: number; status: ReportStatus; moderation: "pending" | "approved" | "rejected" | "failed"; uploadedBy: number; afterApproval: boolean },
 ) {
   if (photo.moderation === "rejected") return false;
+  // It passed after the KI approved, so the KI has not seen it and it is not part of the approved report.
+  if (photo.afterApproval && v.level === "desa") return false;
   if (photo.moderation === "approved") return canSeeFigures(v, photo);
   return v.level === "admin" || (ownKelompok(v, photo.kelompokId) && v.id === photo.uploadedBy);
 }

@@ -55,6 +55,8 @@ html {
   -webkit-tap-highlight-color: transparent;
   -webkit-text-size-adjust: 100%;
   overscroll-behavior: none;
+  /* What gets the focus stops above the button that stays at the bottom. */
+  scroll-padding-bottom: 104px;
 }
 
 body {

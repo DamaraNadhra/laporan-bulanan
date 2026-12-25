@@ -19,6 +19,13 @@
   gap: 10px;
 }
 
+/* The smallest phones have room for the words only. */
+@media (max-width: 359px) {
+  .choices svg {
+    display: none;
+  }
+}
+
 .heading {
   margin-bottom: 8px;
   font-size: var(--text-strong);

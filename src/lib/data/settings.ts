@@ -1,8 +1,8 @@
 import { unknownFields } from "@/lib/auth/password-pattern";
 import type { Db } from "@/lib/db/types";
 import { RuleError } from "@/lib/errors";
-import type { Viewer } from "@/lib/permissions";
-import { setSetting } from "@/lib/settings";
+import { assertAllowed, canManageSettings, type Viewer } from "@/lib/permissions";
+import { getSettings, setSetting } from "@/lib/settings";
 import { record } from "./history";
 
 export async function setGraceMinutes(db: Db, viewer: Viewer, minutes: number) {
@@ -13,7 +13,10 @@ export async function setGraceMinutes(db: Db, viewer: Viewer, minutes: number) {
 }
 
 export async function setWhatsappSending(db: Db, viewer: Viewer, on: boolean) {
+  assertAllowed(canManageSettings(viewer));
   await db.transaction(async (tx) => {
+    // Saving the same again would move the moment it was switched on, and messages from before that moment are never sent.
+    if ((await getSettings(tx)).whatsappSending === on) return;
     await setSetting(tx, viewer, "whatsappSending", on);
     await record(tx, viewer, `${on ? "menyalakan" : "mematikan"} pengiriman WhatsApp`);
   });
