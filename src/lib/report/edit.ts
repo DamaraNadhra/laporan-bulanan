@@ -56,4 +56,5 @@ export const FIELD_ITEM: Record<Field, ItemKey> = {
   pembangunan: "pembangunan",
   kendala: "kendala",
   usulan: "usulan",
+  lainnya: "lainnya",
 };

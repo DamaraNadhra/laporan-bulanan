@@ -29,8 +29,8 @@ export const reportEventType = pgEnum("report_event_type", [
   "approved",
   "reopened",
 ]);
-export const bulletSection = pgEnum("bullet_section", ["pembangunan", "kendala", "usulan"]);
-export const reportItem = pgEnum("report_item", ["absensi", "infaq", "sensus", "pembangunan", "kendala", "usulan"]);
+export const bulletSection = pgEnum("bullet_section", ["pembangunan", "kendala", "usulan", "lainnya"]);
+export const reportItem = pgEnum("report_item", ["absensi", "infaq", "sensus", "pembangunan", "kendala", "usulan", "lainnya"]);
 export const moderationStatus = pgEnum("moderation_status", ["pending", "approved", "rejected", "failed"]);
 export const notulenType = pgEnum("notulen_type", ["pleno_desa_kelompok", "4s_desa", "pleno_daerah_desa"]);
 export const notulenVisibility = pgEnum("notulen_visibility", ["all", "desa"]);
@@ -356,6 +356,27 @@ export const adminEvents = pgTable(
   (t) => [index("admin_events_time_idx").on(t.createdAt)],
 );
 
+/** Questions and answers about using the app, for everyone who is signed in. The first ones come from a migration. */
+export const faq = pgTable(
+  "faq",
+  {
+    id: serial("id").primaryKey(),
+    question: text("question").notNull(),
+    /** Plain text. Line breaks are kept. */
+    answer: text("answer").notNull(),
+    sortOrder: integer("sort_order").notNull().default(0),
+    /** Only admin sees it. */
+    hidden: boolean("hidden").notNull().default(false),
+    /** Null for one that came with the app. */
+    updatedBy: integer("updated_by").references(() => users.id),
+    updatedAt: at("updated_at").notNull().defaultNow(),
+  },
+  (t) => [
+    check("faq_question_length", sql`char_length(${t.question}) between 1 and 150`),
+    check("faq_answer_length", sql`char_length(${t.answer}) between 1 and 1500`),
+  ],
+);
+
 /** One row per key. Known keys, their types and defaults are in lib/settings.ts, so a new setting needs no migration. */
 export const settings = pgTable("settings", {
   key: text("key").primaryKey(),
@@ -373,6 +394,7 @@ export type ReportStatus = ReportRow["status"];
 export type BulletSection = (typeof bulletSection.enumValues)[number];
 export type UserLevel = User["level"];
 export type UserRole = NonNullable<User["role"]>;
+export type Faq = typeof faq.$inferSelect;
 export type Notulen = typeof notulen.$inferSelect;
 export type NotulenType = Notulen["type"];
 export type NotulenVisibility = (typeof notulenVisibility.enumValues)[number];

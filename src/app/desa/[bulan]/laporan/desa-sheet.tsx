@@ -6,6 +6,7 @@ import type { DesaMonth } from "@/lib/data/desa";
 import type { DesaTotals } from "@/lib/report/calc";
 import { changeFrom } from "@/lib/report/compare";
 import { counted, coverage } from "@/lib/report/desa-cells";
+import { ITEM_LABEL } from "@/lib/labels";
 import { formatNumber } from "@/lib/report/format";
 import { mergePoints, type LabelledPoint, type PointSource } from "@/lib/report/merged-points";
 import styles from "./desa-sheet.module.css";
@@ -78,11 +79,12 @@ export function DesaPaper({ content }: { content: DesaSheetContent }) {
     pembangunan: mergePoints(sources, "pembangunan"),
     kendala: mergePoints(sources, "kendala"),
     usulan: mergePoints(sources, "usulan"),
+    lainnya: mergePoints(sources, "lainnya"),
   };
   return (
     <Papers>
       <Paper
-        large={points.pembangunan.length + points.kendala.length + points.usulan.length + remarks.length <= LARGE_UP_TO}
+        large={Object.values(points).flat().length + remarks.length <= LARGE_UP_TO}
         smallest={0.8}
         title={content.name}
         month={content.period}
@@ -126,6 +128,12 @@ export function DesaPaper({ content }: { content: DesaSheetContent }) {
             <MergedPoints points={points.usulan} />
           </section>
         </div>
+        {points.lainnya.length > 0 && (
+          <section>
+            <PaperHeading icon={ITEM_ICON.lainnya}>{ITEM_LABEL.lainnya}</PaperHeading>
+            <MergedPoints wide points={points.lainnya} />
+          </section>
+        )}
       </Paper>
     </Papers>
   );

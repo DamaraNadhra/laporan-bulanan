@@ -13,7 +13,7 @@ import { FIELD_ITEM, type Field } from "@/lib/report/edit";
 import { isItemDone } from "@/lib/report/progress";
 import { isEditable } from "@/lib/report/state";
 import { figuresOf, nextItem, parseStep, stepOf, stepQuery } from "@/lib/report/steps";
-import { MAX_BULLETS, type ItemKey } from "@/lib/report/types";
+import { EXTRA_ITEM, MAX_BULLETS, type ItemKey } from "@/lib/report/types";
 import { warnings } from "@/lib/report/warnings";
 import { routes } from "@/lib/routes";
 import type { SaveView, ServerReport } from "../save-queue";
@@ -29,6 +29,8 @@ const POINTS = {
   pembangunan: { title: "Pembangunan sudah sampai mana?", none: "Tidak ada update bulan ini" },
   kendala: { title: "Ada kendala apa bulan ini?", none: "Tidak ada kendala bulan ini" },
   usulan: { title: "Ada usulan atau pertanyaan?", none: "Tidak ada usulan bulan ini" },
+  /** Optional, so there is nothing to tick when it stays empty. */
+  lainnya: { title: "Ada pertanyaan dari daerah atau pusat?", none: null },
 };
 
 /** The value once it has not changed for a moment, so a warning does not flash halfway through a number. */
@@ -99,7 +101,7 @@ export function FillWizard({
   }, [item]);
 
   const asksPoints = item in POINTS;
-  const empty: Field[] = asksPoints ? (isItemDone(figures, item) ? [] : [item as Field]) : figuresOf(item).filter((f) => figures[f] === null);
+  const empty: Field[] = asksPoints ? (item === EXTRA_ITEM || isItemDone(figures, item) ? [] : [item as Field]) : figuresOf(item).filter((f) => figures[f] === null);
   const asking = askedOn === item && empty.length > 0;
   const checksOf = (f: typeof figures) =>
     warnings(f, previous && { figures: previous.figures, monthName: previous.name }).filter((c) => c.item === item);
@@ -260,7 +262,10 @@ function content(item: ItemKey, form: FormProps, monthLabel: string) {
       return {
         right: value.none ? "Tidak ada" : `${value.points.length} dari ${MAX_BULLETS} poin`,
         title: POINTS[item].title,
-        lead: "Satu kalimat per poin. Tekan Enter untuk poin baru.",
+        lead:
+          item === EXTRA_ITEM
+            ? "Tulis jawabannya di sini, satu kalimat per poin. Kosongkan saja kalau tidak ada."
+            : "Satu kalimat per poin. Tekan Enter untuk poin baru.",
         panel: (
           <div className={styles.panel}>
             {form.notices}

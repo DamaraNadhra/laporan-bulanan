@@ -12,7 +12,7 @@ import type { PhotoView, UploadResult } from "@/lib/data/photos";
 import { ITEM_LABEL } from "@/lib/labels";
 import { MAX_CAPTION, MAX_PHOTO_BYTES, MAX_PHOTOS, PHOTO_ACCEPT } from "@/lib/photos/limits";
 import { randomId } from "@/lib/random-id";
-import { ITEMS, type ItemKey } from "@/lib/report/types";
+import { ALL_ITEMS, type ItemKey } from "@/lib/report/types";
 import styles from "./photos.module.css";
 import { PhotoTile } from "./photo-tile";
 
@@ -197,7 +197,7 @@ function PhotoEditor({ address, photo, onDone }: { address: ReportAddress; photo
         label="Bagian laporan"
         value={item}
         onChange={(e) => setItem(e.target.value as ItemKey | "")}
-        options={[{ value: "", label: "Umum" }, ...ITEMS.map((value) => ({ value, label: ITEM_LABEL[value] }))]}
+        options={[{ value: "", label: "Umum" }, ...ALL_ITEMS.map((value) => ({ value, label: ITEM_LABEL[value] }))]}
       />
       <Button type="submit" disabled={pending}>
         {pending ? "Sebentar" : "Simpan"}

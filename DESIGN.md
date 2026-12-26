@@ -37,7 +37,7 @@ Atkinson Hyperlegible Next, self-hosted, with tabular figures. Titles are 800 we
 
 ## A4 pages (`src/components/paper`)
 
-`Paper` is one A4 page with a green header, used by the one-page report and the desa report. Sizes inside are in `em`, because a full page shrinks all its text together until it fits (15px down to 10px). On a phone a page becomes one readable column; parts use `@container paper` for that. `KelancaranFigures` are the two headline figures of both one-page reports, always as whole percentages with their headcounts. A report the KI has not approved gets the draft mark across the page and in the header.
+`Paper` is one A4 page with a green header, used by the one-page report and the desa report. Sizes inside are in `em`, because a full page shrinks all its text together until it fits (15px down to 10px). On a phone a page becomes one readable column; parts use `@container paper` for that. `KelancaranFigures` are the two headline figures of both one-page reports, always as whole percentages with their headcounts. When the smallest text is still too much, the page also gives up white space (`data-tight`). A report the KI has not approved gets the draft mark across the page and in the header.
 
 ## Desa pages
 
@@ -45,7 +45,7 @@ Atkinson Hyperlegible Next, self-hosted, with tabular figures. Titles are 800 we
 
 `DesaBoard` is prototype B's combined sheet: a column for every kelompok, the desa total at the end. A kelompok's column is tinted and holds figures once its KI has approved; until then it says "Terisi" or, in red, "Belum" for every item. Eight kelompok fit at 1280px. On anything narrower the sheet scrolls sideways, and the names of the rows stay.
 
-The desa report has two forms. `DesaSheet` is the whole desa on one page: people, kelancaran, and the points of all kelompok in one list, each ending in where it is from. Its text stops shrinking at 12px and then goes on to a next page. `DesaReport` has a page for every item. Its `DesaTable` puts kelompok below each other with the total in green; without room for the columns, each kelompok becomes a block with a label at every figure.
+The desa report has two forms. `DesaSheet` is the whole desa on one page: people, kelancaran, and the points of all kelompok in one list, each ending in where it is from. Its text stops shrinking at 12px and then goes on to a next page. `DesaReport` has a page for every item. Its `DesaTable` puts kelompok below each other with the total in green; without room for the columns, each kelompok becomes a block with a label at every figure. "Laporan lainnya" is on all of these only when an approved report has it.
 
 ## Filling in a report
 
@@ -56,6 +56,7 @@ The desa report has two forms. `DesaSheet` is the whole desa on one page: people
 - Next to a figure stands last month's, and last year's once there is one: "Februari 76%, turun 28 poin".
 - Everything saves by itself. One line above the button says how that is going; red only when something is still on the device.
 - "Simpan" leads to the next unfinished item. Going on with empty fields asks first, and "Lewati dulu" lets people pass.
+- "Laporan lainnya" is optional. It stands below the six under "Kalau ada", never in red, and the form never leads to it by itself.
 - When two people changed the same field, both values are shown and someone chooses.
 - A finished report is a list of lines that open in place. Bullets start open, figures closed.
 - The month in the green bar opens the month choice (`MonthPicker`): one year of twelve months, each with its state in words.
@@ -63,7 +64,7 @@ The desa report has two forms. `DesaSheet` is the whole desa on one page: people
 ## Choosing a period
 
 - On a report page the month in the green bar opens `PeriodPicker`: a month, a quarter, a semester, since January, or two months of one's own. Every choice is a link and says how many of its months are approved.
-- A report over several months has the layout of one month. Its header says which months are missing, and every remark and point names its month. Absensi and infaq are sums, so they read `240 dari 400`, never `240 orang`, with a line that says so (`sumNote`). When the text does not fit on one page, the three lists go below each other in two columns.
+- A report over several months has the layout of one month. Its header says which months are missing, and every remark and point names its month. Absensi and infaq are sums, so they read `240 dari 400`, never `240 orang`, with a line that says so (`sumNote`). When the text does not fit on one page, the three lists go below each other in two columns. "Laporan lainnya" comes last, only when an approved month has it.
 
 ## Motion
 

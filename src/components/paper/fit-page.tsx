@@ -12,6 +12,7 @@ const OVER = 0.8;
 function fit(page: HTMLElement, smallest: number) {
   // Gives the page its A4 width while measuring, on a phone too, so printing from a phone fits as well.
   page.dataset.paper = "measuring";
+  delete page.dataset.tight;
   delete page.dataset.over;
   const height = (page.offsetWidth * 297) / 210 - SPARE;
   for (const scale of SCALES.filter((s) => s >= smallest)) {
@@ -21,6 +22,13 @@ function fit(page: HTMLElement, smallest: number) {
       return;
     }
   }
+  // The smallest text and still too much: give up white space before going on to a second page.
+  page.dataset.tight = "";
+  if (page.scrollHeight <= height) {
+    page.dataset.paper = "done";
+    return;
+  }
+  delete page.dataset.tight;
   page.style.setProperty("--scale", String(OVER));
   page.dataset.over = "";
   page.dataset.paper = "done";

@@ -4,7 +4,8 @@ import { FIGURE_LABEL, ITEM_LABEL } from "@/lib/labels";
 import { absensi, headcount, infaq, sensusTotal } from "@/lib/report/calc";
 import { earlierText, formatFigure, itemHeadline, type Earlier, type FigureKind } from "@/lib/report/compare";
 import { formatNumber, formatPercent } from "@/lib/report/format";
-import { ABSENSI_FIELDS, ITEMS, SENSUS_FIELDS, type ItemKey, type ReportFigures } from "@/lib/report/types";
+import { itemsToRead } from "@/lib/report/progress";
+import { ABSENSI_FIELDS, SENSUS_FIELDS, type ItemKey, type ReportFigures } from "@/lib/report/types";
 import styles from "./report.module.css";
 
 /** The months to compare with. Either can be missing, and either can lack a figure. */
@@ -131,9 +132,9 @@ function ItemBody({ item, figures: r, ...earliers }: Earliers & { item: ItemKey;
 
 /** The whole report to read. Text is open, figures show their headline and open to the rest. */
 export function ReportContents({ figures, ...earliers }: Earliers & { figures: ReportFigures }) {
-  return ITEMS.map((item) => {
+  return itemsToRead(figures).map((item) => {
     const headline = itemHeadline(figures, item, earliers.previous);
-    const isText = item === "pembangunan" || item === "kendala" || item === "usulan";
+    const isText = item === "pembangunan" || item === "kendala" || item === "usulan" || item === "lainnya";
     return (
       <details key={item} className={styles.item} open={isText && figures[item].points.length > 0}>
         <summary>

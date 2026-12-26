@@ -1,11 +1,11 @@
 import { beforeEach, describe, expect, it } from "vitest";
 import { getDesa, getDesaMonth } from "@/lib/data/desa";
-import { changeReport, listReports, saveReport, type ReportPatch } from "@/lib/data/reports";
+import { changeReport, getReport, listReports, saveReport, type ReportPatch } from "@/lib/data/reports";
 import { getSheet } from "@/lib/data/sheet";
 import { ForbiddenError, NotFoundError } from "@/lib/errors";
 import type { Viewer } from "@/lib/permissions";
 import { boardStatus, boardSteps } from "@/lib/report/board";
-import { comparisonNotes, counted, earlierLines, ownTotals, pointCount, rowSource, totalSource } from "@/lib/report/desa-cells";
+import { comparisonNotes, counted, earlierLines, hasExtra, ownTotals, pointCount, rowSource, totalSource } from "@/lib/report/desa-cells";
 import { desaSummary, sheetSummary, unrecordedText } from "@/lib/report/sheet-text";
 import { absensi, desaTotals, kelancaran } from "@/lib/report/calc";
 import { earlierLine } from "@/lib/report/compare";
@@ -144,6 +144,17 @@ describe("the desa report on one page", () => {
       { text: "Atap", label: "Cairns - Desa Timur" },
     ]);
     expect(mergePoints(sources, "kendala")).toEqual([]);
+  });
+
+  it("has Laporan lainnya only once an approved report has something there", async () => {
+    await send(w.penerobos, w.ki, march);
+    await send(w.penerobosDua, null, march, { lainnya: { none: false, points: ["Khotbah bab tiga"] } });
+    expect(hasExtra(await getDesaMonth(w.db, w.desa, march, now))).toBe(false);
+    const { revision } = await getReport(w.db, w.kiDua, { kelompokId: w.dua.id, month: march }, now);
+    await changeReport(w.db, w.kiDua, { kelompokId: w.dua.id, month: march }, { type: "approve", revision }, { now });
+    const data = await getDesaMonth(w.db, w.desa, march, now);
+    expect(hasExtra(data)).toBe(true);
+    expect(pointCount(totalSource(data), "lainnya")).toBe(1);
   });
 });
 
