@@ -196,6 +196,21 @@
     display: block;
   }
 
+  /* A page too full to fit goes on to the next, with the same space at its edges. Only plain blocks break well. */
+  .page[data-over],
+  .page[data-over] .body {
+    display: block;
+  }
+
+  .page[data-over] .body {
+    -webkit-box-decoration-break: clone;
+    box-decoration-break: clone;
+  }
+
+  .page[data-over] .body > * + * {
+    margin-top: 1.6em;
+  }
+
   .page + .page {
     break-before: page;
   }

@@ -1,11 +1,27 @@
 import type { Db } from "@/lib/db/types";
+import type { Kelompok } from "@/lib/db/schema";
 import { assertAllowed, canViewDesa, type Viewer } from "@/lib/permissions";
 import { desaTotals, type DesaTotals } from "@/lib/report/calc";
 import type { ReportFigures } from "@/lib/report/types";
 import { getSettings } from "@/lib/settings";
 import { addMonths, compareMonths, monthLabel, monthName, parseMonthKey, type Month } from "@/lib/time";
+import { listKelompok } from "./kelompok";
 import { getPeriod, type PeriodInfo } from "./periods";
 import { listReports, type ReportView } from "./reports";
+
+export interface Desa {
+  name: string;
+  kelompok: Kelompok[];
+}
+
+/**
+ * The desa this person looks at, with its kelompok in display order. Every desa page takes both from here,
+ * so this is the one place to change when there are several desa.
+ */
+export async function getDesa(db: Db, viewer: Viewer): Promise<Desa> {
+  assertAllowed(canViewDesa(viewer));
+  return { name: "Desa Timur", kelompok: await listKelompok(db, viewer) };
+}
 
 export interface DesaRow {
   report: ReportView;
@@ -26,6 +42,8 @@ export interface EarlierTotals {
 }
 
 export interface DesaMonth {
+  /** `Desa Timur` */
+  name: string;
   period: PeriodInfo;
   rows: DesaRow[];
   /** How many reports the totals cover. */
@@ -41,7 +59,8 @@ const approvedFigures = (r: ReportView | undefined) => (r?.status === "approved"
 /** Every kelompok side by side for one month, with totals. Desa and admin only. */
 export async function getDesaMonth(db: Db, viewer: Viewer, month: Month, now = new Date()): Promise<DesaMonth> {
   assertAllowed(canViewDesa(viewer));
-  const reports = await listReports(db, viewer, month, now);
+  const desa = await getDesa(db, viewer);
+  const reports = (await listReports(db, viewer, month, now)).filter((r) => desa.kelompok.some((k) => k.id === r.kelompok.id));
   const first = parseMonthKey((await getSettings(db)).firstMonth);
   const earlier = async (back: number) => {
     const m = addMonths(month, -back);
@@ -61,6 +80,7 @@ export async function getDesaMonth(db: Db, viewer: Viewer, month: Month, now = n
     return { label, totals: missing.length ? null : desaTotals(known), missing };
   };
   return {
+    name: desa.name,
     period: await getPeriod(db, month, now),
     rows,
     approved: counted.length,

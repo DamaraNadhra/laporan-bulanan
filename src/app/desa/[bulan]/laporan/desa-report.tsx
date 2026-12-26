@@ -105,7 +105,7 @@ export function DesaReport({ data, now }: { data: DesaMonth; now: Date }) {
         <Paper
           key={item}
           title={title}
-          month={`Laporan desa, ${data.period.label}`}
+          month={`${data.name}, ${data.period.label}`}
           lead={lead(data, item)}
           footer={
             <>

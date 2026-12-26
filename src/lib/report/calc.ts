@@ -145,6 +145,26 @@ export function desaTotals(reports: ReportFigures[]): DesaTotals {
   };
 }
 
+/** A headline figure: how many of `total` people, as a whole percentage. */
+export interface Kelancaran {
+  people: number;
+  total: number;
+  /** Null when there is nobody to divide by. */
+  percent: number | null;
+}
+
+/**
+ * "Kelancaran absensi/sambung" is hadir plus terlambat, "Kelancaran infaq" is infaq. Both come from headcounts, so one
+ * kelompok and a whole desa are worked out the same way. Null when no report has the item.
+ */
+export function kelancaran(t: DesaTotals): { absensi: Kelancaran | null; infaq: Kelancaran | null } {
+  const of = (people: number, total: number) => ({ people, total, percent: total > 0 ? Math.round((people / total) * 100) : null });
+  return {
+    absensi: t.absensi && of(t.absensi.hadir + t.absensi.terlambat, t.absensi.total),
+    infaq: t.infaq && of(t.infaq.infaq, t.infaq.wajib),
+  };
+}
+
 export interface Change {
   from: number;
   to: number;

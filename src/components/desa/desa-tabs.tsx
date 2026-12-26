@@ -5,12 +5,11 @@ import { routes } from "@/lib/routes";
 import styles from "./desa-tabs.module.css";
 
 const TABS = [
-  { key: "status", label: "Status", icon: "list-checks", route: routes.desaStatus },
-  { key: "angka", label: "Angka", icon: "chart-column", route: routes.desaFigures },
+  { key: "papan", label: "Papan", icon: "chart-column", route: routes.desaStatus },
   { key: "laporan", label: "Laporan", icon: "file-text", route: routes.desaReport },
 ] as const satisfies { key: string; label: string; icon: IconName; route: (month: string) => string }[];
 
-/** The three desa pages of one month. For the green ground. */
+/** The two desa pages of one month. For the green ground. */
 export function DesaTabs({ current, month }: { current: (typeof TABS)[number]["key"]; month: string }) {
   return (
     <nav aria-label="Halaman desa" className={styles.tabs}>
