@@ -20,11 +20,14 @@ export function nextSendTime(at: Date, timeZone: string): Date {
 
 /**
  * 09:00 local time, `daysBefore` the deadline's date. The date is Sydney's, the one people see everywhere in the app:
- * 23:59 in Sydney is already the next day in Auckland.
+ * 23:59 in Sydney is already the next day in Auckland. In Rarotonga it is still early that morning, so 09:00 on that date
+ * comes too late: everything there moves one day earlier.
  */
 export function reminderTime(deadline: Date, daysBefore: number, timeZone: string): Date {
   const d = wallClock(deadline, SYDNEY);
-  return fromWallClock({ year: d.year, month: d.month, day: d.day - daysBefore, hour: REMINDER_HOUR, minute: 0 }, timeZone);
+  const morning = (day: number, zone: string) => fromWallClock({ year: d.year, month: d.month, day, hour: REMINDER_HOUR, minute: 0 }, zone);
+  const behind = morning(d.day, SYDNEY) < deadline && morning(d.day, timeZone) >= deadline;
+  return morning(d.day - daysBefore - (behind ? 1 : 0), timeZone);
 }
 
 /** 20:00 local time on the day of `at`. */

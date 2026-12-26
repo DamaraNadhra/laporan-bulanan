@@ -7,10 +7,12 @@ export const TIMEZONES = [
   { id: "Australia/Perth", label: "Perth" },
   { id: "Australia/Hobart", label: "Hobart" },
   { id: "Pacific/Auckland", label: "Auckland, Wellington" },
+  { id: "Pacific/Rarotonga", label: "Rarotonga" },
 ] as const;
 
 /** Country code for a phone number typed without one. */
 export function countryCode(timezone: string | null | undefined) {
+  if (timezone === "Pacific/Rarotonga") return "682";
   return timezone === "Pacific/Auckland" ? "64" : "61";
 }
 

@@ -39,7 +39,11 @@ Run `pnpm dev:local` to start (no Docker needed) and `pnpm check` before you pus
 - Show times in the kelompok's timezone. Months and deadlines use Sydney time (`src/lib/time.ts`).
 - Interface text is Indonesian. Labels used in more than one place are in `src/lib/labels.ts`.
 - No real names, phone numbers, passwords or password pattern anywhere in the repo.
-- Another kelompok's data answers 404, not 403.
+- Another kelompok's data answers 404, not 403. So does another desa's.
+- There can be several desa. A kelompok, a desa account and a notulen each belong to one. Put `desaScope()` in every list query with a desa column. Admin's lists hold every desa: use `listDesaReports` for the reports of one. Never write a desa's name in the code; it comes from `openDesa` in `src/lib/data/desa-list.ts`.
+- Make links between desa pages with `link` from `src/app/desa/load.ts`, which keeps the desa admin chose (`?desa=desa-timur`, only when there are several).
+- The system lock stops every change by anyone but admin. Start a function that changes reports, photos or notulen with `assertUnlocked()` from `src/lib/settings.ts`, and hide its button with `account.lock` or `lockFor()`. Reading never asks.
+- An account can be in use, blocked (`blockedAt`, temporary, keeps its user ID) or deregistered (`active` false, frees its user ID).
 
 ## Where features go
 
@@ -49,7 +53,7 @@ Run `pnpm dev:local` to start (no Docker needed) and `pnpm check` before you pus
 | One-page report and its PDF | `src/app/laporan/[kelompok]/[bulan]/lembar/` |
 | Status board, figures and desa PDF | `src/app/desa/` |
 | Notulen | `src/app/notulen/`, data in `src/lib/data/notulen.ts` |
-| Accounts, deadlines, unlocking, settings | `src/app/admin/` |
+| Accounts, desa and kelompok, deadlines, unlocking, settings, system lock | `src/app/admin/` |
 | Photos | `src/lib/photos/`, `src/lib/data/photos.ts`, `src/components/photos/`. Limits and results in docs/foto.md |
 | WhatsApp and reminders | `src/lib/whatsapp/`. `changeReport` queues the notice itself, in the same transaction. Nothing else sends. Setup in docs/whatsapp.md |
 

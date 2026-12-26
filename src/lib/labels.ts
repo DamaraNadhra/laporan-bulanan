@@ -57,10 +57,10 @@ export const ROLE_LABEL: Record<UserRole, string> = {
   pengurus: "Pengurus",
 };
 
-/** `Penerobos Sydney 1`, `KU desa`, `Admin` */
-export function roleLabel(user: { level: UserLevel; role: UserRole | null }, kelompokName?: string | null) {
+/** `Penerobos Sydney 1`, `KU Desa Timur`, `Admin`. `place` is the name of the kelompok or desa. */
+export function roleLabel(user: { level: UserLevel; role: UserRole | null }, place?: string | null) {
   if (user.level === "admin" || !user.role) return "Admin";
-  return `${ROLE_LABEL[user.role]} ${user.level === "desa" ? "desa" : (kelompokName ?? "")}`.trim();
+  return `${ROLE_LABEL[user.role]} ${place ?? (user.level === "desa" ? "desa" : "")}`.trim();
 }
 
 export const REFUSED_TEXT: Record<RefusedReason, string> = {

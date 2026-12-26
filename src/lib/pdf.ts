@@ -46,7 +46,7 @@ export function printPage(path: string, sessionToken: string): Promise<Uint8Arra
       const page = await browser.newPage();
       await page.emulateMediaType("print");
       const response = await page.goto(origin + path, { waitUntil: "load", timeout: TIMEOUT });
-      if (!response?.ok() || new URL(page.url()).pathname !== path) {
+      if (!response?.ok() || new URL(page.url()).pathname !== new URL(path, origin).pathname) {
         throw new Error(`Page to print answered ${response?.status()} at ${page.url()}`);
       }
       // Papers report "done" once their text has been made to fit. See components/paper.

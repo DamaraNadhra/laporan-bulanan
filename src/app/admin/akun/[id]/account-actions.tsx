@@ -8,7 +8,7 @@ import { Button } from "@/components/ui/button";
 import { Sheet, SheetClose } from "@/components/ui/sheet";
 import { SubmitButton } from "@/components/ui/submit-button";
 import { Warning } from "@/components/ui/warning";
-import { resetPasswordAction, setActiveAction } from "../actions";
+import { resetPasswordAction, setActiveAction, setBlockedAction } from "../actions";
 
 export function ResetPassword({ id, name }: { id: number; name: string }) {
   return (
@@ -55,19 +55,41 @@ function ResetForm({ id }: { id: number }) {
   );
 }
 
-export function DeactivateAccount({ id, name, username }: { id: number; name: string; username: string }) {
+export function BlockAccount({ id, name }: { id: number; name: string }) {
   return (
     <Sheet
-      title={`Nonaktifkan akun ${name}?`}
-      description={`Orangnya langsung keluar dan tidak bisa masuk lagi. ${username} bisa dipakai penggantinya. Namanya tetap ada di riwayat.`}
+      title={`Blokir ${name}?`}
+      description="Orangnya langsung keluar dan tidak bisa masuk sampai blokirnya dibuka. User ID dan kata sandinya tetap."
       trigger={
-        <Button tone="quiet" icon="user-x">
-          Nonaktifkan akun
+        <Button tone="outline" icon="ban">
+          Blokir akun
         </Button>
       }
     >
       <div className={styles.actions}>
-        <ActionForm action={setActiveAction.bind(null, id, false)} submit="Nonaktifkan" pending="Sedang menonaktifkan" />
+        <ActionForm action={setBlockedAction.bind(null, id, true)} submit="Blokir" pending="Sedang memblokir" />
+        <SheetClose>
+          <Button tone="quiet">Batal</Button>
+        </SheetClose>
+      </div>
+    </Sheet>
+  );
+}
+
+/** For someone who has left. Blocking is for someone who may come back. */
+export function RemoveAccount({ id, name, username }: { id: number; name: string; username: string }) {
+  return (
+    <Sheet
+      title={`Keluarkan ${name}?`}
+      description={`Untuk orang yang sudah tidak bertugas. Akunnya tidak bisa dipakai masuk, dan ${username} bisa dipakai penggantinya. Namanya tetap ada di riwayat.`}
+      trigger={
+        <Button tone="quiet" icon="user-x">
+          Keluarkan akun
+        </Button>
+      }
+    >
+      <div className={styles.actions}>
+        <ActionForm action={setActiveAction.bind(null, id, false)} submit="Keluarkan" pending="Sedang mengeluarkan" />
         <SheetClose>
           <Button tone="quiet">Batal</Button>
         </SheetClose>

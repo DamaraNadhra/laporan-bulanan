@@ -27,8 +27,11 @@ export interface Offers {
   reopen: boolean;
 }
 
-/** What this person can do with the report right now. The server checks again when they do it. */
-export function offers(r: Situation, viewer: Viewer): Offers {
+const NOTHING: Offers = { fill: false, send: false, pullBack: false, review: false, reopen: false };
+
+/** What this person can do with the report right now. `locked` is the system lock, from `lockFor`. The server checks again when they do it. */
+export function offers(r: Situation, viewer: Viewer, locked = false): Offers {
+  if (locked) return NOTHING;
   const may = (action: "submit" | "pull_back" | "approve" | "reopen") => canDoReportAction(viewer, action, r.kelompok.id);
   const editable = isEditable(r.state);
   return {

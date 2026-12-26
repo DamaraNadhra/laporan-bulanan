@@ -1,7 +1,9 @@
+import { sql } from "drizzle-orm";
 import { z } from "zod";
 import { settings } from "@/lib/db/schema";
 import type { Db } from "@/lib/db/types";
-import { assertAllowed, canManageSettings, type Viewer } from "@/lib/permissions";
+import { RuleError } from "@/lib/errors";
+import { assertAllowed, canChangeWhileLocked, canManageSettings, type Viewer } from "@/lib/permissions";
 
 /** Every setting with its type and default. Add a line here for a new one; no migration needed. */
 const schema = {
@@ -19,6 +21,10 @@ const schema = {
   defaultPasswordPattern: z.string().min(1).max(100).nullable().default(null),
   /** The one switch for real WhatsApp messages. While off, due messages are only logged. */
   whatsappSending: z.boolean().default(false),
+  /** While on, only admin can change anything. Viewing and PDFs keep working. */
+  systemLocked: z.boolean().default(false),
+  /** Shown to everyone with the notice, when admin gave one. */
+  systemLockReason: z.string().max(200).nullable().default(null),
 };
 
 const all = z.object(schema);
@@ -29,9 +35,28 @@ export async function getSettings(db: Db): Promise<Settings> {
   return all.parse(Object.fromEntries(rows.map((r) => [r.key, r.value])));
 }
 
+export interface SystemLock {
+  reason: string | null;
+}
+
+/** The system lock as it applies to this person. Null while it is off, and always for admin. */
+export async function lockFor(db: Db, viewer: Viewer): Promise<SystemLock | null> {
+  if (canChangeWhileLocked(viewer)) return null;
+  const { systemLocked, systemLockReason } = await getSettings(db);
+  return systemLocked ? { reason: systemLockReason } : null;
+}
+
+/** Start everything that changes a report, its photos or the notulen with this. */
+export async function assertUnlocked(db: Db, viewer: Viewer) {
+  const lock = await lockFor(db, viewer);
+  if (!lock) return;
+  throw new RuleError("system_locked", `Sistem sedang dikunci admin, jadi belum bisa mengubah apa pun.${lock.reason ? ` Alasan: ${lock.reason}` : ""}`);
+}
+
 export async function setSetting<K extends keyof Settings>(db: Db, viewer: Viewer, key: K, value: Settings[K]) {
   assertAllowed(canManageSettings(viewer));
-  const parsed = schema[key].parse(value);
+  // Null is a value here, such as no password pattern. Passed as it is, it would become an empty column.
+  const parsed = schema[key].parse(value) ?? sql`'null'::jsonb`;
   await db
     .insert(settings)
     .values({ key, value: parsed, updatedBy: viewer.id })

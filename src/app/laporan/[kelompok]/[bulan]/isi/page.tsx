@@ -7,6 +7,7 @@ import { getReport, listKelompokReports } from "@/lib/data/reports";
 import { getDb } from "@/lib/db/client";
 import { offers } from "@/lib/report/overview";
 import { routes } from "@/lib/routes";
+import { lockFor } from "@/lib/settings";
 import { orNotFound, refFromPath } from "../load";
 
 export const metadata: Metadata = { title: "Isi laporan" };
@@ -17,7 +18,8 @@ export default async function FillPage({ params }: PageProps<"/laporan/[kelompok
   const viewer = await requireViewer({ returnTo: routes.report(path.kelompok, path.bulan) });
   const ref = await orNotFound(refFromPath(viewer, path));
   const report = await orNotFound(getReport(getDb(), viewer, ref));
-  if (!offers(report, viewer).fill || !report.figures) redirect(routes.report(path.kelompok, path.bulan));
+  const locked = (await lockFor(getDb(), viewer)) !== null;
+  if (!offers(report, viewer, locked).fill || !report.figures) redirect(routes.report(path.kelompok, path.bulan));
   const all = await listKelompokReports(getDb(), viewer, ref.kelompokId);
   return (
     <FillWizard

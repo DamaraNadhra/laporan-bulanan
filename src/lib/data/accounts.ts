@@ -8,13 +8,14 @@ import { clearFailures } from "@/lib/auth/login";
 import { hashPassword } from "@/lib/auth/password";
 import { fillPattern } from "@/lib/auth/password-pattern";
 import { deleteUserSessions } from "@/lib/auth/session";
-import { kelompok, users, type UserLevel, type UserRole } from "@/lib/db/schema";
+import { desa, kelompok, users, type UserLevel, type UserRole } from "@/lib/db/schema";
 import type { Db } from "@/lib/db/types";
 import { NotFoundError, RuleError } from "@/lib/errors";
 import { ROLE_LABEL, roleLabel } from "@/lib/labels";
 import { assertAllowed, canManageAccounts, type Viewer } from "@/lib/permissions";
 import { getSettings } from "@/lib/settings";
 import { countryCode } from "@/lib/timezones";
+import { listDesa, pickDesa } from "./desa-list";
 import { record } from "./history";
 import { listKelompok } from "./kelompok";
 
@@ -26,10 +27,17 @@ export interface AccountRow {
   role: UserRole | null;
   kelompokId: number | null;
   kelompokName: string | null;
+  /** Only for level `desa`. */
+  desaId: number | null;
+  desaName: string | null;
   /** Only ever read through functions that ask `canManageAccounts`. */
   phone: string | null;
   active: boolean;
+  blockedAt: Date | null;
 }
+
+/** The name of the kelompok or desa an account belongs to. */
+export const placeName = (a: Pick<AccountRow, "kelompokName" | "desaName">) => a.kelompokName ?? a.desaName;
 
 const COLUMNS = {
   id: users.id,
@@ -39,23 +47,35 @@ const COLUMNS = {
   role: users.role,
   kelompokId: users.kelompokId,
   kelompokName: kelompok.name,
+  desaId: users.desaId,
+  desaName: sql<string | null>`case when ${users.level} = 'desa' then ${desa.name} end`,
   phone: users.phone,
   active: users.active,
+  blockedAt: users.blockedAt,
 };
 
-/** Every account, by kelompok order and role. */
+/** The desa of a desa account, or of a kelompok account's kelompok. */
+const itsDesa = sql`${desa.id} = coalesce(${users.desaId}, ${kelompok.desaId})`;
+
+/** Every account: desa by desa, the kelompok first, then admin. */
 export async function listAccounts(db: Db, viewer: Viewer): Promise<AccountRow[]> {
   assertAllowed(canManageAccounts(viewer));
   return db
     .select(COLUMNS)
     .from(users)
     .leftJoin(kelompok, eq(kelompok.id, users.kelompokId))
-    .orderBy(asc(kelompok.sortOrder), asc(users.level), asc(users.role), asc(users.name));
+    .leftJoin(desa, itsDesa)
+    .orderBy(asc(desa.sortOrder), asc(desa.name), asc(kelompok.sortOrder), asc(kelompok.name), asc(users.level), asc(users.role), asc(users.name));
 }
 
 export async function getAccountRow(db: Db, viewer: Viewer, id: number): Promise<AccountRow> {
   assertAllowed(canManageAccounts(viewer));
-  const [row] = await db.select(COLUMNS).from(users).leftJoin(kelompok, eq(kelompok.id, users.kelompokId)).where(eq(users.id, id));
+  const [row] = await db
+    .select(COLUMNS)
+    .from(users)
+    .leftJoin(kelompok, eq(kelompok.id, users.kelompokId))
+    .leftJoin(desa, itsDesa)
+    .where(eq(users.id, id));
   if (!row) throw new NotFoundError("Akun tidak ditemukan.");
   return row;
 }
@@ -64,6 +84,8 @@ export interface AccountInput {
   level: UserLevel;
   role: UserRole | null;
   kelompokId: number | null;
+  /** For level `desa`. May be left out while there is one desa. */
+  desaId?: number | null;
   name: string;
   /** As typed. Empty for none. */
   phone: string;
@@ -81,7 +103,7 @@ export interface Credentials {
   note: string | null;
 }
 
-type Place = { slug: string; name: string; timezone: string } | null;
+type Place = { slug: string; name: string; timezone?: string } | null;
 
 async function checkInput(db: Db, viewer: Viewer, input: AccountInput) {
   const name = input.name.trim().replace(/\s+/g, " ");
@@ -95,10 +117,12 @@ async function checkInput(db: Db, viewer: Viewer, input: AccountInput) {
     place = (await listKelompok(db, viewer)).find((k) => k.id === input.kelompokId) ?? null;
     if (!place) throw new RuleError("kelompok", "Pilih kelompoknya.");
   }
+  const itsDesa = level === "desa" ? await pickDesa(db, viewer, input.desaId) : null;
+  if (itsDesa) place = itsDesa;
   const typed = input.phone.trim();
   const phone = typed ? parsePhone(typed, countryCode(place?.timezone)) : null;
   if (typed && !phone) throw new RuleError("phone", PHONE_ERROR);
-  return { values: { name, level, role, kelompokId: level === "kelompok" ? input.kelompokId : null, phone }, place };
+  return { values: { name, level, role, kelompokId: level === "kelompok" ? input.kelompokId : null, desaId: itsDesa?.id ?? null, phone }, place };
 }
 
 /** One at a time from here on, so two admins cannot be given the same user ID. */
@@ -179,7 +203,7 @@ export async function createAccounts(db: Db, viewer: Viewer, inputs: AccountInpu
 /** What a pasted list would do. Saves nothing. */
 export async function checkPaste(db: Db, viewer: Viewer, text: string) {
   assertAllowed(canManageAccounts(viewer));
-  const rows = readPaste(text, { kelompok: await listKelompok(db, viewer), accounts: await listAccounts(db, viewer) });
+  const rows = readPaste(text, { kelompok: await listKelompok(db, viewer), desa: await listDesa(db, viewer), accounts: await listAccounts(db, viewer) });
   if (!rows.length) throw new RuleError("empty", "Belum ada baris yang bisa dibaca.");
   if (rows.length > MAX_ROWS) throw new RuleError("too_many", `Paling banyak ${MAX_ROWS} baris sekaligus.`);
   return rows;
@@ -196,6 +220,7 @@ export async function createFromPaste(db: Db, viewer: Viewer, text: string) {
       level: r.level ?? "kelompok",
       role: r.role,
       kelompokId: r.kelompokId,
+      desaId: r.desaId,
       name: r.name,
       phone: r.phone ? `+${r.phone}` : "",
     })),
@@ -205,10 +230,10 @@ export async function createFromPaste(db: Db, viewer: Viewer, text: string) {
 /** A new role or kelompok also gives a new user ID, so the ID keeps saying who it is. */
 export async function updateAccount(db: Db, viewer: Viewer, id: number, input: AccountInput): Promise<{ username: string }> {
   const before = await getAccountRow(db, viewer, id);
-  if (!before.active) throw new RuleError("inactive", "Aktifkan dulu akunnya.");
+  if (!before.active) throw new RuleError("inactive", "Daftarkan lagi dulu akunnya.");
   if (id === viewer.id && input.level !== "admin") throw new RuleError("self", "Peran akun sendiri tidak bisa diubah.");
   const { values, place } = await checkInput(db, viewer, input);
-  const moved = before.level !== values.level || before.role !== values.role || before.kelompokId !== values.kelompokId;
+  const moved = before.level !== values.level || before.role !== values.role || before.kelompokId !== values.kelompokId || before.desaId !== values.desaId;
   return db.transaction(async (tx) => {
     let username = before.username;
     if (moved) {
@@ -231,24 +256,37 @@ const OFF = /^nonaktif-\d+-/;
 /** The user ID an account has, or had before it was switched off. */
 export const shownUsername = (username: string) => username.replace(OFF, "");
 
+/** Keeps someone out for now. The account keeps its user ID, place and password, so unblocking puts everything back. */
+export async function setAccountBlocked(db: Db, viewer: Viewer, id: number, blocked: boolean) {
+  const before = await getAccountRow(db, viewer, id);
+  if (id === viewer.id) throw new RuleError("self", "Akun sendiri tidak bisa diblokir.");
+  if (!before.active) throw new RuleError("inactive", "Akun ini sudah dikeluarkan.");
+  if ((before.blockedAt !== null) === blocked) return;
+  await db.transaction(async (tx) => {
+    await tx.update(users).set({ blockedAt: blocked ? new Date() : null, updatedAt: new Date() }).where(eq(users.id, id));
+    if (blocked) await deleteUserSessions(tx, id);
+    await record(tx, viewer, `${blocked ? "memblokir" : "membuka blokir"} akun ${before.username}`, `Milik ${before.name}.`);
+  });
+}
+
 /**
  * Switching off signs the person out and frees the user ID for whoever takes over, while the history keeps the name.
  * Switching on gives the same user ID back, or the next free one.
  */
 export async function setAccountActive(db: Db, viewer: Viewer, id: number, active: boolean): Promise<{ username: string }> {
   const before = await getAccountRow(db, viewer, id);
-  if (id === viewer.id) throw new RuleError("self", "Akun sendiri tidak bisa dinonaktifkan.");
+  if (id === viewer.id) throw new RuleError("self", "Akun sendiri tidak bisa dikeluarkan.");
   if (before.active === active) return { username: before.username };
   const name = shownUsername(before.username);
   return db.transaction(async (tx) => {
     await lockUsernames(tx);
     const username = active ? freeUsername(name, await takenUsernames(tx)) : `nonaktif-${id}-${name}`;
-    await tx.update(users).set({ active, username, updatedAt: new Date() }).where(eq(users.id, id));
+    await tx.update(users).set({ active, username, blockedAt: null, updatedAt: new Date() }).where(eq(users.id, id));
     if (!active) {
       await deleteUserSessions(tx, id);
       await clearFailures(tx, name);
     }
-    await record(tx, viewer, `${active ? "mengaktifkan lagi" : "menonaktifkan"} akun ${active ? username : name}`, `Milik ${before.name}.`);
+    await record(tx, viewer, `${active ? "mendaftarkan lagi" : "mengeluarkan"} akun ${active ? username : name}`, `Milik ${before.name}.`);
     return { username };
   });
 }
@@ -257,7 +295,7 @@ export async function setAccountActive(db: Db, viewer: Viewer, id: number, activ
 export async function resetAccountPassword(db: Db, viewer: Viewer, id: number): Promise<Credentials> {
   const row = await getAccountRow(db, viewer, id);
   if (id === viewer.id) throw new RuleError("self", "Ganti kata sandi sendiri lewat menu akun di kanan atas.");
-  if (!row.active) throw new RuleError("inactive", "Aktifkan dulu akunnya.");
+  if (!row.active) throw new RuleError("inactive", "Daftarkan lagi dulu akunnya.");
   const place = (await listKelompok(db, viewer)).find((k) => k.id === row.kelompokId) ?? null;
   const { defaultPasswordPattern: pattern } = await getSettings(db);
   const ki = row.kelompokId === null ? undefined : (await kiNames(db)).get(row.kelompokId);
@@ -266,7 +304,7 @@ export async function resetAccountPassword(db: Db, viewer: Viewer, id: number): 
     await resetPassword(tx, viewer, id, password);
     await record(tx, viewer, `mengatur ulang kata sandi ${row.username}`);
   });
-  return { id, username: row.username, password, name: row.name, role: roleLabel(row, row.kelompokName), note };
+  return { id, username: row.username, password, name: row.name, role: roleLabel(row, placeName(row)), note };
 }
 
 /** `Penerobos`, `KI`, `KU`, `Pengurus` or `Admin` */

@@ -8,6 +8,7 @@ import { ChoiceField } from "@/components/ui/choice-field";
 import { TextField } from "@/components/ui/field";
 import { Icon } from "@/components/ui/icons";
 import { MonthFields } from "@/components/ui/month-fields";
+import { SelectField } from "@/components/ui/select-field";
 import { Warning } from "@/components/ui/warning";
 import type { NotulenType } from "@/lib/db/schema";
 import { NOTULEN_LABEL } from "@/lib/labels";
@@ -36,7 +37,7 @@ function send(form: FormData, onProgress: (part: number) => void) {
   });
 }
 
-export function UploadForm({ now }: { now: Month }) {
+export function UploadForm({ now, desas }: { now: Month; desas: { id: number; name: string }[] }) {
   const router = useRouter();
   const [type, setType] = useState<NotulenType | null>(null);
   const [file, setFile] = useState<File | null>(null);
@@ -62,13 +63,23 @@ export function UploadForm({ now }: { now: Month }) {
 
   return (
     <form onSubmit={submit} method="post" className={styles.stack}>
+      {desas.length > 1 && (
+        <SelectField
+          label="Desa"
+          name="desa"
+          required
+          defaultValue=""
+          placeholder="Pilih dulu"
+          options={desas.map((d) => ({ value: String(d.id), label: d.name }))}
+        />
+      )}
       <ChoiceField
         label="Jenis musyawarah"
         name="type"
         value={type}
         onChange={setType}
         choices={[
-          { value: "pleno_desa_kelompok", label: NOTULEN_LABEL.pleno_desa_kelompok, hint: "Semua yang punya akun bisa membaca", icon: "users-round" },
+          { value: "pleno_desa_kelompok", label: NOTULEN_LABEL.pleno_desa_kelompok, hint: "Semua kelompok di desa ini bisa membaca", icon: "users-round" },
           { value: "4s_desa", label: NOTULEN_LABEL["4s_desa"], hint: "Hanya desa", icon: "lock" },
           { value: "pleno_daerah_desa", label: NOTULEN_LABEL.pleno_daerah_desa, hint: "Hanya desa", icon: "lock" },
         ]}

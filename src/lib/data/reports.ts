@@ -15,7 +15,6 @@ import { ForbiddenError, RuleError } from "@/lib/errors";
 import { REFUSED_TEXT } from "@/lib/labels";
 import {
   assertAllowed,
-  assertCanViewKelompok,
   canDoReportAction,
   canEditReport,
   canSeeFigures,
@@ -25,7 +24,7 @@ import { mergeEdit, type Bases, type Edit, type Field } from "@/lib/report/edit"
 import { progress, type Progress } from "@/lib/report/progress";
 import { isEditable, isLate, reportState, transition, type ReportAction, type ReportState, type ReportTimes } from "@/lib/report/state";
 import { BULLET_SECTIONS, emptyFigures, MAX_BULLET_LENGTH, MAX_BULLETS, type ReportFigures } from "@/lib/report/types";
-import { getSettings } from "@/lib/settings";
+import { assertUnlocked, getSettings } from "@/lib/settings";
 import { addMonths, compareMonths, parseMonthKey, type Month } from "@/lib/time";
 import { queueReportNotice } from "@/lib/whatsapp/notices";
 import { getKelompok, listKelompok } from "./kelompok";
@@ -40,7 +39,7 @@ export interface ReportRef {
 export interface ReportView {
   /** Null until something is saved. */
   id: number | null;
-  kelompok: Pick<Kelompok, "id" | "slug" | "name" | "timezone">;
+  kelompok: Pick<Kelompok, "id" | "desaId" | "slug" | "name" | "timezone">;
   period: PeriodInfo;
   status: ReportStatus;
   state: ReportState;
@@ -104,10 +103,10 @@ function toView(
 ): ReportView {
   const r = row ?? NEW_REPORT;
   const figures = toFigures(row, bullets);
-  const visible = canSeeFigures(viewer, { kelompokId: k.id, status: r.status });
+  const visible = canSeeFigures(viewer, { kelompokId: k.id, desaId: k.desaId, status: r.status });
   return {
     id: row?.id ?? null,
-    kelompok: { id: k.id, slug: k.slug, name: k.name, timezone: k.timezone },
+    kelompok: { id: k.id, desaId: k.desaId, slug: k.slug, name: k.name, timezone: k.timezone },
     period,
     status: r.status,
     state: reportState(r, period, now),
@@ -243,7 +242,7 @@ export async function editReport(db: Db, viewer: Viewer, ref: ReportRef, patch: 
 }
 
 async function writeReport(db: Db, viewer: Viewer, ref: ReportRef, patch: ReportPatch, bases: Bases | null, now: Date) {
-  assertCanViewKelompok(viewer, ref.kelompokId);
+  await getKelompok(db, viewer, { id: ref.kelompokId });
   assertAllowed(canEditReport(viewer, ref.kelompokId));
   const edit: Edit = reportPatch.parse(patch);
   const period = await getPeriod(db, ref.month, now);
@@ -251,6 +250,7 @@ async function writeReport(db: Db, viewer: Viewer, ref: ReportRef, patch: Report
 
   if (Object.keys(edit).length) {
     conflicts = await db.transaction(async (tx) => {
+      await assertUnlocked(tx, viewer);
       const row = await lockRow(tx, ref.kelompokId, period.id);
       const state = reportState(row, period, now);
       if (!isEditable(state)) throw refuse(state === "closed" || state === "upcoming" ? state : "not_editable");
@@ -303,7 +303,7 @@ export async function changeReport(
   options: { now?: Date; also?: (tx: Db, event: ReportEvent) => Promise<void> } = {},
 ) {
   const now = options.now ?? new Date();
-  assertCanViewKelompok(viewer, ref.kelompokId);
+  await getKelompok(db, viewer, { id: ref.kelompokId });
   if (!canDoReportAction(viewer, action.type, ref.kelompokId)) {
     throw new ForbiddenError("Akun ini tidak boleh melakukan itu.");
   }
@@ -311,6 +311,7 @@ export async function changeReport(
   const { graceMinutes } = await getSettings(db);
 
   await db.transaction(async (tx) => {
+    await assertUnlocked(tx, viewer);
     const row = await lockRow(tx, ref.kelompokId, period.id);
     const { complete } = progress(toFigures(row, await bulletsOf(tx, [row.id])));
     const next = transition(row, period, action, { now, complete, graceMinutes });
@@ -360,10 +361,11 @@ export async function changeReportPart<T>(
   work: (tx: Db, reportId: number) => Promise<T>,
   now = new Date(),
 ): Promise<T> {
-  assertCanViewKelompok(viewer, ref.kelompokId);
+  await getKelompok(db, viewer, { id: ref.kelompokId });
   assertAllowed(canEditReport(viewer, ref.kelompokId));
   const period = await getPeriod(db, ref.month, now);
   return db.transaction(async (tx) => {
+    await assertUnlocked(tx, viewer);
     const row = await lockRow(tx, ref.kelompokId, period.id);
     const state = reportState(row, period, now);
     if (!isEditable(state)) throw refuse(state === "closed" || state === "upcoming" ? state : "not_editable");
@@ -383,7 +385,7 @@ export async function listReportEvents(
   ref: ReportRef,
   now = new Date(),
 ): Promise<(ReportEvent & { actorName: string })[]> {
-  assertCanViewKelompok(viewer, ref.kelompokId);
+  await getKelompok(db, viewer, { id: ref.kelompokId });
   assertAllowed(viewer.level !== "desa");
   const report = await getReport(db, viewer, ref, now);
   if (report.id === null) return [];

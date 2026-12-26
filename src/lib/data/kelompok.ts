@@ -1,18 +1,21 @@
-import { and, asc, count, eq, max, ne, sql } from "drizzle-orm";
-import { kelompok, reports, users, type Kelompok } from "@/lib/db/schema";
+import { and, asc, count, eq, getTableColumns, max, ne, sql } from "drizzle-orm";
+import { desa, kelompok, reports, users, type Kelompok } from "@/lib/db/schema";
 import type { Db } from "@/lib/db/types";
 import { NotFoundError, RuleError } from "@/lib/errors";
 import { assertAllowed, assertCanViewKelompok, canManageAccounts, kelompokScope, type Viewer } from "@/lib/permissions";
+import { slugify } from "@/lib/slug";
 import { TIMEZONES } from "@/lib/timezones";
+import { pickDesa } from "./desa-list";
 import { record } from "./history";
 
-/** The kelompok this person may see, in display order. */
+/** The kelompok this person may see, in display order: by desa, then as admin ordered them. */
 export async function listKelompok(db: Db, viewer: Viewer): Promise<Kelompok[]> {
   return db
-    .select()
+    .select(getTableColumns(kelompok))
     .from(kelompok)
+    .innerJoin(desa, eq(desa.id, kelompok.desaId))
     .where(and(eq(kelompok.active, true), kelompokScope(viewer, kelompok.id)))
-    .orderBy(asc(kelompok.sortOrder), asc(kelompok.name));
+    .orderBy(asc(desa.sortOrder), asc(desa.name), asc(kelompok.sortOrder), asc(kelompok.name));
 }
 
 /** Throws NotFoundError when it does not exist or belongs to someone else. */
@@ -23,33 +26,27 @@ export async function getKelompok(db: Db, viewer: Viewer, by: { id: number } | {
     .where("id" in by ? eq(kelompok.id, by.id) : eq(kelompok.slug, by.slug))
     .limit(1);
   if (!row) throw new NotFoundError("Tidak ditemukan.");
-  assertCanViewKelompok(viewer, row.id);
+  assertCanViewKelompok(viewer, row);
   return row;
 }
 
-/** `Sydney 1` becomes `sydney-1`, for user IDs and links. */
-export function slugify(name: string) {
-  return name
-    .normalize("NFKD")
-    .replace(/[\u0300-\u036f]/g, "")
-    .toLowerCase()
-    .replace(/[^a-z0-9]+/g, "-")
-    .replace(/^-|-$/g, "");
-}
+export { slugify };
 
-/** `desa` is taken by user IDs such as `ku-desa`, `baru` by a page address. */
-const RESERVED = ["desa", "admin", "baru"];
+/** `desa` starts the end of user IDs such as `ku-desa-timur`, `baru` is a page address. */
+const isReserved = (slug: string) => /^(desa(-.*)?|admin|baru)$/.test(slug);
 
 export interface KelompokInput {
   name: string;
   timezone: string;
+  /** May be left out for a new one while there is one desa, and for one that stays where it is. */
+  desaId?: number | null;
 }
 
 async function checkInput(db: Db, input: KelompokInput, self?: number) {
   const name = input.name.trim().replace(/\s+/g, " ");
   const slug = slugify(name);
   if (!slug || name.length > 40) throw new RuleError("name", "Tulis nama kelompok, paling panjang 40 huruf.");
-  if (RESERVED.includes(slug)) throw new RuleError("reserved", `Nama "${name}" tidak bisa dipakai untuk kelompok.`);
+  if (isReserved(slug)) throw new RuleError("reserved", `Nama "${name}" tidak bisa dipakai untuk kelompok.`);
   if (!TIMEZONES.some((t) => t.id === input.timezone)) throw new RuleError("timezone", "Pilih zona waktu.");
   const [same] = await db
     .select({ name: kelompok.name })
@@ -62,9 +59,10 @@ async function checkInput(db: Db, input: KelompokInput, self?: number) {
 export async function createKelompok(db: Db, viewer: Viewer, input: KelompokInput): Promise<Kelompok> {
   assertAllowed(canManageAccounts(viewer));
   const values = await checkInput(db, input);
+  const { id: desaId } = await pickDesa(db, viewer, input.desaId);
   return db.transaction(async (tx) => {
-    const [last] = await tx.select({ n: max(kelompok.sortOrder) }).from(kelompok);
-    const [row] = await tx.insert(kelompok).values({ ...values, sortOrder: (last?.n ?? -1) + 1 }).returning();
+    const [last] = await tx.select({ n: max(kelompok.sortOrder) }).from(kelompok).where(eq(kelompok.desaId, desaId));
+    const [row] = await tx.insert(kelompok).values({ ...values, desaId, sortOrder: (last?.n ?? -1) + 1 }).returning();
     if (!row) throw new Error("Kelompok could not be created");
     await record(tx, viewer, `menambah kelompok ${row.name}`);
     return row;
@@ -79,32 +77,38 @@ export async function isUnused(db: Db, viewer: Viewer, id: number) {
   return !people?.n && !filled?.n;
 }
 
-/** Renames without changing user IDs or links, unless nothing uses them yet. */
+/** Renames without changing user IDs or links, unless nothing uses them yet. Moved to another desa, it takes all its reports along. */
 export async function updateKelompok(db: Db, viewer: Viewer, id: number, input: KelompokInput): Promise<Kelompok> {
   assertAllowed(canManageAccounts(viewer));
   const before = await getKelompok(db, viewer, { id });
   const { slug, ...values } = await checkInput(db, input, id);
   const unused = await isUnused(db, viewer, id);
+  const to = input.desaId && input.desaId !== before.desaId ? await pickDesa(db, viewer, input.desaId) : null;
   return db.transaction(async (tx) => {
+    const [last] = to ? await tx.select({ n: max(kelompok.sortOrder) }).from(kelompok).where(eq(kelompok.desaId, to.id)) : [];
     const [row] = await tx
       .update(kelompok)
-      .set({ ...values, ...(unused && { slug }) })
+      .set({ ...values, ...(unused && { slug }), ...(to && { desaId: to.id, sortOrder: (last?.n ?? -1) + 1 }) })
       .where(eq(kelompok.id, id))
       .returning();
     if (!row) throw new NotFoundError("Tidak ditemukan.");
     if (row.name !== before.name) await record(tx, viewer, `mengganti nama kelompok ${before.name} menjadi ${row.name}`);
+    if (to) await record(tx, viewer, `memindahkan ${row.name} ke ${to.name}`);
     if (row.timezone !== before.timezone) await record(tx, viewer, `mengganti zona waktu ${row.name}`, `Menjadi ${row.timezone}.`);
     return row;
   });
 }
 
-/** One place up or down in every list. */
+/** One place up or down within its desa, in every list. */
 export async function moveKelompok(db: Db, viewer: Viewer, id: number, by: -1 | 1) {
   assertAllowed(canManageAccounts(viewer));
   await db.transaction(async (tx) => {
-    const order = (await tx.select().from(kelompok).orderBy(asc(kelompok.sortOrder), asc(kelompok.name)).for("update")).map((k) => k.id);
+    const [moved] = await tx.select({ desaId: kelompok.desaId }).from(kelompok).where(eq(kelompok.id, id));
+    if (!moved) throw new NotFoundError("Tidak ditemukan.");
+    const order = (
+      await tx.select().from(kelompok).where(eq(kelompok.desaId, moved.desaId)).orderBy(asc(kelompok.sortOrder), asc(kelompok.name)).for("update")
+    ).map((k) => k.id);
     const from = order.indexOf(id);
-    if (from < 0) throw new NotFoundError("Tidak ditemukan.");
     const to = from + by;
     if (to < 0 || to >= order.length) return;
     order.splice(to, 0, ...order.splice(from, 1));

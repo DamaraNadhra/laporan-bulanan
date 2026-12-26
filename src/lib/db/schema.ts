@@ -36,13 +36,26 @@ export const notulenType = pgEnum("notulen_type", ["pleno_desa_kelompok", "4s_de
 export const notulenVisibility = pgEnum("notulen_visibility", ["all", "desa"]);
 export const outboxStatus = pgEnum("outbox_status", ["pending", "sent", "failed", "unknown", "logged"]);
 
+export const desa = pgTable("desa", {
+  id: serial("id").primaryKey(),
+  /** Used in user IDs and in admin's links, such as `desa-timur`. Always starts with `desa`. */
+  slug: text("slug").notNull().unique(),
+  name: text("name").notNull().unique(),
+  sortOrder: integer("sort_order").notNull().default(0),
+  createdAt: at("created_at").notNull().defaultNow(),
+});
+
 export const kelompok = pgTable("kelompok", {
   id: serial("id").primaryKey(),
+  desaId: integer("desa_id")
+    .notNull()
+    .references(() => desa.id),
   /** Used in URLs and user IDs, such as `sydney-1`. */
   slug: text("slug").notNull().unique(),
   name: text("name").notNull().unique(),
   /** IANA name, such as `Australia/Brisbane`. */
   timezone: text("timezone").notNull(),
+  /** Within its desa. */
   sortOrder: integer("sort_order").notNull().default(0),
   active: boolean("active").notNull().default(true),
   createdAt: at("created_at").notNull().defaultNow(),
@@ -60,13 +73,18 @@ export const users = pgTable(
     role: userRole("role"),
     /** Set only for level `kelompok`. */
     kelompokId: integer("kelompok_id").references(() => kelompok.id),
+    /** Set only for level `desa`. A kelompok account's desa is that of its kelompok. */
+    desaId: integer("desa_id").references(() => desa.id),
     /** Digits with country code, no plus sign, such as `61400000000`. */
     phone: text("phone"),
     passwordHash: text("password_hash").notNull(),
     /** Asks for a new password at the next login. Admin cannot skip it; others can, once. Set again by a reset. */
     mustChangePassword: boolean("must_change_password").notNull().default(true),
     passwordChangedAt: at("password_changed_at"),
+    /** False once deregistered: signed out, and the user ID is free for someone else. */
     active: boolean("active").notNull().default(true),
+    /** Set while admin has blocked the account. It keeps its user ID and place, but cannot be used. */
+    blockedAt: at("blocked_at"),
     createdAt: at("created_at").notNull().defaultNow(),
     updatedAt: at("updated_at").notNull().defaultNow(),
   },
@@ -75,6 +93,7 @@ export const users = pgTable(
     check("users_username_lower", sql`${t.username} = lower(${t.username})`),
     check("users_phone_digits", sql`${t.phone} is null or ${t.phone} ~ '^[1-9][0-9]{7,14}$'`),
     check("users_kelompok_level", sql`(${t.level} = 'kelompok') = (${t.kelompokId} is not null)`),
+    check("users_desa_level", sql`(${t.level} = 'desa') = (${t.desaId} is not null)`),
     check(
       "users_role_level",
       sql`case ${t.level} when 'admin' then ${t.role} is null when 'desa' then ${t.role} is not null and ${t.role} in ('ku', 'pengurus') else ${t.role} is not null end`,
@@ -286,6 +305,9 @@ export const notulen = pgTable(
   "notulen",
   {
     id: serial("id").primaryKey(),
+    desaId: integer("desa_id")
+      .notNull()
+      .references(() => desa.id),
     type: notulenType("type").notNull(),
     visibility: notulenVisibility("visibility").notNull(),
     year: integer("year").notNull(),
@@ -364,6 +386,7 @@ export const settings = pgTable("settings", {
   updatedAt: at("updated_at").notNull().defaultNow(),
 });
 
+export type Desa = typeof desa.$inferSelect;
 export type Kelompok = typeof kelompok.$inferSelect;
 export type User = typeof users.$inferSelect;
 export type Period = typeof periods.$inferSelect;

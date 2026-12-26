@@ -9,13 +9,13 @@ import { openDesa } from "../load";
 
 export const metadata: Metadata = { title: "Status desa" };
 
-export default async function DesaStatusPage({ params }: PageProps<"/desa/[bulan]">) {
-  const { viewer, month } = await openDesa(params, routes.desaStatus);
+export default async function DesaStatusPage({ params, searchParams }: PageProps<"/desa/[bulan]">) {
+  const { viewer, month, desa, chosen } = await openDesa(params, searchParams, routes.desaStatus);
   try {
     await getPeriod(getDb(), month);
   } catch (error) {
     if (error instanceof NotFoundError) notFound();
     throw error;
   }
-  return <DesaHome viewer={viewer} month={month} />;
+  return <DesaHome viewer={viewer} month={month} desaId={desa.id} chosen={chosen} />;
 }

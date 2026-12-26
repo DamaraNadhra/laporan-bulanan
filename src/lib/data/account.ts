@@ -1,15 +1,18 @@
 import { count, eq } from "drizzle-orm";
-import { kelompok, users } from "@/lib/db/schema";
+import { desa, kelompok, users } from "@/lib/db/schema";
 import type { Db } from "@/lib/db/types";
 import { roleLabel } from "@/lib/labels";
 import { assertAllowed, canManageAccounts, type Viewer } from "@/lib/permissions";
+import { lockFor } from "@/lib/settings";
 
-/** What the account menu in the app shell shows. */
+/** What the account menu in the app shell shows, and the system lock for its notice. */
 export async function getAccount(db: Db, viewer: Viewer) {
   const [own] = viewer.kelompokId
     ? await db.select({ name: kelompok.name }).from(kelompok).where(eq(kelompok.id, viewer.kelompokId))
-    : [];
-  return { name: viewer.name, username: viewer.username, role: roleLabel(viewer, own?.name) };
+    : viewer.level === "desa" && viewer.desaId
+      ? await db.select({ name: desa.name }).from(desa).where(eq(desa.id, viewer.desaId))
+      : [];
+  return { name: viewer.name, username: viewer.username, role: roleLabel(viewer, own?.name), lock: await lockFor(db, viewer) };
 }
 
 export async function countAccounts(db: Db, viewer: Viewer) {

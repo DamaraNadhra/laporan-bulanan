@@ -117,6 +117,15 @@
   padding-bottom: calc(20px + env(safe-area-inset-bottom, 0px));
 }
 
+.lock {
+  margin-bottom: 24px;
+  overflow-wrap: anywhere;
+}
+
+.papers .lock > * {
+  background: var(--paper);
+}
+
 .content {
   flex: 1;
 }
@@ -180,7 +189,8 @@
 
 @media print {
   .papers .bar,
-  .papers .hero {
+  .papers .hero,
+  .papers .lock {
     display: none;
   }
 

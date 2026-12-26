@@ -2,7 +2,7 @@ import { hashPassword } from "@/lib/auth/password";
 import { currentPeriod, defaultDeadline } from "@/lib/data/periods";
 import { uploadNotulen } from "@/lib/data/notulen";
 import { changeReport, saveReport, type ReportPatch } from "@/lib/data/reports";
-import { kelompok, users, type UserLevel, type UserRole } from "@/lib/db/schema";
+import { desa as desaTable, kelompok, users, type UserLevel, type UserRole } from "@/lib/db/schema";
 import type { Db } from "@/lib/db/types";
 import { roleLabel } from "@/lib/labels";
 import { textPdf } from "@/lib/notulen/pdf";
@@ -14,12 +14,16 @@ import { addMonths, currentMonth, monthKey, monthLabel, type Month } from "@/lib
 /** Every demo account has this password. Demo data is for trying the app out, never for a server people can reach. */
 export const DEMO_PASSWORD = "contoh-saja";
 
+/** The kelompok of Desa Timur, in the client's order. */
 const KELOMPOK = [
   { slug: "sydney-1", name: "Sydney 1", timezone: "Australia/Sydney" },
   { slug: "sydney-2", name: "Sydney 2", timezone: "Australia/Sydney" },
-  { slug: "cairns", name: "Cairns", timezone: "Australia/Brisbane" },
   { slug: "brisbane", name: "Brisbane", timezone: "Australia/Brisbane" },
+  { slug: "cairns", name: "Cairns", timezone: "Australia/Brisbane" },
+  { slug: "hobart", name: "Hobart", timezone: "Australia/Hobart" },
+  { slug: "wellington", name: "Wellington", timezone: "Pacific/Auckland" },
   { slug: "auckland", name: "Auckland", timezone: "Pacific/Auckland" },
+  { slug: "rarotonga", name: "Rarotonga", timezone: "Pacific/Rarotonga" },
 ];
 
 /** From the range Australia keeps free for films and books, so nobody has them. The other accounts show what happens without a number. */
@@ -68,22 +72,26 @@ const pick = (report: ReportPatch, items: readonly ItemKey[]): ReportPatch =>
   Object.fromEntries(items.flatMap((i) => ITEM_FIELDS[i]).map((f) => [f, report[f]]));
 
 /**
- * Fills an empty database with five kelompok, an account for every role, three months of reports, and some notulen.
+ * Fills an empty database with one desa of eight kelompok, an account for every role, three months of reports, and some notulen.
  * The reports show how one looks half filled in, with the KI, returned, locked, late, and closed.
  */
 export async function seedIfEmpty(db: Db, now = new Date()): Promise<boolean> {
   if ((await db.select({ id: users.id }).from(users).limit(1)).length) return false;
   const passwordHash = await hashPassword(DEMO_PASSWORD);
 
-  const addUser = async (username: string, level: UserLevel, role: UserRole | null, k?: { id: number; name: string }) => {
+  const [place] = await db.insert(desaTable).values({ slug: "desa-timur", name: "Desa Timur" }).returning();
+  if (!place) throw new Error("Seed failed");
+
+  const addUser = async (username: string, level: UserLevel, role: UserRole | null, k?: { id: number; name: string }): Promise<Viewer> => {
     const [user] = await db
       .insert(users)
       .values({
         username,
-        name: `Contoh ${roleLabel({ level, role }, k?.name)}`,
+        name: `Contoh ${roleLabel({ level, role }, k?.name ?? place.name)}`,
         level,
         role,
         kelompokId: k?.id ?? null,
+        desaId: level === "desa" ? place.id : null,
         phone: PHONES[username] ?? null,
         passwordHash,
         // One account shows the question asked at the first login.
@@ -91,16 +99,16 @@ export async function seedIfEmpty(db: Db, now = new Date()): Promise<boolean> {
       })
       .returning();
     if (!user) throw new Error("Seed failed");
-    return user satisfies Viewer;
+    return { ...user, desaId: level === "admin" ? null : place.id };
   };
 
   const admin = await addUser("admin", "admin", null);
-  const desa = await addUser("pengurus-desa", "desa", "pengurus");
-  await addUser("ku-desa", "desa", "ku");
+  const desa = await addUser("pengurus-desa-timur", "desa", "pengurus");
+  await addUser("ku-desa-timur", "desa", "ku");
 
   const team = new Map<string, { id: number; penerobos: Viewer; ki: Viewer }>();
   for (const [sortOrder, values] of KELOMPOK.entries()) {
-    const [k] = await db.insert(kelompok).values({ ...values, sortOrder }).returning();
+    const [k] = await db.insert(kelompok).values({ ...values, desaId: place.id, sortOrder }).returning();
     if (!k) throw new Error("Seed failed");
     const penerobos = await addUser(`penerobos-${k.slug}`, "kelompok", "penerobos", k);
     const ki = await addUser(`imam-${k.slug}`, "kelompok", "ki", k);
@@ -130,7 +138,7 @@ export async function seedIfEmpty(db: Db, now = new Date()): Promise<boolean> {
     if (t) await saveReport(db, t.penerobos, { kelompokId: t.id, month }, pick(report, items), now);
   };
 
-  const sizes = { "sydney-1": 100, "sydney-2": 80, cairns: 40, brisbane: 60, auckland: 50 };
+  const sizes = { "sydney-1": 100, "sydney-2": 80, brisbane: 60, cairns: 40, hobart: 30, wellington: 45, auckland: 50, rarotonga: 25 };
   const settings = await getSettings(db);
   for (const back of [2, 1]) {
     const month = addMonths(current, -back);
@@ -143,13 +151,16 @@ export async function seedIfEmpty(db: Db, now = new Date()): Promise<boolean> {
   await fill("auckland", ["absensi", "infaq", "sensus"], exampleReport(49, 79), addMonths(current, -1));
 
   await send("sydney-1", current, exampleReport(100, 80), now, "waits");
+  // Long enough ago to be locked, unless the month has only just begun.
+  const yesterday = new Date(Math.max(now.getTime() - 86_400_000, current.opensAt.getTime()));
+  await send("hobart", current, exampleReport(30, 85), yesterday, "approves");
+  await send("wellington", current, exampleReport(45, 82), yesterday, "approves");
   // A sharp drop, so the "Coba cek lagi" warning has an example.
   await send(
     "sydney-2",
     current,
     { ...exampleReport(80, 50), izinPct: 20, absensiRemarks: "Contoh: banyak yang mudik." },
-    // Long enough ago to be locked, unless the month has only just begun.
-    new Date(Math.max(now.getTime() - 86_400_000, current.opensAt.getTime())),
+    yesterday,
     "approves",
   );
   await send("cairns", current, exampleReport(40, 80), now, { note: "Contoh: tolong cek lagi jumlah balita." });

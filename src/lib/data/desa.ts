@@ -1,9 +1,11 @@
+import type { Desa } from "@/lib/db/schema";
 import type { Db } from "@/lib/db/types";
 import { assertAllowed, canViewDesa, type Viewer } from "@/lib/permissions";
 import { desaTotals, type DesaTotals } from "@/lib/report/calc";
 import type { ReportFigures } from "@/lib/report/types";
 import { getSettings } from "@/lib/settings";
 import { addMonths, compareMonths, monthLabel, monthName, parseMonthKey, type Month } from "@/lib/time";
+import { openDesa } from "./desa-list";
 import { getPeriod, type PeriodInfo } from "./periods";
 import { listReports, type ReportView } from "./reports";
 
@@ -26,6 +28,7 @@ export interface EarlierTotals {
 }
 
 export interface DesaMonth {
+  desa: Desa;
   period: PeriodInfo;
   rows: DesaRow[];
   /** How many reports the totals cover. */
@@ -36,16 +39,22 @@ export interface DesaMonth {
   lastYear: EarlierTotals | null;
 }
 
+/** The reports of one desa's kelompok. Admin's lists hold those of every desa. */
+export async function listDesaReports(db: Db, viewer: Viewer, desaId: number, month: Month, now = new Date()) {
+  return (await listReports(db, viewer, month, now)).filter((r) => r.kelompok.desaId === desaId);
+}
+
 const approvedFigures = (r: ReportView | undefined) => (r?.status === "approved" ? r.figures : null);
 
-/** Every kelompok side by side for one month, with totals. Desa and admin only. */
-export async function getDesaMonth(db: Db, viewer: Viewer, month: Month, now = new Date()): Promise<DesaMonth> {
+/** Every kelompok of one desa side by side for one month, with totals. Desa and admin only. `desaId` is for admin, who otherwise gets the first desa. */
+export async function getDesaMonth(db: Db, viewer: Viewer, month: Month, now = new Date(), desaId?: number): Promise<DesaMonth> {
   assertAllowed(canViewDesa(viewer));
-  const reports = await listReports(db, viewer, month, now);
+  const desa = await openDesa(db, viewer, desaId === undefined ? null : { id: desaId });
+  const reports = await listDesaReports(db, viewer, desa.id, month, now);
   const first = parseMonthKey((await getSettings(db)).firstMonth);
   const earlier = async (back: number) => {
     const m = addMonths(month, -back);
-    return first && compareMonths(m, first) >= 0 ? listReports(db, viewer, m, now) : [];
+    return first && compareMonths(m, first) >= 0 ? listDesaReports(db, viewer, desa.id, m, now) : [];
   };
   const [before, yearBefore] = [await earlier(1), await earlier(12)];
 
@@ -61,6 +70,7 @@ export async function getDesaMonth(db: Db, viewer: Viewer, month: Month, now = n
     return { label, totals: missing.length ? null : desaTotals(known), missing };
   };
   return {
+    desa,
     period: await getPeriod(db, month, now),
     rows,
     approved: counted.length,

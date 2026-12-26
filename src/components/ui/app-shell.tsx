@@ -4,6 +4,7 @@ import type { ReactNode } from "react";
 import { AccountMenu, type Account } from "./account-menu";
 import { Icon, type IconName } from "./icons";
 import { LogoMark } from "./logo";
+import { Notice } from "./notice";
 import styles from "./app-shell.module.css";
 
 /**
@@ -109,6 +110,14 @@ export function AppShell({
         </div>
         <div className={styles.panel}>
           <div className={styles.inner}>
+            {account?.lock && (
+              <div className={styles.lock}>
+                <Notice icon="lock" title="Sistem sedang dikunci admin">
+                  {account.lock.reason && <p>Alasan: {account.lock.reason}</p>}
+                  <p>Laporan dan PDF tetap bisa dilihat. Mengisi, mengirim, menyetujui, dan mengunggah berhenti dulu.</p>
+                </Notice>
+              </div>
+            )}
             <div className={styles.content}>{children}</div>
             {footer && <div className={styles.footer}>{footer}</div>}
           </div>

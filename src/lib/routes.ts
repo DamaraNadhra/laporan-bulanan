@@ -1,3 +1,6 @@
+/** `desa` is a slug, for admin, who can open every desa. A desa account always gets its own. */
+const ofDesa = (path: string, desa?: string) => (desa ? `${path}?desa=${desa}` : path);
+
 /** Links between pages, so a route can move without hunting for strings. */
 export const routes = {
   home: "/",
@@ -8,10 +11,10 @@ export const routes = {
   /** The one-page report, and the same page as a PDF. */
   sheet: (kelompokSlug: string, month: string) => `/laporan/${kelompokSlug}/${month}/lembar`,
   sheetPdf: (kelompokSlug: string, month: string) => `/laporan/${kelompokSlug}/${month}/lembar/pdf`,
-  desaStatus: (month: string) => `/desa/${month}`,
-  desaFigures: (month: string) => `/desa/${month}/angka`,
-  desaReport: (month: string) => `/desa/${month}/laporan`,
-  desaReportPdf: (month: string) => `/desa/${month}/laporan/pdf`,
+  desaStatus: (month: string, desa?: string) => ofDesa(`/desa/${month}`, desa),
+  desaFigures: (month: string, desa?: string) => ofDesa(`/desa/${month}/angka`, desa),
+  desaReport: (month: string, desa?: string) => ofDesa(`/desa/${month}/laporan`, desa),
+  desaReportPdf: (month: string, desa?: string) => ofDesa(`/desa/${month}/laporan/pdf`, desa),
   /** The form. Add `stepQuery()` to open one item. */
   fill: (kelompokSlug: string, month: string) => `/laporan/${kelompokSlug}/${month}/isi`,
   /** Where the form sends each change. */
@@ -29,6 +32,8 @@ export const routes = {
     kelompok: "/admin/kelompok",
     newKelompok: "/admin/kelompok/baru",
     oneKelompok: (slug: string) => `/admin/kelompok/${slug}`,
+    newDesa: "/admin/desa/baru",
+    oneDesa: (slug: string) => `/admin/desa/${slug}`,
     months: "/admin/bulan",
     month: (month: string) => `/admin/bulan/${month}`,
     report: (kelompokSlug: string, month: string) => `/admin/bulan/${month}/${kelompokSlug}`,

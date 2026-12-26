@@ -1,6 +1,7 @@
-import { and, desc, eq, isNotNull, like } from "drizzle-orm";
+import { and, desc, eq, isNotNull, isNull, like } from "drizzle-orm";
 import { messageOutbox, reportEvents, users } from "@/lib/db/schema";
 import type { Db } from "@/lib/db/types";
+import { getKelompok } from "@/lib/data/kelompok";
 import { assertCanViewKelompok, type Viewer } from "@/lib/permissions";
 import { getSettings } from "@/lib/settings";
 import { hasAppUrl } from "./notices";
@@ -17,12 +18,12 @@ export async function isConnected(whatsapp: WhatsApp): Promise<boolean> {
 
 /** Whether the KI would get the review link by WhatsApp if the report were sent now. */
 export async function reviewLinkWorks(db: Db, whatsapp: WhatsApp, viewer: Viewer, kelompokId: number): Promise<boolean> {
-  assertCanViewKelompok(viewer, kelompokId);
+  await getKelompok(db, viewer, { id: kelompokId });
   if (!hasAppUrl() || !(await getSettings(db)).whatsappSending) return false;
   const [ki] = await db
     .select({ id: users.id })
     .from(users)
-    .where(and(eq(users.kelompokId, kelompokId), eq(users.role, "ki"), eq(users.active, true), isNotNull(users.phone)))
+    .where(and(eq(users.kelompokId, kelompokId), eq(users.role, "ki"), eq(users.active, true), isNull(users.blockedAt), isNotNull(users.phone)))
     .limit(1);
   if (!ki) return false;
   return isConnected(whatsapp);
@@ -32,10 +33,10 @@ export async function reviewLinkWorks(db: Db, whatsapp: WhatsApp, viewer: Viewer
 export async function reviewLinkSent(
   db: Db,
   viewer: Viewer,
-  report: { id: number | null; kelompok: { id: number } },
+  report: { id: number | null; kelompok: { id: number; desaId: number } },
   now = new Date(),
 ): Promise<{ sentAt: Date | null; soon: boolean }> {
-  assertCanViewKelompok(viewer, report.kelompok.id);
+  assertCanViewKelompok(viewer, report.kelompok);
   if (report.id === null) return { sentAt: null, soon: false };
   const [latest] = await db
     .select({ id: reportEvents.id })

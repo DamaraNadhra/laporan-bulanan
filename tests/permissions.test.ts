@@ -147,7 +147,7 @@ describe("desa pages and notulen", () => {
   });
 
   it("keeps desa notulen away from kelompok accounts", async () => {
-    const file = { year: 2027, month: 3, title: "x", originalName: "x.pdf", sizeBytes: 1, uploadedBy: w.desa.id };
+    const file = { desaId: w.desaId, year: 2027, month: 3, title: "x", originalName: "x.pdf", sizeBytes: 1, uploadedBy: w.desa.id };
     await w.db.insert(notulen).values([
       { ...file, type: "pleno_desa_kelompok", visibility: "all", storageKey: "a" },
       { ...file, type: "4s_desa", visibility: "desa", storageKey: "b" },
@@ -169,9 +169,11 @@ it("the database refuses accounts whose level, role and kelompok do not fit", as
   const wrong = [
     { ...base, username: "a", level: "kelompok", role: "ki" },
     { ...base, username: "b", level: "desa", role: "pengurus", kelompokId: w.satu.id },
-    { ...base, username: "c", level: "desa", role: "ki" },
+    { ...base, username: "c", level: "desa", role: "ki", desaId: w.desaId },
     { ...base, username: "d", level: "admin", role: "ki" },
-    { ...base, username: "e", level: "desa" },
+    { ...base, username: "e", level: "desa", desaId: w.desaId },
+    { ...base, username: "g", level: "desa", role: "ku" },
+    { ...base, username: "h", level: "kelompok", role: "ku", kelompokId: w.satu.id, desaId: w.desaId },
     { ...base, username: "F", level: "admin" },
   ] as const;
   for (const values of wrong) await expect(w.db.insert(users).values(values)).rejects.toThrow();

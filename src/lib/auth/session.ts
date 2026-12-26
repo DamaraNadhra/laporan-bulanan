@@ -1,6 +1,6 @@
 import { createHash, randomBytes } from "node:crypto";
-import { and, eq, gt, lt, ne } from "drizzle-orm";
-import { sessions, users } from "@/lib/db/schema";
+import { and, eq, gt, isNull, lt, ne, sql } from "drizzle-orm";
+import { kelompok, sessions, users } from "@/lib/db/schema";
 import type { Db } from "@/lib/db/types";
 import type { Viewer } from "@/lib/permissions";
 
@@ -23,7 +23,7 @@ export async function createSession(db: Db, userId: number, userAgent: string | 
   return { token, expiresAt };
 }
 
-/** The account behind a session cookie. Null when it is unknown, expired, or the account is switched off. */
+/** The account behind a session cookie. Null when it is unknown, expired, or the account is switched off or blocked. */
 export async function readSession(db: Db, token: string | undefined, now = new Date()): Promise<Viewer | null> {
   if (!token) return null;
   const [row] = await db
@@ -34,11 +34,13 @@ export async function readSession(db: Db, token: string | undefined, now = new D
       level: users.level,
       role: users.role,
       kelompokId: users.kelompokId,
+      desaId: sql<number | null>`coalesce(${users.desaId}, ${kelompok.desaId})`,
       mustChangePassword: users.mustChangePassword,
     })
     .from(sessions)
     .innerJoin(users, eq(users.id, sessions.userId))
-    .where(and(eq(sessions.tokenHash, hashToken(token)), gt(sessions.expiresAt, now), eq(users.active, true)))
+    .leftJoin(kelompok, eq(kelompok.id, users.kelompokId))
+    .where(and(eq(sessions.tokenHash, hashToken(token)), gt(sessions.expiresAt, now), eq(users.active, true), isNull(users.blockedAt)))
     .limit(1);
   return row ?? null;
 }

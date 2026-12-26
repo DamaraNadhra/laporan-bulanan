@@ -30,18 +30,18 @@ const SHOWN = [
 ];
 
 /** Design A's "Papan desa: angka": approved figures side by side. */
-export default async function DesaFiguresPage({ params }: PageProps<"/desa/[bulan]/angka">) {
+export default async function DesaFiguresPage({ params, searchParams }: PageProps<"/desa/[bulan]/angka">) {
   const now = new Date();
-  const { viewer, data } = await loadDesaMonth(params, routes.desaFigures, now);
+  const { viewer, data, chosen, link } = await loadDesaMonth(params, searchParams, routes.desaFigures, now);
   const { period, totals } = data;
   const hadir = totals.absensi?.hadirPct;
   const infaq = totals.infaq?.infaqPct;
   return (
     <AppShell
       wide
-      left={viewer.level === "admin" ? "Beranda" : "Desa"}
+      left={data.desa.name}
       back={viewer.level === "admin" ? routes.home : undefined}
-      right={await desaMonthPicker(period, routes.desaFigures, now)}
+      right={await desaMonthPicker(period, link(routes.desaFigures), now)}
       account={await getAccount(getDb(), viewer)}
       title={
         data.approved === 0
@@ -53,7 +53,7 @@ export default async function DesaFiguresPage({ params }: PageProps<"/desa/[bula
           ? "Angka kelompok muncul di sini setelah KI-nya menyetujui laporan."
           : counted(data)
       }
-      aside={<DesaTabs current="angka" month={period.key} />}
+      aside={<DesaTabs current="angka" month={period.key} desa={chosen} />}
     >
       <DesaTable
         many

@@ -49,12 +49,12 @@ month=$(sql "select p.year || '-' || lpad(p.month::text, 2, '0') from reports r 
 download penerobos-sydney-2 "/laporan/sydney-2/$month/lembar/pdf" sydney-2.pdf 1 "Disetujui KI"
 if pdftotext "$out/sydney-2.pdf" - | grep -q DRAF; then fail "The approved report says DRAF"; fi
 download ku-sydney-1 "/laporan/sydney-1/$month/lembar/pdf" sydney-1-draf.pdf 1 "DRAF - belum disetujui KI"
-download pengurus-desa "/laporan/sydney-2/$month/lembar/pdf" sydney-2-desa.pdf 1 "Disetujui KI"
-download pengurus-desa "/desa/$month/laporan/pdf" desa.pdf 6 "Halaman 6 dari 6"
+download pengurus-desa-timur "/laporan/sydney-2/$month/lembar/pdf" sydney-2-desa.pdf 1 "Disetujui KI"
+download pengurus-desa-timur "/desa/$month/laporan/pdf" desa.pdf 6 "Halaman 6 dari 6"
 
 status penerobos-sydney-1 "/laporan/sydney-2/$month/lembar/pdf" 404
 status penerobos-sydney-1 "/desa/$month/laporan/pdf" 404
-status pengurus-desa "/laporan/sydney-1/$month/lembar/pdf" 307
+status pengurus-desa-timur "/laporan/sydney-1/$month/lembar/pdf" 307
 
 # The fullest report possible still fits on one page.
 sql "delete from report_bullets where report_id = (select r.id from reports r join kelompok k on k.id = r.kelompok_id where k.slug = 'sydney-2' order by r.id desc limit 1);

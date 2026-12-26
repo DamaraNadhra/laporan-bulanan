@@ -7,6 +7,7 @@ import { ButtonLink } from "@/components/ui/button";
 import { PdfLink } from "@/components/ui/pdf-link";
 import { Warning } from "@/components/ui/warning";
 import { getAccount } from "@/lib/data/account";
+import { listDesa, openDesa } from "@/lib/data/desa-list";
 import { listKelompokReports, type ReportView } from "@/lib/data/reports";
 import { getDb } from "@/lib/db/client";
 import { STATE_LABEL } from "@/lib/labels";
@@ -34,10 +35,11 @@ export default async function SheetPage({ params, searchParams }: PageProps<"/la
   const { viewer, sheet } = await loadSheet(params, now);
   const { report } = sheet;
   const { slug, name, timezone } = report.kelompok;
-  const desa = canViewDesa(viewer);
+  const desa = canViewDesa(viewer) ? await openDesa(getDb(), viewer, { id: report.kelompok.desaId }) : null;
+  const board = desa && routes.desaStatus(report.period.key, (await listDesa(getDb(), viewer)).length > 1 ? desa.slug : undefined);
   const shell = {
-    left: desa ? "Desa" : "Laporan",
-    back: desa ? routes.desaStatus(report.period.key) : routes.report(slug, report.period.key),
+    left: desa?.name ?? "Laporan",
+    back: board ?? routes.report(slug, report.period.key),
     right: (
       <MonthPicker
         current={report.period.key}
@@ -56,7 +58,7 @@ export default async function SheetPage({ params, searchParams }: PageProps<"/la
         {...shell}
         title={`Laporan ${name} belum bisa dibuka`}
         lead={`${STATE_LABEL[report.state]}. Isinya bisa dilihat desa setelah KI menyetujui.`}
-        footer={<ButtonLink href={routes.desaStatus(report.period.key)}>Ke papan status</ButtonLink>}
+        footer={<ButtonLink href={board ?? routes.home}>Ke papan status</ButtonLink>}
       >
         <p>
           {report.progress.done} dari {report.progress.total} bagian sudah diisi.

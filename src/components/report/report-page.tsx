@@ -70,7 +70,8 @@ export async function ReportPage({
   isHome?: boolean;
 }) {
   const { kelompok, period, figures } = report;
-  const can = offers(report, viewer);
+  const locked = Boolean(account.lock);
+  const can = offers(report, viewer, locked);
   const earliers = earlierReports(report, all);
   const { previous } = earliers;
   const thisMonth = monthName(period.month);
@@ -78,7 +79,7 @@ export async function ReportPage({
   const checks = figures ? warnings(figures, previous && { figures: previous.figures, monthName: previous.name }) : [];
   const events = viewer.level === "desa" ? [] : await listReportEvents(getDb(), viewer, { kelompokId: kelompok.id, month: period }, now);
   const review = can.review ? checksTitle(checks.length, previous !== null) : null;
-  const otherMonth = isHome && (!can.fill || now >= period.closesAt) ? all.find((r) => r.period.key !== period.key && offers(r, viewer).fill) : undefined;
+  const otherMonth = isHome && (!can.fill || now >= period.closesAt) ? all.find((r) => r.period.key !== period.key && offers(r, viewer, locked).fill) : undefined;
 
   let footer = null;
   if (can.review) footer = <ReviewButtons name={name} revision={report.revision} />;

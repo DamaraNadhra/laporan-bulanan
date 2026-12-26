@@ -8,6 +8,7 @@ import { Button } from "@/components/ui/button";
 import { TextField } from "@/components/ui/field";
 import { Sheet, SheetClose } from "@/components/ui/sheet";
 import { getAccount } from "@/lib/data/account";
+import { listDesa } from "@/lib/data/desa-list";
 import { getAdminPeriod, type AdminPeriod } from "@/lib/data/periods";
 import { listReports, type ReportView } from "@/lib/data/reports";
 import { getDb } from "@/lib/db/client";
@@ -49,7 +50,7 @@ export default async function MonthPage({ params }: PageProps<"/admin/bulan/[bul
           {started ? (
             <>
               <p className={styles.intro}>Ketuk satu kelompok untuk membuka lagi laporannya atau melihat riwayatnya.</p>
-              <ReportRows reports={reports} />
+              <ReportRows reports={reports} desas={await listDesa(db, viewer)} />
             </>
           ) : (
             <p className={styles.intro}>Laporan bisa diisi mulai {when(period.opensAt)}. Batas kirimnya sudah bisa diatur.</p>

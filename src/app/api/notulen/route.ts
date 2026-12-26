@@ -31,6 +31,7 @@ export async function POST(request: Request) {
       getDb(),
       viewer,
       {
+        desaId: Number(form.get("desa")) || null,
         type: form.get("type") as "4s_desa",
         year: Number(form.get("year")),
         month: Number(form.get("month")),

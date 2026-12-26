@@ -14,7 +14,7 @@ export interface PlaceOption {
 }
 
 export interface AccountValues {
-  /** `desa`, `admin`, a kelompok's id, or empty. */
+  /** `admin`, a kelompok's id, `desa-` with a desa's id, or empty. */
   place: string;
   role: UserRole | "";
   name: string;
@@ -28,19 +28,21 @@ const KELOMPOK_ROLES = [
   { value: "pengurus", label: "Pengurus: membantu mengisi" },
 ];
 const DESA_ROLES = [
-  { value: "pengurus", label: "Pengurus desa" },
-  { value: "ku", label: "KU desa" },
+  { value: "pengurus", label: "Pengurus" },
+  { value: "ku", label: "KU" },
 ];
 
 /** The fields of an account, and the user ID that follows from them. */
 export function AccountFields({
   kelompok,
+  desas,
   usernames,
   initial,
   current,
   lockPlace = false,
 }: {
   kelompok: PlaceOption[];
+  desas: PlaceOption[];
   /** User IDs in use. */
   usernames: string[];
   initial: AccountValues;
@@ -51,9 +53,10 @@ export function AccountFields({
 }) {
   const [place, setPlace] = useState(initial.place);
   const [role, setRole] = useState<UserRole | "">(initial.role);
-  const level: UserLevel = place === "desa" || place === "admin" ? place : "kelompok";
+  const desa = desas.find((d) => `desa-${d.id}` === place);
+  const level: UserLevel = desa ? "desa" : place === "admin" ? "admin" : "kelompok";
   const roles = level === "desa" ? DESA_ROLES : KELOMPOK_ROLES;
-  const slug = kelompok.find((k) => String(k.id) === place)?.slug;
+  const slug = desa?.slug ?? kelompok.find((k) => String(k.id) === place)?.slug;
   const unchanged = place === initial.place && role === initial.role;
   const known = place !== "" && (level === "admin" || role !== "");
   const username =
@@ -72,11 +75,11 @@ export function AccountFields({
           placeholder="Pilih dulu"
           onChange={(e) => {
             setPlace(e.target.value);
-            if (e.target.value === "desa" && role !== "ku") setRole(role && "pengurus");
+            if (e.target.value.startsWith("desa-") && role !== "ku") setRole(role && "pengurus");
           }}
           options={[
             ...kelompok.map((k) => ({ value: String(k.id), label: k.name })),
-            { value: "desa", label: "Desa" },
+            ...desas.map((d) => ({ value: `desa-${d.id}`, label: d.name })),
             { value: "admin", label: "Admin" },
           ]}
         />

@@ -12,6 +12,36 @@
   line-height: 1.25;
 }
 
+.parts {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 24px;
+}
+
+.part {
+  margin-bottom: 4px;
+  color: var(--deep);
+  font-size: 1rem;
+  font-weight: 700;
+}
+
+.headline {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 16px;
+}
+
+.headline a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  color: var(--deep);
+  font-weight: 700;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
 .intro {
   margin-bottom: 16px;
   max-width: 60ch;
