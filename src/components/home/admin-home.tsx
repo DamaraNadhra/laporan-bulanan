@@ -144,7 +144,7 @@ export async function AdminHome({ viewer }: { viewer: Viewer }) {
           )}
           {period && (
             <Rows>
-              <Row href={routes.desaStatus(period.key)} icon="chart-column" name="Papan desa" detail="Status, angka, dan laporan desa dalam PDF" />
+              <Row href={routes.desaStatus(period.key)} icon="chart-column" name="Papan desa" detail="Semua kelompok dalam satu lembar, dan laporan desa" />
             </Rows>
           )}
         </div>

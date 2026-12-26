@@ -1,8 +1,9 @@
+import { KelancaranFigures } from "@/components/paper/kelancaran";
 import { Missing, Paper, PaperHeading, Points, Remark } from "@/components/paper/paper";
 import { Icon, ITEM_ICON } from "@/components/ui/icons";
 import type { SheetView } from "@/lib/data/sheet";
 import { FIGURE_LABEL, ITEM_LABEL } from "@/lib/labels";
-import { absensi, infaq, sensusTotal } from "@/lib/report/calc";
+import { absensi, desaTotals, infaq, sensusTotal } from "@/lib/report/calc";
 import { earlierLine, NO_PREVIOUS } from "@/lib/report/compare";
 import { sheetSummary, unrecordedText } from "@/lib/report/sheet-text";
 import { formatNumber, formatPercent } from "@/lib/report/format";
@@ -45,6 +46,8 @@ export function ReportSheet({ sheet, figures, draft }: { sheet: SheetView; figur
         </>
       }
     >
+      <KelancaranFigures totals={desaTotals([figures])} />
+
       <section>
         <div className={styles.headingRow}>
           <PaperHeading icon={ITEM_ICON.absensi}>

@@ -9,17 +9,23 @@ import type { BulletSection } from "@/lib/db/schema";
 import { ITEM_LABEL } from "@/lib/labels";
 import { boardStatus } from "@/lib/report/board";
 import { absensi } from "@/lib/report/calc";
-import { comparisonNotes, counted, coverage, pointCount, totalSource } from "@/lib/report/desa-cells";
+import { comparisonNotes, counted, coverage, hasExtra, pointCount, totalSource } from "@/lib/report/desa-cells";
 import { formatNumber } from "@/lib/report/format";
 import { desaSummary, unrecordedText } from "@/lib/report/sheet-text";
-import type { ItemKey, ReportFigures } from "@/lib/report/types";
+import { EXTRA_ITEM, type ItemKey, type ReportFigures } from "@/lib/report/types";
 import styles from "./desa-report.module.css";
+
+interface Page {
+  item: ItemKey;
+  title: string;
+  content: (data: DesaMonth, now: Date) => ReactNode;
+}
 
 /**
  * The desa report, one entry per page. This is the place to change it when the client sends his own layout:
  * reorder or drop pages, or pick other columns from `COLUMNS`.
  */
-const PAGES: { item: ItemKey; title: string; content: (data: DesaMonth, now: Date) => ReactNode }[] = [
+const PAGES: Page[] = [
   {
     item: "absensi",
     title: "Absensi",
@@ -42,6 +48,8 @@ const PAGES: { item: ItemKey; title: string; content: (data: DesaMonth, now: Dat
   { item: "kendala", title: "Kendala / permasalahan", content: points("kendala") },
   { item: "usulan", title: "Usulan / pertanyaan", content: points("usulan") },
 ];
+/** Only when a kelompok wrote something there, and then with those kelompok only. */
+const EXTRA_PAGE: Page = { item: EXTRA_ITEM, title: ITEM_LABEL[EXTRA_ITEM], content: points(EXTRA_ITEM) };
 
 function figures(columns: Column[], remarks: (f: ReportFigures) => (string | null)[]) {
   return function Figures(data: DesaMonth, now: Date) {
@@ -68,9 +76,10 @@ function figures(columns: Column[], remarks: (f: ReportFigures) => (string | nul
 
 function points(section: BulletSection) {
   return function PointsOfAll(data: DesaMonth, now: Date) {
+    const rows = section === EXTRA_ITEM ? data.rows.filter((r) => r.figures?.[section].points.length) : data.rows;
     return (
       <div>
-        {data.rows.map(({ report, figures }) => {
+        {rows.map(({ report, figures }) => {
           const status = boardStatus(report, now);
           return (
             <section key={report.kelompok.id} className={styles.kelompok}>
@@ -99,13 +108,14 @@ function lead(data: DesaMonth, item: ItemKey) {
 }
 
 export function DesaReport({ data, now }: { data: DesaMonth; now: Date }) {
+  const pages = hasExtra(data) ? [...PAGES, EXTRA_PAGE] : PAGES;
   return (
     <Papers>
-      {PAGES.map(({ item, title, content }, i) => (
+      {pages.map(({ item, title, content }, i) => (
         <Paper
           key={item}
           title={title}
-          month={`Laporan desa, ${data.period.label}`}
+          month={`${data.name}, ${data.period.label}`}
           lead={lead(data, item)}
           footer={
             <>
@@ -114,7 +124,7 @@ export function DesaReport({ data, now }: { data: DesaMonth; now: Date }) {
                 {ITEM_LABEL[item]}, {coverage(data)} sudah disetujui KI
               </span>
               <span>
-                Halaman {i + 1} dari {PAGES.length}
+                Halaman {i + 1} dari {pages.length}
               </span>
             </>
           }

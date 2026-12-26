@@ -37,11 +37,15 @@ Atkinson Hyperlegible Next, self-hosted, with tabular figures. Titles are 800 we
 
 ## A4 pages (`src/components/paper`)
 
-`Paper` is one A4 page with a green header, used by the one-page report and the desa report. Sizes inside are in `em`, because a full page shrinks all its text together until it fits (15px down to 10px). On a phone a page becomes one readable column; parts use `@container paper` for that. When the smallest text is still too much, the page also gives up white space (`data-tight`). A report the KI has not approved gets the draft mark across the page and in the header.
+`Paper` is one A4 page with a green header, used by the one-page report and the desa report. Sizes inside are in `em`, because a full page shrinks all its text together until it fits (15px down to 10px). On a phone a page becomes one readable column; parts use `@container paper` for that. `KelancaranFigures` are the two headline figures of both one-page reports, always as whole percentages with their headcounts. When the smallest text is still too much, the page also gives up white space (`data-tight`). A report the KI has not approved gets the draft mark across the page and in the header.
 
 ## Desa pages
 
-`DesaTabs` (Status, Angka, Laporan) sits beside the title on a desktop and below it on a phone, in `AppShell`'s `aside`. `DesaTable` puts kelompok below each other with the total in green; without room for the columns, each kelompok becomes a block with a label at every figure.
+`DesaTabs` (Papan, Laporan) sits beside the title on a desktop and below it on a phone, in `AppShell`'s `aside`.
+
+`DesaBoard` is prototype B's combined sheet: a column for every kelompok, the desa total at the end. A kelompok's column is tinted and holds figures once its KI has approved; until then it says "Terisi" or, in red, "Belum" for every item. Eight kelompok fit at 1280px. On anything narrower the sheet scrolls sideways, and the names of the rows stay.
+
+The desa report has two forms. `DesaSheet` is the whole desa on one page: people, kelancaran, and the points of all kelompok in one list, each ending in where it is from. Its text stops shrinking at 12px and then goes on to a next page. `DesaReport` has a page for every item. Its `DesaTable` puts kelompok below each other with the total in green; without room for the columns, each kelompok becomes a block with a label at every figure. "Laporan lainnya" is on all of these only when an approved report has it.
 
 ## Filling in a report
 
