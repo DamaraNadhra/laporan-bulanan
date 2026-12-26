@@ -1,0 +1,82 @@
+# Sets up a virtual machine like the server we would rent and runs the real thing on it: setup, deploys, a restore, a reboot.
+# Only for changes that can break that, because it takes a while. By hand: Actions, Server test, Run workflow.
+name: Server test
+
+on:
+  pull_request:
+    paths:
+      - .github/workflows/server-test.yml
+      - .github/workflows/deploy.yml
+      - deploy/**
+      - docker-compose.prod.yml
+      - Dockerfile
+      - drizzle/**
+      - package.json
+      - pnpm-lock.yaml
+      - next.config.ts
+      - scripts/migrate.ts
+      - scripts/user-create.ts
+      - src/start.ts
+      - src/instrumentation.ts
+      - src/lib/seed.ts
+      - src/lib/storage.ts
+      - src/lib/db/**
+      - workers/**
+  workflow_dispatch:
+    inputs:
+      memory:
+        description: Memory of the machine in MB
+        default: "4096"
+      old:
+        description: Version to deploy first (empty for main before this change)
+        default: ""
+
+permissions:
+  contents: read
+
+concurrency:
+  group: server-test-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  server:
+    runs-on: ubuntu-latest
+    timeout-minutes: 50
+    env:
+      VM_MEMORY: ${{ inputs.memory || '4096' }}
+      OLD: ${{ inputs.old }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - run: shellcheck -S warning deploy/laporan deploy/*.sh deploy/test/*.sh
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: sudo apt-get update -qq && sudo apt-get install -y -qq qemu-system-x86 qemu-utils cloud-image-utils libheif-examples libheif-plugin-x265 poppler-utils
+      - name: Room for the machine's disk
+        run: |
+          df -h / /mnt
+          sudo rm -rf /usr/local/lib/android /usr/share/dotnet /usr/share/swift /opt/ghc /usr/local/.ghcup /opt/hostedtoolcache/CodeQL
+          df -h /
+      - name: Start a fresh Ubuntu machine
+        run: deploy/test/vm.sh start
+      - name: Set up, deploy, update, restore
+        timeout-minutes: 42
+        run: deploy/test/run.sh
+      - if: always()
+        run: cat tmp/server-test/memory.md >> "$GITHUB_STEP_SUMMARY" || true
+      - if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: server-test
+          path: |
+            tmp/server-test/*.png
+            tmp/server-test/*.pdf
+            tmp/server-test/*.md
+            tmp/server-test/*.log
+          if-no-files-found: ignore
+          retention-days: 7

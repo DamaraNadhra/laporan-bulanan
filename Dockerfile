@@ -10,7 +10,7 @@ FROM base AS build
 COPY --from=deps /app/node_modules ./node_modules
 COPY . .
 ENV NEXT_TELEMETRY_DISABLED=1
-RUN pnpm build
+RUN pnpm build && pnpm build:tools
 
 # The models that check photos, about 200 MB. A layer of their own, so a new version of the app does not fetch them again.
 FROM base AS models
@@ -29,6 +29,8 @@ COPY --from=build --chown=app:app /app/.next/standalone ./
 COPY --from=build --chown=app:app /app/.next/static ./.next/static
 COPY --from=build /app/public ./public
 COPY --from=build /app/drizzle ./drizzle
+# What deploy/laporan runs on a server: migrating before the switch, and the first admin.
+COPY --from=build /app/tools ./tools
 USER app
 EXPOSE 3000
 CMD ["node", "server.js"]

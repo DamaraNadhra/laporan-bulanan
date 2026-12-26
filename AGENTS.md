@@ -55,13 +55,14 @@ Run `pnpm dev:local` to start (no Docker needed) and `pnpm check` before you pus
 | Notulen | `src/app/notulen/`, data in `src/lib/data/notulen.ts` |
 | Accounts, desa and kelompok, deadlines, unlocking, settings, system lock | `src/app/admin/` |
 | Photos | `src/lib/photos/`, `src/lib/data/photos.ts`, `src/components/photos/`. Limits and results in docs/foto.md |
+| Server, deploys, backups | `deploy/`, `docker-compose.prod.yml` and `src/start.ts`. Explained in docs/deploy.md, tested by `deploy/test/run.sh`. A new place for files or data must be added to `backup` and `restore` in `deploy/laporan` |
 | WhatsApp and reminders | `src/lib/whatsapp/`. `changeReport` queues the notice itself, in the same transaction. Nothing else sends. Setup in docs/whatsapp.md |
 
 ## Shared files
 
 Other people may be changing these at the same time. Keep edits small, add lines instead of reordering, and merge `main` first.
 
-- `src/lib/db/schema.ts` and `drizzle/`: the schema already covers the whole plan. If you do need a migration, merge `main`, then run `pnpm db:generate`. If `main` gained one meanwhile, delete yours and generate it again; never edit a merged migration.
+- `src/lib/db/schema.ts` and `drizzle/`: the schema already covers the whole plan. If you do need a migration, merge `main`, then run `pnpm db:generate`. If `main` gained one meanwhile, delete yours and generate it again; never edit a merged migration. A deploy migrates while the old version still runs, and a failed deploy goes back to it, so a migration must also work with the version before it: add, do not rename or drop.
 - `src/lib/permissions.ts`, `src/lib/labels.ts`, `src/lib/routes.ts`, `src/lib/settings.ts`
 - `src/components/ui/`, `src/app/globals.css`, `package.json`
 - `src/components/home/`: the home page of each role

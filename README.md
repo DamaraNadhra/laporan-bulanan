@@ -67,9 +67,12 @@ While `pnpm dev:local` runs, http://localhost:3100/komponen shows every base com
 
 ## On a server
 
-`docker-compose.yml` is for your own computer. A server needs `DATABASE_URL`, `SEED_DEMO_DATA=false`, HTTPS in front, and no `COOKIE_SECURE` (cookies are then sent over HTTPS only). The proxy must set `X-Forwarded-For`, which the login limit uses. The container migrates the database when it starts. Keep the `files` volume (`STORAGE_DIR`) in the backups: photos are only there. Set `APP_URL` to the public address, or messages are only logged.
+[docs/deploy.md](docs/deploy.md) says what to rent, what it costs, and the steps in order. `docker-compose.yml` is only for your own computer; a server runs `docker-compose.prod.yml` through `deploy/laporan`.
 
-Uploaded PDFs are files in `STORAGE_DIR` (`/data/files` in the container). Mount a volume there, and back it up together with the database.
+- **Deploys:** merging to `main` goes live once CI has passed, but only after someone sets `DEPLOY_HOST`. Until then the Deploy workflow does nothing.
+- **Demo data:** production sets `SEED_DEMO_DATA=never`. The app then does not start with a demo account in the database.
+- **Backups:** the database and the uploaded files, every night and before every deploy.
+- **The Server test workflow** does all of it on a virtual machine: setup, first start, an update, two failed updates, a restore and a reboot. It runs when files that matter for this change.
 
 Never put real passwords, the default password pattern, names or phone numbers in this repo. Admin fills in the pattern under Pengaturan, and it stays in the database.
 
