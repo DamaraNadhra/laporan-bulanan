@@ -1,3 +1,4 @@
+import { randomUUID } from "node:crypto";
 import http from "node:http";
 import type { AddressInfo } from "node:net";
 
@@ -90,7 +91,7 @@ export async function startFakeWaha({ port = 0, host = "127.0.0.1", status = nul
       });
       if (fake.mode === "lost") return res.destroy();
       if (fake.mode === "slow") return;
-      return json(201, { id: `true_${body.chatId}_${fake.sent.length}`, fromMe: true });
+      return json(201, { id: `true_${body.chatId}_${randomUUID()}`, fromMe: true });
     }
     return json(404, { message: "Not found" });
   });
