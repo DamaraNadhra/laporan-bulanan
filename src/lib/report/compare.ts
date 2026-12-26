@@ -1,4 +1,4 @@
-import { change, headcount, sensusTotal } from "./calc";
+import { absensiSum, change, headcount, sensusTotal } from "./calc";
 import { formatNumber, formatPercent } from "./format";
 import { isItemDone } from "./progress";
 import type { ItemKey, ReportFigures } from "./types";
@@ -25,6 +25,16 @@ export function earlierReports(report: Pick<ReportView, "period">, all: ReportVi
 
 /** Where a comparison with last month would be. */
 export const NO_PREVIOUS = "Belum ada bulan lalu yang disetujui untuk dibandingkan.";
+
+/**
+ * What stands below absensi when nothing needs a second look. The good news waits until all five figures are there:
+ * `calm` says that they give no warning.
+ */
+export function absensiNote(r: ReportFigures, previous: Earlier | null, calm: boolean): string | null {
+  const fine = calm && isItemDone(r, "absensi");
+  const parts = [fine && absensiSum(r) === 100 && "Jumlahnya sudah pas.", previous ? fine && `Tidak jauh beda dari ${previous.name}.` : NO_PREVIOUS];
+  return parts.filter(Boolean).join(" ") || null;
+}
 
 /** `sensus` is a headcount whose change is also given as a percentage. */
 export type FigureKind = "count" | "percent" | "sensus";
