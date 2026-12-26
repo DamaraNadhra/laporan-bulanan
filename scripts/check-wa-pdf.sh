@@ -37,6 +37,10 @@ before=$(docker compose exec -T app sh -c 'find /data /tmp -name "*.pdf" | wc -l
 queue() { sql "insert into message_outbox (key, kind, to_user_id, to_phone, body, report_id) select '$1:event-$event:user-' || id || '$3', '$1', id, coalesce(phone, '61491570110'), 'Percobaan', $report from users where username = '$2'"; }
 queue approved penerobos-sydney-2 ""
 queue approved imam-sydney-2 ""
+# The same kelompok over three months, asked for by its KI.
+month=$(sql "select p.year || '-' || lpad(p.month::text, 2, '0') from reports r join periods p on p.id = r.period_id where r.id = $report")
+range="$(date -u -d "$month-01 -2 months" +%Y-%m)_$month"
+sql "insert into message_outbox (key, kind, to_user_id, to_phone, body) select 'own_period:kelompok-' || kelompok_id || ':range-$range:user-' || id || ':ask-1', 'own_period', id, phone, 'Percobaan' from users where username = 'imam-sydney-2'"
 # Someone of another kelompok, as if a notice were made for the wrong person. It must never leave.
 sql "update users set phone = '61491570110' where username = 'penerobos-brisbane'"
 queue own_report penerobos-brisbane ":ask-1"
@@ -47,23 +51,24 @@ for _ in $(seq 60); do
 done
 sleep 25 # One more round of the scheduler: nothing may go out twice.
 sql "select kind, to_user_id, status, attempts, coalesce(last_error, '-') from message_outbox order by id"
-[ "$(sql "select string_agg(status::text, ' ' order by id) from message_outbox")" = "sent sent logged" ] || fail "The messages did not end as sent, sent and logged"
+[ "$(sql "select string_agg(status::text, ' ' order by id) from message_outbox")" = "sent sent sent logged" ] || fail "The messages did not end as three times sent, then logged"
 sent=$(fake "")
 echo "$sent"
-[ "$(grep -o '"chatId"' <<<"$sent" | wc -l | tr -d ' ')" = 2 ] || fail "Not exactly two messages went out"
+[ "$(grep -o '"chatId"' <<<"$sent" | wc -l | tr -d ' ')" = 3 ] || fail "Not exactly three messages went out"
 grep -q '61491570110' <<<"$sent" && fail "A PDF went to someone of another kelompok"
 
-for n in 1 2; do
+for n in 1 2 3; do
   fake "/file/$n" >"$out/whatsapp-$n.pdf"
-  pdfinfo "$out/whatsapp-$n.pdf" | grep -Eq '^Pages: +1$' || fail "The PDF should have one page"
+  # Over three months the text may need a second page.
+  pdfinfo "$out/whatsapp-$n.pdf" | grep -Eq "^Pages: +$([ "$n" = 3 ] && echo '[12]' || echo 1)$" || fail "PDF $n has the wrong number of pages"
   pdffonts "$out/whatsapp-$n.pdf" | grep -q Atkinson || fail "The PDF does not use our font"
-  pdftotext -layout "$out/whatsapp-$n.pdf" - | grep -q "Disetujui KI" || fail "The PDF is not the approved report"
+  expected=$([ "$n" = 3 ] && echo "3 dari 3 bulan disetujui KI" || echo "Disetujui KI")
+  pdftotext -layout "$out/whatsapp-$n.pdf" - | grep -q "$expected" || fail "PDF $n does not say: $expected"
   if pdftotext "$out/whatsapp-$n.pdf" - | grep -q DRAF; then fail "The PDF says DRAF"; fi
 done
 
 # The page is still closed to anyone without a login, also with a made-up pass.
-month=$(sql "select p.year || '-' || lpad(p.month::text, 2, '0') from reports r join periods p on p.id = r.period_id where r.id = $report")
-for page in "/laporan/sydney-2/$month/lembar" "/laporan/sydney-2/$month/lembar/pdf" "/desa/$month/laporan"; do
+for page in "/laporan/sydney-2/$month/lembar" "/laporan/sydney-2/$month/lembar/pdf" "/desa/$month/laporan" "/laporan/sydney-2/periode/$range" "/laporan/sydney-2/periode/$range/pdf" "/desa/periode/$range"; do
   code=$(curl -sS -o /dev/null -w '%{http_code}' -H "Cookie: laporan_cetak=$(openssl rand -hex 32)" "$app$page")
   [ "$code" = 307 ] || fail "$page answered $code without a login"
 done

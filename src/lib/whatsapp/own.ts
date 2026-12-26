@@ -1,10 +1,12 @@
 import { and, asc, desc, eq, sql } from "drizzle-orm";
 import { getDesaMonth } from "@/lib/data/desa";
+import { getDesaPeriod, getKelompokPeriod } from "@/lib/data/period-report";
 import { getReport, type ReportRef } from "@/lib/data/reports";
 import { kelompok, messageOutbox, reportEvents, users } from "@/lib/db/schema";
 import type { Db } from "@/lib/db/types";
 import { NotFoundError, RuleError } from "@/lib/errors";
 import type { Viewer } from "@/lib/permissions";
+import { rangeKey, rangeLabel, type MonthRange } from "@/lib/report/range";
 import { routes } from "@/lib/routes";
 import { formatTime, monthLabel, SYDNEY, type Month } from "@/lib/time";
 import type { OutboxNote } from "./dispatch";
@@ -16,11 +18,11 @@ import { about, appUrl } from "./notices";
 export const ASK_AGAIN_AFTER_MS = 10 * 60_000;
 
 interface Wish {
-  kind: "own_report" | "own_desa";
+  kind: "own_report" | "own_desa" | "own_period" | "own_desa_period";
   about: string;
   body: string;
   reportId?: number;
-  periodId: number;
+  periodId?: number;
 }
 
 /** Queues one PDF to the number on this person's own account. There is no way to name another number. */
@@ -71,6 +73,26 @@ export async function askForDesa(db: Db, viewer: Viewer, month: Month, now = new
   if (!approved) throw new RuleError("not_approved", "Belum ada laporan yang disetujui KI, jadi belum bisa dikirim.");
   const link = appUrl() + routes.desaReport(period.key);
   return ask(db, viewer, { kind: "own_desa", about: `period-${period.id}`, body: messages.own_desa({ month: monthLabel(month), link }), periodId: period.id }, now);
+}
+
+const NO_MONTHS = "Belum ada bulan yang disetujui KI dalam periode ini, jadi belum bisa dikirim.";
+
+/** One kelompok over several months, for anyone who may open it. */
+export async function askForPeriod(db: Db, viewer: Viewer, ref: { kelompokId: number; range: MonthRange }, now = new Date()): Promise<number> {
+  const { kelompok: k, months } = await getKelompokPeriod(db, viewer, ref, now);
+  if (!months.length) throw new RuleError("not_approved", NO_MONTHS);
+  const key = rangeKey(ref.range);
+  const body = messages.own_period({ kelompok: k.name, period: rangeLabel(ref.range), link: appUrl() + routes.period(k.slug, key) });
+  return ask(db, viewer, { kind: "own_period", about: `kelompok-${k.id}:range-${key}`, body }, now);
+}
+
+/** The desa over several months, for desa and admin. */
+export async function askForDesaPeriod(db: Db, viewer: Viewer, range: MonthRange, now = new Date()): Promise<number> {
+  const { sensus } = await getDesaPeriod(db, viewer, range, now);
+  if (!sensus) throw new RuleError("not_approved", NO_MONTHS);
+  const key = rangeKey(range);
+  const body = messages.own_desa_period({ period: rangeLabel(range), link: appUrl() + routes.desaPeriod(key) });
+  return ask(db, viewer, { kind: "own_desa_period", about: `range-${key}`, body }, now);
 }
 
 export interface OwnResult {

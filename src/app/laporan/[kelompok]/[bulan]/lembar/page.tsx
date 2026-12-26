@@ -1,7 +1,6 @@
 import type { Metadata } from "next";
 import { Papers } from "@/components/paper/paper";
-import { MonthPicker } from "@/components/report/month-picker";
-import { monthChoices } from "@/components/report/report-page";
+import { PeriodPicker } from "@/components/report/period-picker";
 import { AppShell } from "@/components/ui/app-shell";
 import { ButtonLink } from "@/components/ui/button";
 import { PdfLink } from "@/components/ui/pdf-link";
@@ -15,6 +14,7 @@ import { PDF_FAILED } from "@/lib/pdf-response";
 import { canViewDesa } from "@/lib/permissions";
 import { routes } from "@/lib/routes";
 import { formatDateTime } from "@/lib/time";
+import { periodChoice } from "../../periode/choice";
 import { sendSheetAction } from "./actions";
 import { loadSheet } from "./load";
 import { PhotoPages } from "./photo-pages";
@@ -41,13 +41,7 @@ export default async function SheetPage({ params, searchParams }: PageProps<"/la
     left: desa ? "Desa" : "Laporan",
     back: desa ? routes.desaStatus(report.period.key) : routes.report(slug, report.period.key),
     right: (
-      <MonthPicker
-        current={report.period.key}
-        months={monthChoices(await listKelompokReports(getDb(), viewer, report.kelompok.id, now)).map((m) => ({
-          ...m,
-          href: routes.sheet(slug, m.key),
-        }))}
-      />
+      <PeriodPicker current={report.period.key} choice={periodChoice(slug, await listKelompokReports(getDb(), viewer, report.kelompok.id, now), now)} />
     ),
     account: await getAccount(getDb(), viewer),
   };

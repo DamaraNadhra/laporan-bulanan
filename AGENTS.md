@@ -38,6 +38,7 @@ Run `pnpm dev:local` to start (no Docker needed) and `pnpm check` before you pus
 - Desa pages and totals use approved reports only: `getDesaMonth` in `src/lib/data/desa.ts`. The order and columns of the desa report per item are the `PAGES` list in `src/app/desa/[bulan]/laporan/desa-report.tsx`; the one-page form is `desa-sheet.tsx`.
 - "Kelancaran absensi/sambung" is hadir plus terlambat, from headcounts: `kelancaran` in `src/lib/report/calc.ts`. Points of several reports in one list, with any label in brackets: `mergePoints` in `src/lib/report/merged-points.ts`.
 - Comparisons with an earlier month use approved reports only: `earlierReports` in `src/lib/report/compare.ts`, `getSheet` and `getDesaMonth`. The words for a change (`naik 1 (0,7%) dari Februari`) all come from `compare.ts`.
+- Over several months absensi and infaq add up, with percentages from the sums. Sensus never does: it is the last approved month of each kelompok, compared with the month before the period. See `periodTotals`.
 - Do not link to a `/pdf` address with `next/link`: it prefetches, which makes the PDF. Use `PdfLink`, or `PdfChoices` where people can also have it sent to their own WhatsApp.
 - Show times in the kelompok's timezone. Months and deadlines use Sydney time (`src/lib/time.ts`).
 - Interface text is Indonesian. Labels used in more than one place are in `src/lib/labels.ts`.
@@ -51,6 +52,7 @@ Run `pnpm dev:local` to start (no Docker needed) and `pnpm check` before you pus
 | Report form, KI review | `src/app/laporan/[kelompok]/[bulan]/` and `src/components/report/`. What a person may do right now is `offers()` in `src/lib/report/overview.ts` |
 | One-page report and its PDF | `src/app/laporan/[kelompok]/[bulan]/lembar/` |
 | Desa board and both desa PDFs | `src/app/desa/` |
+| Report over several months | `src/app/laporan/[kelompok]/periode/` and `src/app/desa/periode/`, sums in `src/lib/report/period.ts`, ranges and their names in `src/lib/report/range.ts` |
 | Notulen | `src/app/notulen/`, data in `src/lib/data/notulen.ts` |
 | Accounts, deadlines, unlocking, settings | `src/app/admin/` |
 | Photos | `src/lib/photos/`, `src/lib/data/photos.ts`, `src/components/photos/`. Limits and results in docs/foto.md |

@@ -1,10 +1,11 @@
-import { and, asc, desc, eq } from "drizzle-orm";
+import { and, asc, between, desc, eq, sql, type SQL } from "drizzle-orm";
 import { readAccount } from "@/lib/auth/session";
 import { kelompok, periods, reportEvents, reports, users } from "@/lib/db/schema";
 import type { Db } from "@/lib/db/types";
-import { canSeeFigures, canViewDesa, type Viewer } from "@/lib/permissions";
+import { canSeeFigures, canViewDesa, canViewKelompok, type Viewer } from "@/lib/permissions";
+import { parseSeveral, rangeFile, rangeKey, type MonthRange } from "@/lib/report/range";
 import { routes } from "@/lib/routes";
-import { monthKey } from "@/lib/time";
+import { addMonths, compareMonths, monthKey } from "@/lib/time";
 import type { OutboxRow } from "./notices";
 import { NotSentError, type OutgoingFile } from "./types";
 
@@ -28,7 +29,10 @@ const PRINTS = 3;
 export async function attachmentOf(db: Db, row: OutboxRow): Promise<Attachment | null> {
   const viewer = row.toUserId === null ? null : await readAccount(db, row.toUserId);
   if (!viewer) return null;
-  return row.kind === "own_desa" ? desaPdf(db, viewer, row) : reportPdf(db, viewer, row);
+  if (row.kind === "own_desa") return desaPdf(db, viewer, row);
+  if (row.kind === "own_period") return periodPdf(db, viewer, row);
+  if (row.kind === "own_desa_period") return desaPeriodPdf(db, viewer, row);
+  return reportPdf(db, viewer, row);
 }
 
 async function reportPdf(db: Db, viewer: Viewer, row: OutboxRow): Promise<Attachment | null> {
@@ -62,9 +66,50 @@ async function desaPdf(db: Db, viewer: Viewer, row: OutboxRow): Promise<Attachme
   return {
     path: routes.desaReport(month),
     name: `laporan-desa-${month}.pdf`,
-    version: approved.map((r) => `${r.id}-${r.revision}-${r.at?.getTime()}`).join(","),
+    version: versionOf(approved),
   };
 }
+
+async function periodPdf(db: Db, viewer: Viewer, row: OutboxRow): Promise<Attachment | null> {
+  const id = Number(/:kelompok-(\d+):/.exec(row.key)?.[1]);
+  const range = rangeOf(row);
+  if (!id || !range || !canViewKelompok(viewer, id)) return null;
+  const [found] = await db.select({ slug: kelompok.slug }).from(kelompok).where(eq(kelompok.id, id));
+  const version = await approvedIn(db, range, eq(kelompok.id, id));
+  if (!found || !version) return null;
+  return { path: routes.period(found.slug, rangeKey(range)), name: `laporan-${found.slug}-${rangeFile(range)}.pdf`, version };
+}
+
+async function desaPeriodPdf(db: Db, viewer: Viewer, row: OutboxRow): Promise<Attachment | null> {
+  const range = rangeOf(row);
+  if (!range || !canViewDesa(viewer)) return null;
+  const version = await approvedIn(db, range, eq(kelompok.active, true));
+  if (!version) return null;
+  return { path: routes.desaPeriod(rangeKey(range)), name: `laporan-desa-${rangeFile(range)}.pdf`, version };
+}
+
+/** The months a message over several months is about. They are only in its key. */
+const rangeOf = (row: OutboxRow) => parseSeveral(/:range-([\d_-]+):/.exec(row.key)?.[1] ?? "");
+
+/**
+ * Which approvals stand behind a report over `range`, as its version. The month before counts too, because sensus is
+ * compared with it. Null when nothing in the range itself is approved.
+ */
+async function approvedIn(db: Db, range: MonthRange, which: SQL): Promise<string | null> {
+  const before = addMonths(range.from, -1);
+  const number = sql`${periods.year} * 12 + ${periods.month}`;
+  const rows = await db
+    .select({ id: reports.id, revision: reports.revision, at: reports.approvedAt, year: periods.year, month: periods.month })
+    .from(reports)
+    .innerJoin(kelompok, eq(kelompok.id, reports.kelompokId))
+    .innerJoin(periods, eq(periods.id, reports.periodId))
+    .where(and(which, eq(reports.status, "approved"), between(number, before.year * 12 + before.month, range.to.year * 12 + range.to.month)))
+    .orderBy(asc(reports.id));
+  return rows.some((r) => compareMonths(r, range.from) >= 0) ? versionOf(rows) : null;
+}
+
+const versionOf = (approved: { id: number; revision: number; at: Date | null }[]) =>
+  approved.map((r) => `${r.id}-${r.revision}-${r.at?.getTime()}`).join(",");
 
 /** Null as well once admin has given the account another number. */
 async function sendable(db: Db, row: OutboxRow) {

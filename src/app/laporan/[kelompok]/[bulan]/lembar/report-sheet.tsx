@@ -7,16 +7,47 @@ import { absensi, desaTotals, infaq, sensusTotal } from "@/lib/report/calc";
 import { earlierLine, NO_PREVIOUS } from "@/lib/report/compare";
 import { sheetSummary, unrecordedText } from "@/lib/report/sheet-text";
 import { formatNumber, formatPercent } from "@/lib/report/format";
-import { ABSENSI_FIELDS, BULLET_SECTIONS, SENSUS_FIELDS, type ReportFigures } from "@/lib/report/types";
+import { ABSENSI_FIELDS, BULLET_SECTIONS, SENSUS_FIELDS, type AbsensiField, type ReportFigures } from "@/lib/report/types";
 import { formatDate } from "@/lib/time";
 import styles from "./report-sheet.module.css";
 
-function Line({ name, value }: { name: string; value: string }) {
+type AbsensiPercent = Record<AbsensiField, number | null>;
+
+export function Line({ name, value }: { name: string; value: string }) {
   return (
     <p className={styles.line}>
       <span>{name}</span>
       <strong>{value}</strong>
     </p>
+  );
+}
+
+/**
+ * The four groups of absensi as bars. `before` puts a mark where each stood in the month to compare with. `unit` follows
+ * each number.
+ */
+export function AbsensiBars({ people, percent, before, unit = "orang" }: { people: number[]; percent: AbsensiPercent; before?: AbsensiPercent | null; unit?: string }) {
+  return (
+    <div className={styles.bars}>
+      {ABSENSI_FIELDS.map((field, n) => {
+        const mark = before?.[field] ?? null;
+        return (
+          <div key={field} className={styles.bar}>
+            <p>
+              <strong>{FIGURE_LABEL[field]}</strong>
+              <span>
+                {formatNumber(people[n] ?? 0)} {unit}
+              </span>
+              <strong className={styles.percent}>{formatPercent(percent[field] ?? 0)}</strong>
+            </p>
+            <div className={styles.track}>
+              <span style={{ width: `${percent[field] ?? 0}%` }} />
+              {mark !== null && <i style={{ left: `${mark}%` }} />}
+            </div>
+          </div>
+        );
+      })}
+    </div>
   );
 }
 
@@ -60,24 +91,7 @@ export function ReportSheet({ sheet, figures, draft }: { sheet: SheetView; figur
           )}
         </div>
         {people ? (
-          <div className={styles.bars}>
-            {ABSENSI_FIELDS.map((field, n) => {
-              const before = lastMonth?.figures[field] ?? null;
-              return (
-                <div key={field} className={styles.bar}>
-                  <p>
-                    <strong>{FIGURE_LABEL[field]}</strong>
-                    <span>{formatNumber(people[n] ?? 0)} orang</span>
-                    <strong className={styles.percent}>{formatPercent(figures[field] ?? 0)}</strong>
-                  </p>
-                  <div className={styles.track}>
-                    <span style={{ width: `${figures[field]}%` }} />
-                    {before !== null && <i style={{ left: `${before}%` }} />}
-                  </div>
-                </div>
-              );
-            })}
-          </div>
+          <AbsensiBars people={people} percent={figures} before={lastMonth?.figures} />
         ) : (
           <Missing />
         )}

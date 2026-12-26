@@ -7,6 +7,8 @@ export const NOTICE_KINDS = [
   "reopened",
   "own_report",
   "own_desa",
+  "own_period",
+  "own_desa_period",
   "remind_penerobos",
   "remind_ki_copy",
   "remind_ki_waiting",
@@ -16,7 +18,7 @@ export const NOTICE_KINDS = [
 export type NoticeKind = (typeof NOTICE_KINDS)[number];
 
 /** Messages with a PDF attached. */
-export const hasPdf = (kind: string) => kind === "approved" || kind === "own_report" || kind === "own_desa";
+export const hasPdf = (kind: string) => kind === "approved" || kind.startsWith("own_");
 
 const MAX_NOTE = 600;
 
@@ -61,6 +63,19 @@ export const messages = {
   own_desa: ({ month, link }: Pick<About, "month" | "link">) =>
     letter(
       `Ini PDF laporan desa ${month} yang Anda minta. Isinya laporan kelompok yang sudah disetujui KI saat pesan ini dikirim.`,
+      `Lihat laporan:\n${link}`,
+    ),
+
+  /** `period` is `Januari–Maret 2027`. */
+  own_period: ({ kelompok, period, link }: { kelompok: string; period: string; link: string }) =>
+    letter(
+      `Ini PDF laporan ${period} kelompok ${kelompok} yang Anda minta. Isinya laporan bulanan yang sudah disetujui KI saat pesan ini dikirim.`,
+      `Lihat laporan:\n${link}`,
+    ),
+
+  own_desa_period: ({ period, link }: { period: string; link: string }) =>
+    letter(
+      `Ini PDF laporan desa ${period} yang Anda minta. Isinya laporan kelompok yang sudah disetujui KI saat pesan ini dikirim.`,
       `Lihat laporan:\n${link}`,
     ),
 

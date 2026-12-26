@@ -10,6 +10,8 @@ export const KIND_LABEL: Record<NoticeKind, string> = {
   reopened: "Laporan dibuka lagi",
   own_report: "PDF laporan, diminta sendiri",
   own_desa: "PDF desa, diminta sendiri",
+  own_period: "PDF beberapa bulan, diminta sendiri",
+  own_desa_period: "PDF desa beberapa bulan, diminta sendiri",
   remind_penerobos: "Pengingat kirim laporan",
   remind_ki_copy: "Tembusan pengingat untuk KI",
   remind_ki_waiting: "Pengingat KI, sudah 24 jam",

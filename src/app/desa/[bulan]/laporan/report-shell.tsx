@@ -1,6 +1,8 @@
 import Link from "next/link";
 import { DesaTabs } from "@/components/desa/desa-tabs";
 import { desaMonthPicker } from "@/components/desa/month-picker";
+import { desaPeriodChoice } from "@/components/desa/period-choice";
+import { PeriodPicker } from "@/components/report/period-picker";
 import { AppShell } from "@/components/ui/app-shell";
 import { Icon } from "@/components/ui/icons";
 import { PdfLink } from "@/components/ui/pdf-link";
@@ -40,7 +42,7 @@ export async function ReportShell({
       papers={approved > 0}
       left={viewer.level === "admin" ? "Beranda" : data.name}
       back={viewer.level === "admin" ? routes.home : undefined}
-      right={await desaMonthPicker(period, onePage ? routes.desaReport : routes.desaItems, now)}
+      right={onePage ? <PeriodPicker current={period.key} choice={await desaPeriodChoice(now)} /> : await desaMonthPicker(period, routes.desaItems, now)}
       account={await getAccount(getDb(), viewer)}
       title={approved === 0 ? `Belum ada laporan ${period.label}` : approved === rows.length ? "Laporan desa sudah lengkap" : "Laporan desa belum lengkap"}
       lead={approved === 0 ? "Laporan desa dibuat dari laporan kelompok yang sudah disetujui KI." : counted(data)}
