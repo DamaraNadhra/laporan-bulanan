@@ -9,6 +9,7 @@ import { cleanPhoto } from "@/lib/photos/image";
 import { MAX_CAPTION, MAX_PHOTO_BYTES, MAX_PHOTOS } from "@/lib/photos/limits";
 import { isEditable } from "@/lib/report/state";
 import type { ItemKey } from "@/lib/report/types";
+import { assertUnlocked } from "@/lib/settings";
 import { deleteFile, openFile, saveFile } from "@/lib/storage";
 import { monthLabel } from "@/lib/time";
 import { changeReportPart, getReport, type ReportRef } from "./reports";
@@ -43,10 +44,10 @@ async function deleteFiles(key: string) {
   await deleteFile(smallKey(key));
 }
 
-type ReportNow = Pick<ReportRow, "kelompokId" | "status" | "approvedAt">;
+type ReportNow = Pick<ReportRow, "kelompokId" | "status" | "approvedAt"> & { desaId: number };
 
 /** The KI approved the report before this photo passed. It joins the report when the KI approves again. */
-const afterApproval = (photo: Pick<PhotoRow, "moderatedAt">, report: ReportNow) =>
+const afterApproval = (photo: Pick<PhotoRow, "moderatedAt">, report: Pick<ReportNow, "status" | "approvedAt">) =>
   report.status === "approved" && report.approvedAt !== null && photo.moderatedAt !== null && photo.moderatedAt > report.approvedAt;
 
 function toView(viewer: Viewer, row: PhotoRow, report: ReportNow): PhotoView {
@@ -75,7 +76,7 @@ export async function listPhotos(db: Db, viewer: Viewer, ref: ReportRef, now = n
     .from(reportPhotos)
     .where(and(eq(reportPhotos.reportId, report.id), viewer.level === "desa" ? eq(reportPhotos.moderation, "approved") : ne(reportPhotos.moderation, "rejected")))
     .orderBy(asc(reportPhotos.position), asc(reportPhotos.id));
-  const photos = rows.map((row) => toView(viewer, row, { ...report, kelompokId: ref.kelompokId }));
+  const photos = rows.map((row) => toView(viewer, row, { ...report, kelompokId: ref.kelompokId, desaId: report.kelompok.desaId }));
   return viewer.level === "desa" ? photos.filter((p) => p.state === "approved") : photos;
 }
 
@@ -90,6 +91,7 @@ export async function addPhoto(
   const now = at ?? new Date();
   const report = await getReport(db, viewer, ref, now);
   assertAllowed(canEditReport(viewer, ref.kelompokId));
+  await assertUnlocked(db, viewer);
   if (!isEditable(report.state)) throw new RuleError("not_editable", "Laporan sedang tidak bisa diubah.");
   if (file.bytes.byteLength > MAX_PHOTO_BYTES) throw new RuleError("too_large", "Foto lebih dari 10 MB. Pilih foto yang lebih kecil.");
   if (report.id !== null && (await countPhotos(db, report.id)) >= MAX_PHOTOS) throw full();
@@ -161,7 +163,7 @@ export async function addPhoto(
     await deleteFiles(key);
     return { photo: null, rejected: reason };
   }
-  return { photo: toView(viewer, checked ?? row, { ...report, kelompokId: ref.kelompokId }), rejected: null };
+  return { photo: toView(viewer, checked ?? row, { ...report, kelompokId: ref.kelompokId, desaId: report.kelompok.desaId }), rejected: null };
 }
 
 async function countPhotos(db: Db, reportId: number) {
@@ -216,9 +218,10 @@ export async function removePhoto(db: Db, viewer: Viewer, ref: ReportRef, id: nu
 /** The picture itself. Every request asks again whether this person may see it now. */
 export async function openPhoto(db: Db, viewer: Viewer, id: number, size: "full" | "small") {
   const [row] = await db
-    .select({ photo: reportPhotos, report: { kelompokId: reports.kelompokId, status: reports.status, approvedAt: reports.approvedAt } })
+    .select({ photo: reportPhotos, report: { kelompokId: reports.kelompokId, desaId: kelompok.desaId, status: reports.status, approvedAt: reports.approvedAt } })
     .from(reportPhotos)
     .innerJoin(reports, eq(reports.id, reportPhotos.reportId))
+    .innerJoin(kelompok, eq(kelompok.id, reports.kelompokId))
     .where(eq(reportPhotos.id, id));
   const allowed = row && canSeePhoto(viewer, { ...row.photo, ...row.report, afterApproval: afterApproval(row.photo, row.report) });
   const file = allowed ? await openFile(size === "small" ? smallKey(row.photo.storageKey) : row.photo.storageKey) : null;

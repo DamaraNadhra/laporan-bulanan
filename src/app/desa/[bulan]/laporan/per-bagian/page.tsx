@@ -4,17 +4,17 @@ import { loadDesaMonth } from "../../../load";
 import { DesaReport } from "../desa-report";
 import { ReportShell } from "../report-shell";
 
-export async function generateMetadata({ params }: PageProps<"/desa/[bulan]/laporan/per-bagian">): Promise<Metadata> {
-  const { data } = await loadDesaMonth(params, routes.desaItems, new Date());
+export async function generateMetadata({ params, searchParams }: PageProps<"/desa/[bulan]/laporan/per-bagian">): Promise<Metadata> {
+  const { data } = await loadDesaMonth(params, searchParams, routes.desaItems, new Date());
   return { title: `Laporan ${data.name} per bagian, ${data.period.label}` };
 }
 
 /** Every item on its own page, all kelompok side by side. What is on the papers here is also the PDF. */
 export default async function DesaReportPage({ params, searchParams }: PageProps<"/desa/[bulan]/laporan/per-bagian">) {
   const now = new Date();
-  const { viewer, data } = await loadDesaMonth(params, routes.desaItems, now);
+  const { viewer, data, chosen } = await loadDesaMonth(params, searchParams, routes.desaItems, now);
   return (
-    <ReportShell viewer={viewer} data={data} now={now} search={await searchParams} form="items">
+    <ReportShell viewer={viewer} data={data} chosen={chosen} now={now} search={await searchParams} form="items">
       <DesaReport data={data} now={now} />
     </ReportShell>
   );

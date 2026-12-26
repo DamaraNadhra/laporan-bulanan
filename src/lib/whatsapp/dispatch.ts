@@ -20,7 +20,7 @@ const MAX_TRIES = 3;
 const LOCK = 7_310_142;
 
 /** Stored in `lastError`, shown through lib/whatsapp/log.ts. */
-export type OutboxNote = "not_connected" | NotSentReason | "no_answer";
+export type OutboxNote = "not_connected" | Exclude<NotSentReason, "locked"> | "no_answer";
 
 export interface DispatchOptions {
   now?: () => Date;
@@ -59,10 +59,12 @@ type Next = { do: "send"; row: OutboxRow } | { do: "again" } | { do: "wait" } | 
 function takeNext(db: Db, connected: boolean, now: Date, gapMs: number): Promise<Next> {
   return db.transaction(async (tx): Promise<Next> => {
     await tx.execute(sql`select pg_advisory_xact_lock(${LOCK})`);
+    const { whatsappSending, systemLocked } = await getSettings(tx);
     const [row] = await tx
       .select()
       .from(messageOutbox)
-      .where(and(eq(messageOutbox.status, "pending"), lte(messageOutbox.sendAfter, now)))
+      // Nobody can act on a message while the system is locked, so everything but a test waits until it opens.
+      .where(and(eq(messageOutbox.status, "pending"), lte(messageOutbox.sendAfter, now), systemLocked ? eq(messageOutbox.kind, "test") : undefined))
       .orderBy(asc(messageOutbox.sendAfter), asc(messageOutbox.id))
       .limit(1);
     if (!row) return { do: "stop" };
@@ -72,7 +74,6 @@ function takeNext(db: Db, connected: boolean, now: Date, gapMs: number): Promise
       await set(tx, row.id, { status: "logged", lastError: "obsolete" satisfies OutboxNote });
       return { do: "again" };
     }
-    const { whatsappSending } = await getSettings(tx);
     const [on] = await tx.select({ since: settings.updatedAt }).from(settings).where(eq(settings.key, "whatsappSending"));
     if (!whatsappSending || !hasAppUrl() || !on || row.createdAt < on.since) {
       await set(tx, row.id, { status: "logged" });
@@ -136,6 +137,10 @@ async function send(db: Db, whatsapp: WhatsApp, row: OutboxRow, now: () => Date,
     }
     if (error.reason === "obsolete") {
       await set(db, row.id, { status: "logged", lastError: "obsolete" satisfies OutboxNote });
+      return;
+    }
+    if (error.reason === "locked") {
+      await set(db, row.id, { status: "pending", attempts: row.attempts - 1 });
       return;
     }
     console.error(`WhatsApp message ${row.id} was not sent:`, error.message);

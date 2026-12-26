@@ -1,4 +1,6 @@
+import { and, eq, like, lt } from "drizzle-orm";
 import { unknownFields } from "@/lib/auth/password-pattern";
+import { messageOutbox } from "@/lib/db/schema";
 import type { Db } from "@/lib/db/types";
 import { RuleError } from "@/lib/errors";
 import { assertAllowed, canManageSettings, type Viewer } from "@/lib/permissions";
@@ -19,6 +21,23 @@ export async function setWhatsappSending(db: Db, viewer: Viewer, on: boolean) {
     if ((await getSettings(tx)).whatsappSending === on) return;
     await setSetting(tx, viewer, "whatsappSending", on);
     await record(tx, viewer, `${on ? "menyalakan" : "mematikan"} pengiriman WhatsApp`);
+  });
+}
+
+/** Stops every change by anyone but admin, or allows them again. The checks are `assertUnlocked`. No WhatsApp message goes out meanwhile. */
+export async function setSystemLocked(db: Db, viewer: Viewer, locked: boolean, { reason = "", now = new Date() }: { reason?: string; now?: Date } = {}) {
+  assertAllowed(canManageSettings(viewer));
+  const why = (locked && reason.trim().replace(/\s+/g, " ")) || null;
+  if (why && why.length > 200) throw new RuleError("reason_long", "Alasannya paling panjang 200 huruf.");
+  await db.transaction(async (tx) => {
+    if ((await getSettings(tx)).systemLocked === locked) return;
+    await setSetting(tx, viewer, "systemLocked", locked);
+    await setSetting(tx, viewer, "systemLockReason", why);
+    // A reminder from before the lock is out of date. One that is still due today is made again.
+    if (!locked) await tx.delete(messageOutbox).where(and(eq(messageOutbox.status, "pending"), like(messageOutbox.kind, "remind_%")));
+    // Other messages that waited are due from now, not given up as a day old.
+    if (!locked) await tx.update(messageOutbox).set({ sendAfter: now }).where(and(eq(messageOutbox.status, "pending"), lt(messageOutbox.sendAfter, now)));
+    await record(tx, viewer, locked ? "mengunci sistem" : "membuka kunci sistem", why);
   });
 }
 

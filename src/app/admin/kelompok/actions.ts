@@ -7,7 +7,7 @@ import { NOT_SENT } from "@/lib/form-state";
 import { routes } from "@/lib/routes";
 import { change } from "../access";
 
-const input = (form: FormData) => ({ name: String(form.get("name") ?? ""), timezone: String(form.get("timezone") ?? "") });
+const input = (form: FormData) => ({ name: String(form.get("name") ?? ""), timezone: String(form.get("timezone") ?? ""), desaId: Number(form.get("desa")) || null });
 
 export async function createKelompokAction(state: FormState, form: FormData): Promise<FormState> {
   let slug = "";

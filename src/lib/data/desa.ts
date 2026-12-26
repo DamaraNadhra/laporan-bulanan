@@ -1,26 +1,19 @@
 import type { Db } from "@/lib/db/types";
-import type { Kelompok } from "@/lib/db/schema";
+import type { Desa, Kelompok } from "@/lib/db/schema";
 import { assertAllowed, canViewDesa, type Viewer } from "@/lib/permissions";
 import { desaTotals, type DesaTotals } from "@/lib/report/calc";
 import type { ReportFigures } from "@/lib/report/types";
 import { getSettings } from "@/lib/settings";
 import { addMonths, compareMonths, monthLabel, monthName, parseMonthKey, type Month } from "@/lib/time";
+import { openDesa } from "./desa-list";
 import { listKelompok } from "./kelompok";
 import { getPeriod, type PeriodInfo } from "./periods";
 import { listReports, type ReportView } from "./reports";
 
-export interface Desa {
-  name: string;
-  kelompok: Kelompok[];
-}
-
-/**
- * The desa this person looks at, with its kelompok in display order. Every desa page takes both from here,
- * so this is the one place to change when there are several desa.
- */
-export async function getDesa(db: Db, viewer: Viewer): Promise<Desa> {
-  assertAllowed(canViewDesa(viewer));
-  return { name: "Desa Timur", kelompok: await listKelompok(db, viewer) };
+/** One desa with its kelompok in display order. `desaId` is for admin, who otherwise gets the first desa. NotFoundError for another desa. */
+export async function getDesa(db: Db, viewer: Viewer, desaId?: number): Promise<Desa & { kelompok: Kelompok[] }> {
+  const desa = await openDesa(db, viewer, desaId === undefined ? null : { id: desaId });
+  return { ...desa, kelompok: (await listKelompok(db, viewer)).filter((k) => k.desaId === desa.id) };
 }
 
 export interface DesaRow {
@@ -44,6 +37,7 @@ export interface EarlierTotals {
 export interface DesaMonth {
   /** `Desa Timur` */
   name: string;
+  slug: string;
   period: PeriodInfo;
   rows: DesaRow[];
   /** How many reports the totals cover. */
@@ -54,17 +48,22 @@ export interface DesaMonth {
   lastYear: EarlierTotals | null;
 }
 
+/** The reports of one desa's kelompok. Admin's lists hold those of every desa. */
+export async function listDesaReports(db: Db, viewer: Viewer, desaId: number, month: Month, now = new Date()) {
+  return (await listReports(db, viewer, month, now)).filter((r) => r.kelompok.desaId === desaId);
+}
+
 const approvedFigures = (r: ReportView | undefined) => (r?.status === "approved" ? r.figures : null);
 
-/** Every kelompok side by side for one month, with totals. Desa and admin only. */
-export async function getDesaMonth(db: Db, viewer: Viewer, month: Month, now = new Date()): Promise<DesaMonth> {
+/** Every kelompok of one desa side by side for one month, with totals. Desa and admin only. `desaId` is for admin, who otherwise gets the first desa. */
+export async function getDesaMonth(db: Db, viewer: Viewer, month: Month, now = new Date(), desaId?: number): Promise<DesaMonth> {
   assertAllowed(canViewDesa(viewer));
-  const desa = await getDesa(db, viewer);
-  const reports = (await listReports(db, viewer, month, now)).filter((r) => desa.kelompok.some((k) => k.id === r.kelompok.id));
+  const desa = await getDesa(db, viewer, desaId);
+  const reports = await listDesaReports(db, viewer, desa.id, month, now);
   const first = parseMonthKey((await getSettings(db)).firstMonth);
   const earlier = async (back: number) => {
     const m = addMonths(month, -back);
-    return first && compareMonths(m, first) >= 0 ? listReports(db, viewer, m, now) : [];
+    return first && compareMonths(m, first) >= 0 ? listDesaReports(db, viewer, desa.id, m, now) : [];
   };
   const [before, yearBefore] = [await earlier(1), await earlier(12)];
 
@@ -81,6 +80,7 @@ export async function getDesaMonth(db: Db, viewer: Viewer, month: Month, now = n
   };
   return {
     name: desa.name,
+    slug: desa.slug,
     period: await getPeriod(db, month, now),
     rows,
     approved: counted.length,

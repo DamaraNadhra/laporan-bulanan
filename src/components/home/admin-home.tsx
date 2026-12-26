@@ -1,9 +1,11 @@
+import { Fragment } from "react";
 import styles from "@/components/admin/admin.module.css";
 import { ReportRows } from "@/components/admin/report-rows";
 import { AppShell } from "@/components/ui/app-shell";
 import { Row, Rows } from "@/components/ui/rows";
 import { countAccounts, getAccount } from "@/lib/data/account";
 import { listAttention, type Attention } from "@/lib/data/admin-home";
+import { listDesa } from "@/lib/data/desa-list";
 import { listKelompok } from "@/lib/data/kelompok";
 import { currentPeriod } from "@/lib/data/periods";
 import { listReports } from "@/lib/data/reports";
@@ -86,6 +88,8 @@ export async function AdminHome({ viewer }: { viewer: Viewer }) {
   const heldPhotos = await countHeldPhotos(db, viewer);
   const accounts = await countAccounts(db, viewer);
   const kelompok = (await listKelompok(db, viewer)).length;
+  const desas = await listDesa(db, viewer);
+  const several = desas.length > 1;
   const settings = await getSettings(db);
   const cutOff = settings.whatsappSending && !(await isConnected(getWhatsApp()));
   const arrived = reports.filter((r) => r.status === "approved").length;
@@ -108,10 +112,19 @@ export async function AdminHome({ viewer }: { viewer: Viewer }) {
     >
       <div className={styles.columns}>
         <div className={styles.groups}>
-          {(attention.length > 0 || heldPhotos > 0 || cutOff) && (
+          {(attention.length > 0 || heldPhotos > 0 || cutOff || settings.systemLocked) && (
             <section>
               <h2 className={styles.heading}>Perlu perhatian</h2>
               <Rows>
+                {settings.systemLocked && (
+                  <Row
+                    href={routes.admin.settings}
+                    icon="lock"
+                    tone="danger"
+                    name="Sistem sedang dikunci"
+                    detail="Selain admin, semua orang hanya bisa melihat. Buka kuncinya di Pengaturan."
+                  />
+                )}
                 {cutOff && (
                   <Row
                     href={routes.admin.whatsapp}
@@ -139,20 +152,35 @@ export async function AdminHome({ viewer }: { viewer: Viewer }) {
           {period && reports.length > 0 && (
             <section>
               <h2 className={styles.heading}>Laporan {period.label}</h2>
-              <ReportRows reports={reports} />
+              <ReportRows reports={reports} desas={desas} />
             </section>
           )}
-          {period && (
+          {period && desas.length > 0 && (
             <Rows>
-              <Row href={routes.desaStatus(period.key)} icon="chart-column" name="Papan desa" detail="Semua kelompok dalam satu lembar, dan laporan desa" />
+              {desas.map((d) => (
+                <Fragment key={d.id}>
+                  <Row
+                    href={routes.desaStatus(period.key, several ? d.slug : undefined)}
+                    icon="chart-column"
+                    name={several ? `Papan ${d.name}` : "Papan desa"}
+                    detail="Semua kelompok dalam satu lembar, dan laporan desa"
+                  />
+                  <Row
+                    href={routes.desaPeriods(several ? d.slug : undefined)}
+                    icon="file-text"
+                    name={several ? `Laporan beberapa bulan ${d.name}` : "Laporan beberapa bulan"}
+                    detail="Kuartal, semester, sejak Januari, atau pilih sendiri"
+                  />
+                </Fragment>
+              ))}
             </Rows>
           )}
         </div>
         <section>
           <h2 className={styles.heading}>Atur</h2>
           <Rows>
-            <Row href={routes.admin.accounts} icon="users-round" name="Akun" detail={`${accounts} akun aktif`} />
-            <Row href={routes.admin.kelompok} icon="map-pin" name="Kelompok" detail={`${kelompok} kelompok`} />
+            <Row href={routes.admin.accounts} icon="users-round" name="Akun" detail={`${accounts} akun terdaftar`} />
+            <Row href={routes.admin.kelompok} icon="map-pin" name={several ? "Desa dan kelompok" : "Kelompok"} detail={`${several ? `${desas.length} desa, ` : ""}${kelompok} kelompok`} />
             <Row href={routes.admin.months} icon="calendar-clock" name="Bulan" detail="Batas kirim, tutup, dan buka lagi" />
             <Row href={routes.notulen} icon="file-text" name="Notulen" detail="Baca dan unggah PDF" />
             <Row href={routes.admin.faq} icon="circle-question" name="Tanya jawab (FAQ)" detail="Tulis, urutkan, dan sembunyikan" />
@@ -163,7 +191,7 @@ export async function AdminHome({ viewer }: { viewer: Viewer }) {
               href={routes.admin.settings}
               icon="settings"
               name="Pengaturan"
-              detail={`${settings.defaultPasswordPattern ? "Pola kata sandi terisi" : "Pola kata sandi belum diisi"}, WhatsApp ${settings.whatsappSending ? "menyala" : "mati"}`}
+              detail={`Kunci sistem, ${settings.defaultPasswordPattern ? "pola kata sandi terisi" : "pola kata sandi belum diisi"}, WhatsApp ${settings.whatsappSending ? "menyala" : "mati"}`}
             />
           </Rows>
         </section>

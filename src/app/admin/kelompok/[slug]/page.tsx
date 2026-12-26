@@ -6,6 +6,7 @@ import { ButtonLink } from "@/components/ui/button";
 import { Row, Rows } from "@/components/ui/rows";
 import { getAccount } from "@/lib/data/account";
 import { listAccounts, shortRole } from "@/lib/data/accounts";
+import { listDesa } from "@/lib/data/desa-list";
 import { getKelompok, isUnused } from "@/lib/data/kelompok";
 import { getDb } from "@/lib/db/client";
 import { routes } from "@/lib/routes";
@@ -25,6 +26,7 @@ export default async function OneKelompokPage({ params }: PageProps<"/admin/kelo
   const db = getDb();
   const k = await orNotFound(getKelompok(db, viewer, { slug: (await params).slug }));
   const accounts = (await listAccounts(db, viewer)).filter((a) => a.active && a.kelompokId === k.id);
+  const desas = await listDesa(db, viewer);
   const unused = await isUnused(db, viewer, k.id);
   const missing = NEEDED.filter((n) => !accounts.some((a) => a.role === n.role));
   const add = (role?: string) => `${routes.admin.newAccount}?kelompok=${k.slug}${role ? `&peran=${role}` : ""}`;
@@ -50,16 +52,18 @@ export default async function OneKelompokPage({ params }: PageProps<"/admin/kelo
           </Rows>
           <div className={styles.actions} style={{ marginTop: 16 }}>
             <ButtonLink href={add()} tone="outline" icon="user-plus">
-              Tambah akun
+              Daftarkan akun
             </ButtonLink>
           </div>
         </section>
         <section>
-          <h2 className={styles.heading}>Nama dan zona waktu</h2>
+          <h2 className={styles.heading}>{desas.length > 1 ? "Desa, nama, dan zona waktu" : "Nama dan zona waktu"}</h2>
           <ActionForm action={updateKelompokAction.bind(null, k.id, k.slug)} submit="Simpan perubahan" tone="outline">
             <KelompokFields
               name={k.name}
               timezone={k.timezone}
+              desas={desas}
+              desaId={k.desaId}
               nameHint={unused ? undefined : `User ID dan tautan laporan tetap memakai ${k.slug}.`}
             />
           </ActionForm>

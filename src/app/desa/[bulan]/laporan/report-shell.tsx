@@ -22,6 +22,7 @@ import styles from "./report-shell.module.css";
 export async function ReportShell({
   viewer,
   data,
+  chosen,
   now,
   search,
   form,
@@ -29,6 +30,8 @@ export async function ReportShell({
 }: {
   viewer: Viewer;
   data: DesaMonth;
+  /** The slug of the desa admin chose. */
+  chosen?: string;
   now: Date;
   search: Record<string, string | string[] | undefined>;
   form: "one-page" | "items";
@@ -36,26 +39,33 @@ export async function ReportShell({
 }) {
   const { period, approved, rows } = data;
   const onePage = form === "one-page";
+  const account = await getAccount(getDb(), viewer);
   return (
     <AppShell
       wide
       papers={approved > 0}
-      left={viewer.level === "admin" ? "Beranda" : data.name}
+      left={viewer.level === "admin" && !chosen ? "Beranda" : data.name}
       back={viewer.level === "admin" ? routes.home : undefined}
-      right={onePage ? <PeriodPicker current={period.key} choice={await desaPeriodChoice(now)} /> : await desaMonthPicker(period, routes.desaItems, now)}
-      account={await getAccount(getDb(), viewer)}
+      right={
+        onePage ? (
+          <PeriodPicker current={period.key} choice={await desaPeriodChoice(now, chosen)} />
+        ) : (
+          await desaMonthPicker(period, (m) => routes.desaItems(m, chosen), now)
+        )
+      }
+      account={account}
       title={approved === 0 ? `Belum ada laporan ${period.label}` : approved === rows.length ? "Laporan desa sudah lengkap" : "Laporan desa belum lengkap"}
       lead={approved === 0 ? "Laporan desa dibuat dari laporan kelompok yang sudah disetujui KI." : counted(data)}
-      aside={<DesaTabs current="laporan" month={period.key} />}
+      aside={<DesaTabs current="laporan" month={period.key} desa={chosen} />}
       hero={
         approved > 0 && (
           <div className={styles.downloads}>
             {onePage ? (
-              <PdfChoices href={routes.desaReportPdf(period.key)} send={sendDesaAction.bind(null, period.key)} />
+              <PdfChoices href={routes.desaReportPdf(period.key, chosen)} send={account.lock ? undefined : sendDesaAction.bind(null, period.key, chosen)} />
             ) : (
-              <PdfLink href={routes.desaItemsPdf(period.key)}>Unduh PDF per bagian</PdfLink>
+              <PdfLink href={routes.desaItemsPdf(period.key, chosen)}>Unduh PDF per bagian</PdfLink>
             )}
-            <Link className={styles.other} href={(onePage ? routes.desaItems : routes.desaReport)(period.key)}>
+            <Link className={styles.other} href={(onePage ? routes.desaItems : routes.desaReport)(period.key, chosen)}>
               {onePage ? "Lihat laporan per bagian" : "Lihat laporan satu lembar"}
               <Icon name="chevron-right" size={20} />
             </Link>

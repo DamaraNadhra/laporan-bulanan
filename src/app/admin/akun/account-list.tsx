@@ -3,8 +3,10 @@
 import { useState } from "react";
 import { TextField } from "@/components/ui/field";
 import { Row, Rows } from "@/components/ui/rows";
+import { Tag } from "@/components/ui/tag";
 import styles from "@/components/admin/admin.module.css";
 import { routes } from "@/lib/routes";
+import { REMOVED } from "./groups";
 
 export interface ListedAccount {
   id: number;
@@ -14,15 +16,17 @@ export interface ListedAccount {
   username: string;
   phone: string | null;
   needsPhone: boolean;
+  blocked: boolean;
 }
 
-const LAST = ["Desa", "Admin", "Nonaktif"];
+/** The rest comes in the order of the list: desa by desa. */
+const LAST = ["Admin", REMOVED];
 
 export function AccountList({ accounts }: { accounts: ListedAccount[] }) {
   const [search, setSearch] = useState("");
   const words = search.toLowerCase().split(/\s+/).filter(Boolean);
   const found = accounts.filter((a) => {
-    const text = `${a.name} ${a.role} ${a.group} ${a.username} ${a.phone ?? ""} ${a.phone?.replace(/\s/g, "") ?? ""}`.toLowerCase();
+    const text = `${a.name} ${a.role} ${a.group} ${a.username} ${a.phone ?? ""} ${a.phone?.replace(/\s/g, "") ?? ""} ${a.blocked ? "diblokir" : ""}`.toLowerCase();
     return words.every((w) => text.includes(w));
   });
   const groups = [...new Set(found.map((a) => a.group))].sort((a, b) => LAST.indexOf(a) - LAST.indexOf(b));
@@ -47,6 +51,7 @@ export function AccountList({ accounts }: { accounts: ListedAccount[] }) {
                   key={a.id}
                   href={routes.admin.account(a.id)}
                   name={a.name}
+                  end={a.blocked && <Tag tone="belum">Diblokir</Tag>}
                   detail={
                     <>
                       {a.role}, {a.username}

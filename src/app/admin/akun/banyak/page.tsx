@@ -1,13 +1,14 @@
 import type { Metadata } from "next";
 import { AppShell } from "@/components/ui/app-shell";
 import { getAccount } from "@/lib/data/account";
+import { listDesa } from "@/lib/data/desa-list";
 import { listKelompok } from "@/lib/data/kelompok";
 import { getDb } from "@/lib/db/client";
 import { routes } from "@/lib/routes";
 import { requireAdmin } from "../../access";
 import { PasteForm } from "./paste-form";
 
-export const metadata: Metadata = { title: "Tambah banyak akun" };
+export const metadata: Metadata = { title: "Daftarkan banyak akun" };
 
 export default async function ManyAccountsPage() {
   const viewer = await requireAdmin();
@@ -20,7 +21,7 @@ export default async function ManyAccountsPage() {
       title="Tempel daftarnya di sini"
       lead="Salin dari Excel, Google Sheets, atau catatan. Belum ada yang disimpan sebelum Anda memeriksanya."
     >
-      <PasteForm kelompok={(await listKelompok(db, viewer)).map((k) => k.name)} />
+      <PasteForm places={[...(await listKelompok(db, viewer)), ...(await listDesa(db, viewer))].map((p) => p.name)} />
     </AppShell>
   );
 }

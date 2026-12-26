@@ -1,3 +1,6 @@
+/** `desa` is a slug, for admin, who can open every desa. A desa account always gets its own. */
+export const ofDesa = (path: string, desa?: string) => (desa ? `${path}?desa=${desa}` : path);
+
 /** Links between pages, so a route can move without hunting for strings. */
 export const routes = {
   home: "/",
@@ -13,15 +16,15 @@ export const routes = {
   /** `range` is a key from lib/report/range.ts, such as `2027-01_2027-03`. */
   period: (kelompokSlug: string, range: string) => `/laporan/${kelompokSlug}/periode/${range}`,
   periodPdf: (kelompokSlug: string, range: string) => `/laporan/${kelompokSlug}/periode/${range}/pdf`,
-  desaPeriods: () => "/desa/periode",
-  desaPeriod: (range: string) => `/desa/periode/${range}`,
-  desaPeriodPdf: (range: string) => `/desa/periode/${range}/pdf`,
-  desaStatus: (month: string) => `/desa/${month}`,
-  desaReport: (month: string) => `/desa/${month}/laporan`,
-  desaReportPdf: (month: string) => `/desa/${month}/laporan/pdf`,
+  desaPeriods: (desa?: string) => ofDesa("/desa/periode", desa),
+  desaPeriod: (range: string, desa?: string) => ofDesa(`/desa/periode/${range}`, desa),
+  desaPeriodPdf: (range: string, desa?: string) => ofDesa(`/desa/periode/${range}/pdf`, desa),
+  desaStatus: (month: string, desa?: string) => ofDesa(`/desa/${month}`, desa),
+  desaReport: (month: string, desa?: string) => ofDesa(`/desa/${month}/laporan`, desa),
+  desaReportPdf: (month: string, desa?: string) => ofDesa(`/desa/${month}/laporan/pdf`, desa),
   /** The same month with a page for every item. */
-  desaItems: (month: string) => `/desa/${month}/laporan/per-bagian`,
-  desaItemsPdf: (month: string) => `/desa/${month}/laporan/per-bagian/pdf`,
+  desaItems: (month: string, desa?: string) => ofDesa(`/desa/${month}/laporan/per-bagian`, desa),
+  desaItemsPdf: (month: string, desa?: string) => ofDesa(`/desa/${month}/laporan/per-bagian/pdf`, desa),
   /** The form. Add `stepQuery()` to open one item. */
   fill: (kelompokSlug: string, month: string) => `/laporan/${kelompokSlug}/${month}/isi`,
   /** Where the form sends each change. */
@@ -40,6 +43,8 @@ export const routes = {
     kelompok: "/admin/kelompok",
     newKelompok: "/admin/kelompok/baru",
     oneKelompok: (slug: string) => `/admin/kelompok/${slug}`,
+    newDesa: "/admin/desa/baru",
+    oneDesa: (slug: string) => `/admin/desa/${slug}`,
     months: "/admin/bulan",
     month: (month: string) => `/admin/bulan/${month}`,
     report: (kelompokSlug: string, month: string) => `/admin/bulan/${month}/${kelompokSlug}`,

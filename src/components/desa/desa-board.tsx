@@ -141,8 +141,9 @@ function Head({ row, now }: { row: DesaRow; now: Date }) {
 /**
  * Prototype B's combined sheet: every kelompok in its own column, from what is still missing to the approved figures.
  * It scrolls sideways when the columns do not fit, with the names of the rows staying in view.
+ * `report` is the address of the desa report.
  */
-export function DesaBoard({ data, now }: { data: DesaMonth; now: Date }) {
+export function DesaBoard({ data, now, report }: { data: DesaMonth; now: Date; report: string }) {
   const { rows, approved, period } = data;
   if (rows.length === 0) return <p>Belum ada kelompok. Admin bisa menambahkannya.</p>;
   const total = approved > 0 ? totalSource(data) : null;
@@ -215,7 +216,7 @@ export function DesaBoard({ data, now }: { data: DesaMonth; now: Date }) {
                   </td>
                 ))}
                 <td className={styles.total}>
-                  <ButtonLink className={styles.open} tone="outline" href={routes.desaReport(period.key)} aria-label="Buka laporan desa">
+                  <ButtonLink className={styles.open} tone="outline" href={report} aria-label="Buka laporan desa">
                     Buka
                   </ButtonLink>
                 </td>

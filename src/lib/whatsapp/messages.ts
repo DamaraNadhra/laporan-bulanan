@@ -60,9 +60,10 @@ export const messages = {
   own_report: ({ kelompok, month, link }: About) =>
     letter(`Ini PDF laporan ${month} kelompok ${kelompok} yang Anda minta.`, `Lihat laporan:\n${link}`),
 
-  own_desa: ({ month, link }: Pick<About, "month" | "link">) =>
+  /** `desa` is `Desa Timur`. */
+  own_desa: ({ desa, month, link }: { desa: string; month: string; link: string }) =>
     letter(
-      `Ini PDF laporan desa ${month} yang Anda minta. Isinya laporan kelompok yang sudah disetujui KI saat pesan ini dikirim.`,
+      `Ini PDF laporan ${desa} ${month} yang Anda minta. Isinya laporan kelompok yang sudah disetujui KI saat pesan ini dikirim.`,
       `Lihat laporan:\n${link}`,
     ),
 
@@ -73,9 +74,9 @@ export const messages = {
       `Lihat laporan:\n${link}`,
     ),
 
-  own_desa_period: ({ period, link }: { period: string; link: string }) =>
+  own_desa_period: ({ desa, period, link }: { desa: string; period: string; link: string }) =>
     letter(
-      `Ini PDF laporan desa ${period} yang Anda minta. Isinya laporan kelompok yang sudah disetujui KI saat pesan ini dikirim.`,
+      `Ini PDF laporan ${desa} ${period} yang Anda minta. Isinya laporan kelompok yang sudah disetujui KI saat pesan ini dikirim.`,
       `Lihat laporan:\n${link}`,
     ),
 

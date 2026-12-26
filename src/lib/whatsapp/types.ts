@@ -49,8 +49,8 @@ export interface WhatsApp {
   sendFile(phone: string, text: string, file: () => Promise<OutgoingFile>): Promise<{ id: string | null }>;
 }
 
-/** `no_pdf`: the file could not be made. `obsolete`: it may not go out any more. */
-export type NotSentReason = "no_whatsapp" | "refused" | "unreachable" | "no_pdf" | "obsolete";
+/** `no_pdf`: the file could not be made. `obsolete`: it may not go out any more. `locked`: it waits until the system is unlocked. */
+export type NotSentReason = "no_whatsapp" | "refused" | "unreachable" | "no_pdf" | "obsolete" | "locked";
 
 /** The message certainly did not leave, so sending it again cannot make it arrive twice. */
 export class NotSentError extends Error {

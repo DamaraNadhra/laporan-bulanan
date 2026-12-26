@@ -36,6 +36,13 @@
       "when": 1798242561184,
       "tag": "0004_isi_faq",
       "breakpoints": true
+    },
+    {
+      "idx": 5,
+      "version": "7",
+      "when": 1798282604870,
+      "tag": "0005_banyak_desa",
+      "breakpoints": true
     }
   ]
 }

@@ -1,5 +1,5 @@
 import { and, asc, count, desc, eq, inArray, isNull, lt, or, sql } from "drizzle-orm";
-import { kelompok, messageOutbox, users } from "@/lib/db/schema";
+import { desa, kelompok, messageOutbox, users } from "@/lib/db/schema";
 import type { Db } from "@/lib/db/types";
 import { NotFoundError, RuleError } from "@/lib/errors";
 import { roleLabel } from "@/lib/labels";
@@ -64,10 +64,11 @@ export async function listMessages(
   assertAllowed(canManageWhatsApp(viewer));
   const statuses = FILTERS[filter];
   const rows = await db
-    .select({ row: messageOutbox, user: { level: users.level, role: users.role, phone: users.phone }, kelompok: { name: kelompok.name, timezone: kelompok.timezone } })
+    .select({ row: messageOutbox, user: { level: users.level, role: users.role, phone: users.phone }, kelompok: { name: kelompok.name, timezone: kelompok.timezone }, desa: { name: desa.name } })
     .from(messageOutbox)
     .leftJoin(users, eq(users.id, messageOutbox.toUserId))
     .leftJoin(kelompok, eq(kelompok.id, users.kelompokId))
+    .leftJoin(desa, eq(desa.id, users.desaId))
     .where(and(statuses ? inArray(messageOutbox.status, [...statuses]) : undefined, before ? lt(messageOutbox.id, before) : undefined))
     .orderBy(desc(messageOutbox.id))
     .limit(PAGE + 1);
@@ -78,10 +79,10 @@ export async function listMessages(
     .where(or(...page.map(({ row }) => sql`${messageOutbox.key} like ${`%:${againKey(row.id)}`}`), sql`false`));
   return {
     next: rows.length > PAGE ? (page.at(-1)?.row.id ?? null) : null,
-    messages: page.map(({ row, user, kelompok: k }) => ({
+    messages: page.map(({ row, user, kelompok: k, desa: d }) => ({
       id: row.id,
       kind: row.kind as NoticeKind,
-      to: user ? roleLabel(user, k?.name) : null,
+      to: user ? roleLabel(user, k?.name ?? d?.name) : null,
       phone: (row.status === "pending" && user?.phone) || row.toPhone,
       body: row.body,
       state: stateOf(row, again.some((a) => a.key.endsWith(`:${againKey(row.id)}`)), now),

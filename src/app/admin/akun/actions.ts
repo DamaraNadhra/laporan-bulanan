@@ -8,6 +8,7 @@ import {
   createFromPaste,
   resetAccountPassword,
   setAccountActive,
+  setAccountBlocked,
   updateAccount,
   type AccountInput,
   type Credentials,
@@ -18,15 +19,17 @@ import { messageFor } from "@/lib/errors";
 import type { FormState } from "@/lib/form-state";
 import { change, requireAdmin } from "../access";
 
-/** `place` is `desa`, `admin` or a kelompok's id. */
+/** `place` is `admin`, a kelompok's id, or `desa-` with a desa's id. */
 function accountInput(form: FormData): AccountInput {
   const place = String(form.get("place") ?? "");
   const role = userRole.enumValues.find((r) => r === form.get("role")) ?? null;
-  const level = place === "desa" || place === "admin" ? place : "kelompok";
+  const desaId = Number(/^desa-(\d+)$/.exec(place)?.[1]) || null;
+  const level = desaId ? "desa" : place === "admin" ? "admin" : "kelompok";
   return {
     level,
     role: level === "admin" ? null : role,
     kelompokId: level === "kelompok" ? Number(place) || null : null,
+    desaId,
     name: String(form.get("name") ?? ""),
     phone: String(form.get("phone") ?? ""),
   };
@@ -77,6 +80,10 @@ export async function updateAccountAction(id: number, state: FormState, form: Fo
 
 export async function setActiveAction(id: number, active: boolean, state: FormState): Promise<FormState> {
   return change(state, (db, viewer) => setAccountActive(db, viewer, id, active));
+}
+
+export async function setBlockedAction(id: number, blocked: boolean, state: FormState): Promise<FormState> {
+  return change(state, (db, viewer) => setAccountBlocked(db, viewer, id, blocked));
 }
 
 export async function resetPasswordAction(id: number): Promise<CreateState> {

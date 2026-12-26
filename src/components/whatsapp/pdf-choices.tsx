@@ -10,10 +10,11 @@ import { WhatsAppMark } from "@/components/ui/whatsapp-mark";
 import type { OwnResult } from "@/lib/whatsapp/own";
 import styles from "./pdf-choices.module.css";
 
-/** The two ways to get a PDF: download it, or have it sent to one's own registered number. */
-export function PdfChoices({ href, send }: { href: string; send: () => Promise<OwnResult> }) {
+/** The two ways to get a PDF: download it, or have it sent to one's own registered number. Without `send`, while the system is locked, only the download. */
+export function PdfChoices({ href, send }: { href: string; send?: () => Promise<OwnResult> }) {
   const [result, setResult] = useState<OwnResult | null>(null);
   const [pending, start] = useTransition();
+  if (!send) return <PdfLink href={href} />;
   const run = () =>
     start(async () => {
       setResult(null);

@@ -27,6 +27,7 @@ export default async function PeriodPage({ params, searchParams }: PageProps<"/l
   const { viewer, key, period } = await loadPeriod(params, now);
   const { kelompok, range, months } = period;
   const some = months.length > 0;
+  const account = await getAccount(getDb(), viewer);
   const choice = periodChoice(kelompok.slug, period.all, now);
   return (
     <AppShell
@@ -35,7 +36,7 @@ export default async function PeriodPage({ params, searchParams }: PageProps<"/l
       left="Beranda"
       back={routes.home}
       right={<PeriodPicker key={key} current={key} choice={choice} />}
-      account={await getAccount(getDb(), viewer)}
+      account={account}
       title={
         !some
           ? "Belum ada bulan yang disetujui"
@@ -44,7 +45,7 @@ export default async function PeriodPage({ params, searchParams }: PageProps<"/l
             : `${monthCoverage(range, period)} sudah disetujui KI`
       }
       lead={`${kelompok.name}, ${rangeLabel(range)}. ${missingText(range, period.missing)}`.trim()}
-      aside={some && <PdfChoices key={key} href={routes.periodPdf(kelompok.slug, key)} send={sendPeriodAction.bind(null, kelompok.slug, key)} />}
+      aside={some && <PdfChoices key={key} href={routes.periodPdf(kelompok.slug, key)} send={account.lock ? undefined : sendPeriodAction.bind(null, kelompok.slug, key)} />}
     >
       {PDF_FAILED in (await searchParams) && <Warning title="PDF belum bisa dibuat">Coba unduh lagi sebentar lagi.</Warning>}
       {some ? (

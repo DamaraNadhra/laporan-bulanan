@@ -14,7 +14,7 @@ export async function pdfResponse(path: string, filename: string): Promise<Respo
   } catch (error) {
     console.error("PDF failed", path, error);
   }
-  if (!pdf) redirect(`${path}?${PDF_FAILED}=1`);
+  if (!pdf) redirect(`${path}${path.includes("?") ? "&" : "?"}${PDF_FAILED}=1`);
   return new Response(pdf, {
     headers: {
       "Content-Type": "application/pdf",

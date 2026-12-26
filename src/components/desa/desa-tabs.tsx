@@ -7,16 +7,16 @@ import styles from "./desa-tabs.module.css";
 const TABS = [
   { key: "papan", label: "Papan", icon: "chart-column", route: routes.desaStatus },
   { key: "laporan", label: "Laporan", icon: "file-text", route: routes.desaReport },
-] as const satisfies { key: string; label: string; icon: IconName; route: (month: string) => string }[];
+] as const satisfies { key: string; label: string; icon: IconName; route: (month: string, desa?: string) => string }[];
 
-/** The two desa pages of one month. For the green ground. */
-export function DesaTabs({ current, month }: { current: (typeof TABS)[number]["key"]; month: string }) {
+/** The two desa pages of one month. For the green ground. `desa` is the slug admin chose. */
+export function DesaTabs({ current, month, desa }: { current: (typeof TABS)[number]["key"]; month: string; desa?: string }) {
   return (
     <nav aria-label="Halaman desa" className={styles.tabs}>
       {TABS.map((tab) => (
         <Link
           key={tab.key}
-          href={tab.route(month)}
+          href={tab.route(month, desa)}
           className={clsx(styles.tab, tab.key === current && styles.current)}
           aria-current={tab.key === current ? "page" : undefined}
         >

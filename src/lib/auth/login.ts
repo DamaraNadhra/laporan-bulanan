@@ -31,7 +31,8 @@ export function lockedUntil(failures: Date[], now: Date): Date | null {
 
 export type LoginResult =
   | { ok: true; userId: number; token: string; expiresAt: Date }
-  | { ok: false; error: "invalid" | "ambiguous_phone" }
+  /** `blocked` only after the right password, so nobody else learns about it. */
+  | { ok: false; error: "invalid" | "ambiguous_phone" | "blocked" }
   | { ok: false; error: "locked"; until: Date };
 
 let dummyHash: Promise<string> | undefined;
@@ -50,7 +51,7 @@ export async function logIn(
   const typed = input.login.trim().toLowerCase().slice(0, 100);
   const where = looksLikePhone(typed) ? inArray(users.phone, phoneCandidates(typed)) : eq(users.username, typed);
   const matches = await db
-    .select({ id: users.id, username: users.username, passwordHash: users.passwordHash })
+    .select({ id: users.id, username: users.username, passwordHash: users.passwordHash, blockedAt: users.blockedAt })
     .from(users)
     .where(and(where, eq(users.active, true)))
     .limit(2);
@@ -94,6 +95,7 @@ export async function logIn(
 
   await setOutcome("succeeded");
   await clearFailures(db, login);
+  if (account.blockedAt) return { ok: false, error: "blocked" };
   return { ok: true, userId: account.id, ...(await createSession(db, account.id, input.userAgent, now)) };
 }
 

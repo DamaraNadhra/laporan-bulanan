@@ -161,7 +161,7 @@ it("lists what needs attention", async () => {
   expect(soon[0]).toMatchObject({ period: { key: "2027-02" }, reports: [{ kelompok: { slug: "satu" } }, { kelompok: { slug: "dua" } }] });
   const [added] = await w.db
     .insert(kelompok)
-    .values({ slug: "baru-saja", name: "Baru Saja", timezone: SYDNEY, createdAt: now })
+    .values({ desaId: w.desaId, slug: "baru-saja", name: "Baru Saja", timezone: SYDNEY, createdAt: now })
     .returning();
   expect((await listAttention(w.db, w.admin, now))[0]).toMatchObject({ reports: { length: 2 } });
   await w.db.delete(kelompok).where(eq(kelompok.id, added?.id ?? 0));

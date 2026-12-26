@@ -18,35 +18,35 @@ function heading(arrived: number, total: number) {
 }
 
 /** The desa board of one month, by default the one whose deadline is next. Home for desa; admin comes here from their own home. */
-export async function DesaHome({ viewer, month }: { viewer: Viewer; month?: Month }) {
+export async function DesaHome({ viewer, month, desaId, chosen }: { viewer: Viewer; month?: Month; desaId?: number; chosen?: string }) {
   const db = getDb();
   const now = new Date();
   const account = await getAccount(db, viewer);
   const shown = month ?? (await currentPeriod(db, now));
   if (!shown) {
     return (
-      <AppShell left={(await getDesa(db, viewer)).name} account={account} title="Belum ada bulan yang dibuka">
+      <AppShell left={(await getDesa(db, viewer, desaId)).name} account={account} title="Belum ada bulan yang dibuka">
         <p>Laporan akan muncul di sini saat bulan pertama dibuka.</p>
       </AppShell>
     );
   }
 
-  const data = await getDesaMonth(db, viewer, shown, now);
+  const data = await getDesaMonth(db, viewer, shown, now, desaId);
   const { period } = data;
   return (
     <AppShell
       wide
-      left={viewer.level === "admin" ? "Beranda" : data.name}
+      left={viewer.level === "admin" && !chosen ? "Beranda" : data.name}
       back={viewer.level === "admin" ? routes.home : undefined}
-      right={await desaMonthPicker(period, routes.desaStatus, now)}
+      right={await desaMonthPicker(period, (m) => routes.desaStatus(m, chosen), now)}
       account={account}
       title={heading(data.approved, data.rows.length)}
       lead={deadlineText(period.deadlineAt, now)}
       leadIcon="calendar-clock"
-      aside={<DesaTabs current="papan" month={period.key} />}
+      aside={<DesaTabs current="papan" month={period.key} desa={chosen} />}
     >
       <div className={styles.groups}>
-        <DesaBoard data={data} now={now} />
+        <DesaBoard data={data} now={now} report={routes.desaReport(period.key, chosen)} />
         {viewer.level === "desa" && <HomeLinks periods={routes.desaPeriods()} />}
       </div>
     </AppShell>

@@ -25,7 +25,7 @@ async function run(): Promise<string> {
 
   if (values.reset) {
     if (existing?.level !== "admin") throw new Error(`There is no admin called ${username}.`);
-    await db.update(users).set({ passwordHash, mustChangePassword: true, active: true, updatedAt: new Date() }).where(eq(users.id, existing.id));
+    await db.update(users).set({ passwordHash, mustChangePassword: true, active: true, blockedAt: null, updatedAt: new Date() }).where(eq(users.id, existing.id));
     await deleteUserSessions(db, existing.id);
     await clearFailures(db, username);
     return `New password for ${username}, shown once: ${password}`;

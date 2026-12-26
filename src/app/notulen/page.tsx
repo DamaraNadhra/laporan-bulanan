@@ -6,6 +6,7 @@ import { IconLink } from "@/components/ui/icon-button";
 import { Rows } from "@/components/ui/rows";
 import { requireViewer } from "@/lib/auth/current";
 import { getAccount } from "@/lib/data/account";
+import { listDesa } from "@/lib/data/desa-list";
 import { listNotulen, listNotulenYears, type NotulenItem } from "@/lib/data/notulen";
 import { getDb } from "@/lib/db/client";
 import { notulenType } from "@/lib/db/schema";
@@ -32,7 +33,9 @@ export default async function NotulenPage({ searchParams }: PageProps<"/notulen"
   const seesDesa = canViewNotulen(viewer, "desa");
   const type = seesDesa ? notulenType.enumValues.find((t) => t === query.jenis) : undefined;
   const items = await listNotulen(db, viewer, { year, month, type });
-  const canUpload = canUploadNotulen(viewer);
+  const account = await getAccount(db, viewer);
+  const canUpload = canUploadNotulen(viewer) && !account.lock;
+  const several = (await listDesa(db, viewer)).length > 1;
 
   const months = new Map<string, NotulenItem[]>();
   for (const n of items) months.set(monthLabel(n), [...(months.get(monthLabel(n)) ?? []), n]);
@@ -41,7 +44,7 @@ export default async function NotulenPage({ searchParams }: PageProps<"/notulen"
     <AppShell
       left="Notulen"
       back={routes.home}
-      account={await getAccount(db, viewer)}
+      account={account}
       title={items.length ? `${items.length} notulen${period && ` ${period}`}` : `Belum ada notulen${period && ` ${period}`}`}
       lead={seesDesa ? "Notulen bertanda Hanya desa tidak terlihat oleh kelompok." : "Hasil musyawarah pleno desa-kelompok."}
       footer={
@@ -67,6 +70,7 @@ export default async function NotulenPage({ searchParams }: PageProps<"/notulen"
                     <span className={row.text}>
                       <strong className={row.title}>{n.title}</strong>
                       <span className={row.detail}>
+                        {several && `${n.desa}, `}
                         {NOTULEN_LABEL[n.type]}, {formatBytes(n.sizeBytes)}
                       </span>
                       {n.visibility === "desa" && (
@@ -79,7 +83,7 @@ export default async function NotulenPage({ searchParams }: PageProps<"/notulen"
                     </span>
                   </a>
                   <IconLink icon="download" label={`Unduh ${n.title}`} href={routes.notulenFile(n.id, true)} />
-                  {n.canDelete && <DeleteNotulen id={n.id} title={n.title} />}
+                  {n.canDelete && !account.lock && <DeleteNotulen id={n.id} title={n.title} />}
                 </li>
               ))}
             </Rows>

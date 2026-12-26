@@ -1,8 +1,9 @@
-import { and, asc, desc, eq, inArray, isNotNull } from "drizzle-orm";
+import { and, asc, desc, eq, inArray, isNotNull, isNull } from "drizzle-orm";
 import { listOpenPeriods } from "@/lib/data/periods";
 import { kelompok, messageOutbox, periods, reportEvents, reports, users, type Kelompok, type ReportEvent, type UserRole } from "@/lib/db/schema";
 import type { Db } from "@/lib/db/types";
 import { routes } from "@/lib/routes";
+import { getSettings } from "@/lib/settings";
 import { monthKey, monthLabel, SYDNEY, type Month } from "@/lib/time";
 import { attachmentOf } from "./attachment";
 import { hasPdf, messages, type About, type NoticeKind } from "./messages";
@@ -22,12 +23,12 @@ export function about(k: Pick<Kelompok, "name" | "slug">, month: Month): About {
   return { kelompok: k.name, month: monthLabel(month), link: appUrl() + routes.report(k.slug, monthKey(month)) };
 }
 
-/** Active accounts with this role and a number. Two accounts with one number get one message. */
+/** Accounts in use with this role and a number. Two accounts with one number get one message. */
 async function recipients(db: Db, kelompokId: number, role: UserRole) {
   const rows = await db
     .select({ id: users.id, phone: users.phone })
     .from(users)
-    .where(and(eq(users.kelompokId, kelompokId), eq(users.role, role), eq(users.active, true), isNotNull(users.phone)))
+    .where(and(eq(users.kelompokId, kelompokId), eq(users.role, role), eq(users.active, true), isNull(users.blockedAt), isNotNull(users.phone)))
     .orderBy(asc(users.id));
   return rows.filter((r, i) => rows.findIndex((other) => other.phone === r.phone) === i) as { id: number; phone: string }[];
 }
@@ -121,8 +122,9 @@ export async function queueReportNotice(tx: Db, event: ReportEvent) {
   );
 }
 
-/** Queues every reminder that has fallen due. A reminder missed because the app was down goes out later the same day, not after. */
+/** Queues every reminder that has fallen due. A reminder missed because the app was down goes out later the same day, not after. The same holds for the system lock: none are made while it is on. */
 export async function queueReminders(db: Db, now = new Date()) {
+  if ((await getSettings(db)).systemLocked) return;
   await remindPenerobos(db, now);
   await remindKi(db, now);
 }
@@ -217,8 +219,8 @@ async function remindKi(db: Db, now: Date) {
 /** False once something happened that makes a waiting message wrong, such as a review link for a report already approved. */
 export async function stillApplies(db: Db, row: OutboxRow, now: Date): Promise<boolean> {
   if (row.toUserId !== null) {
-    const [user] = await db.select({ active: users.active }).from(users).where(eq(users.id, row.toUserId));
-    if (!user?.active) return false;
+    const [user] = await db.select({ active: users.active, blockedAt: users.blockedAt }).from(users).where(eq(users.id, row.toUserId));
+    if (!user?.active || user.blockedAt) return false;
   }
   if (row.kind === "test") return true;
 

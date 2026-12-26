@@ -2,7 +2,7 @@
 
 Laporan bulanan kelompok: input, persetujuan KI, dan PDF.
 
-Each kelompok fills in one report a month, its KI approves it, and desa sees all kelompok side by side. The interface is in Bahasa Indonesia; code and docs are in English.
+Each kelompok fills in one report a month, its KI approves it, and desa sees all its kelompok side by side. There can be several desa, each with its own kelompok. The interface is in Bahasa Indonesia; code and docs are in English.
 
 ## Start it
 
@@ -34,11 +34,11 @@ The password is `contoh-saja` for all of them.
 
 | User ID | Sees |
 | --- | --- |
-| `penerobos-sydney-1` (also `-sydney-2`, `-cairns`, `-brisbane`, `-auckland`) | Own kelompok, fills in and sends |
-| `imam-sydney-1` and the same four others | Own kelompok, approves |
-| `ku-sydney-1` and the same four others, `pengurus-sydney-1` | Own kelompok, helps fill in |
-| `pengurus-desa`, `ku-desa` | Every kelompok |
-| `admin` | Everything, plus accounts, deadlines and unlocking |
+| `penerobos-sydney-1` (also `-sydney-2`, `-brisbane`, `-cairns`, `-hobart`, `-wellington`, `-auckland`, `-rarotonga`) | Own kelompok, fills in and sends |
+| `imam-sydney-1` and the same seven others | Own kelompok, approves |
+| `ku-sydney-1` and the same seven others, `pengurus-sydney-1` | Own kelompok, helps fill in |
+| `pengurus-desa-timur`, `ku-desa-timur` | Every kelompok of Desa Timur |
+| `admin` | Everything, plus accounts, desa and kelompok, deadlines, unlocking and the system lock |
 
 `ku-auckland` shows the question asked at the first login. To start over, delete `.data/`, or run `docker compose down -v`.
 

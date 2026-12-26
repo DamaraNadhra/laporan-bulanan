@@ -41,6 +41,8 @@ export interface PeriodChoice {
   months: MonthChoice[];
   /** The address of a report over several months, up to its range: `/laporan/sydney-1/periode/`. */
   base: string;
+  /** What follows the range in that address, such as `?desa=desa-barat`. */
+  query?: string;
   /** The month it is now, such as `2026-12`. */
   today: string;
 }
@@ -49,7 +51,7 @@ const isApproved = (m: MonthChoice) => m.state === "approved" || m.state === "lo
 
 /** A month, a quarter, a semester, year to date, or any range. Every choice is a link to its report. */
 export function PeriodChoices({ choice, current, onPick }: { choice: PeriodChoice; current?: string; onPick?: () => void }) {
-  const { months, base } = choice;
+  const { months, base, query = "" } = choice;
   const group = useId();
   const years = yearsOf(months);
   const now = parseMonthKey(choice.today) ?? { year: years.at(-1) ?? 0, month: 12 };
@@ -78,7 +80,7 @@ export function PeriodChoices({ choice, current, onPick }: { choice: PeriodChoic
         {inRange(known) === 0 ? (
           <span className={clsx(styles.period, styles.none)}>{text}</span>
         ) : (
-          <Link className={clsx(styles.period, key === current && styles.chosen)} href={base + key} aria-current={key === current ? "page" : undefined} onClick={onPick}>
+          <Link className={clsx(styles.period, key === current && styles.chosen)} href={base + key + query} aria-current={key === current ? "page" : undefined} onClick={onPick}>
             {text}
           </Link>
         )}
@@ -98,7 +100,7 @@ export function PeriodChoices({ choice, current, onPick }: { choice: PeriodChoic
         ))}
       </fieldset>
       {kind === "rentang" ? (
-        <OwnRange months={months} base={base} shown={shown} onPick={onPick} />
+        <OwnRange months={months} base={base} query={query} shown={shown} onPick={onPick} />
       ) : (
         <div>
           <YearTurner year={year} years={years} onTurn={setYear} />
@@ -118,7 +120,7 @@ export function PeriodChoices({ choice, current, onPick }: { choice: PeriodChoic
 }
 
 /** From one month to another. The second list only holds months that make a range, so nothing can be chosen wrong. */
-function OwnRange({ months, base, shown, onPick }: Pick<PeriodChoice, "months" | "base"> & { shown: MonthRange | null; onPick?: () => void }) {
+function OwnRange({ months, base, query, shown, onPick }: Pick<PeriodChoice, "months" | "base" | "query"> & { shown: MonthRange | null; onPick?: () => void }) {
   const has = (key: string | null) => (key && months.some((m) => m.key === key) ? key : null);
   const [from, setFrom] = useState(has(shown && monthKey(shown.from)) ?? months.at(-3)?.key ?? months[0]?.key ?? "");
   const [to, setTo] = useState(has(shown && monthKey(shown.to)) ?? months.at(-1)?.key ?? "");
@@ -133,7 +135,7 @@ function OwnRange({ months, base, shown, onPick }: Pick<PeriodChoice, "months" |
       <SelectField label="Dari bulan" value={from} onChange={(event) => setFrom(event.target.value)} options={options(months)} />
       <SelectField label="Sampai bulan" value={end} onChange={(event) => setTo(event.target.value)} options={options(ends)} />
       {range && (
-        <ButtonLink href={oneMonth?.href ?? base + rangeKey(range)} onClick={onPick}>
+        <ButtonLink href={oneMonth?.href ?? base + rangeKey(range) + (query ?? "")} onClick={onPick}>
           Buka laporan {oneMonth ? "1 bulan" : `${monthCount(range)} bulan`}
         </ButtonLink>
       )}

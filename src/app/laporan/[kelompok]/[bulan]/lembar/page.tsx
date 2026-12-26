@@ -7,6 +7,7 @@ import { PdfLink } from "@/components/ui/pdf-link";
 import { Warning } from "@/components/ui/warning";
 import { PdfChoices } from "@/components/whatsapp/pdf-choices";
 import { getAccount } from "@/lib/data/account";
+import { chosenDesa, openDesa } from "@/lib/data/desa-list";
 import { listKelompokReports, type ReportView } from "@/lib/data/reports";
 import { getDb } from "@/lib/db/client";
 import { STATE_LABEL } from "@/lib/labels";
@@ -36,10 +37,11 @@ export default async function SheetPage({ params, searchParams }: PageProps<"/la
   const { viewer, sheet } = await loadSheet(params, now);
   const { report } = sheet;
   const { slug, name, timezone } = report.kelompok;
-  const desa = canViewDesa(viewer);
+  const desa = canViewDesa(viewer) ? await openDesa(getDb(), viewer, { id: report.kelompok.desaId }) : null;
+  const board = desa && routes.desaStatus(report.period.key, await chosenDesa(getDb(), viewer, desa));
   const shell = {
-    left: desa ? "Desa" : "Laporan",
-    back: desa ? routes.desaStatus(report.period.key) : routes.report(slug, report.period.key),
+    left: desa?.name ?? "Laporan",
+    back: board ?? routes.report(slug, report.period.key),
     right: (
       <PeriodPicker current={report.period.key} choice={periodChoice(slug, await listKelompokReports(getDb(), viewer, report.kelompok.id, now), now)} />
     ),
@@ -52,7 +54,7 @@ export default async function SheetPage({ params, searchParams }: PageProps<"/la
         {...shell}
         title={`Laporan ${name} belum bisa dibuka`}
         lead={`${STATE_LABEL[report.state]}. Isinya bisa dilihat desa setelah KI menyetujui.`}
-        footer={<ButtonLink href={routes.desaStatus(report.period.key)}>Ke papan desa</ButtonLink>}
+        footer={<ButtonLink href={board ?? routes.home}>Ke papan desa</ButtonLink>}
       >
         <p>
           {report.progress.done} dari {report.progress.total} bagian sudah diisi.
@@ -78,7 +80,7 @@ export default async function SheetPage({ params, searchParams }: PageProps<"/la
         draft ? (
           <PdfLink href={routes.sheetPdf(slug, report.period.key)} />
         ) : (
-          <PdfChoices href={routes.sheetPdf(slug, report.period.key)} send={sendSheetAction.bind(null, slug, report.period.key)} />
+          <PdfChoices href={routes.sheetPdf(slug, report.period.key)} send={shell.account.lock ? undefined : sendSheetAction.bind(null, slug, report.period.key)} />
         )
       }
     >

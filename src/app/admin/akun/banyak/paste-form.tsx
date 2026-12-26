@@ -15,7 +15,8 @@ import { roleLabel } from "@/lib/labels";
 import { routes } from "@/lib/routes";
 import { pasteAction } from "../actions";
 
-export function PasteForm({ kelompok }: { kelompok: string[] }) {
+/** `places` are the names of every kelompok, then every desa. */
+export function PasteForm({ places }: { places: string[] }) {
   const [text, setText] = useState("");
   const [state, action] = useActionState(pasteAction, { error: null, made: null, text: "", rows: null });
   if (state.made) {
@@ -38,7 +39,7 @@ export function PasteForm({ kelompok }: { kelompok: string[] }) {
             Satu orang satu baris, urutannya <code>kelompok, peran, nama, nomor HP</code>.
           </p>
           <p>
-            Kelompok: {[...kelompok, "Desa"].join(", ")}. Peran: penerobos, KI, KU, pengurus.
+            Kelompok atau desa: {places.join(", ")}. Peran: penerobos, KI, KU, pengurus.
           </p>
         </div>
         <TextArea
@@ -47,7 +48,7 @@ export function PasteForm({ kelompok }: { kelompok: string[] }) {
           className={styles.pasted}
           value={text}
           onChange={(e) => setText(e.target.value)}
-          placeholder={"Sydney 1, penerobos, Nama Lengkap, 0400 000 000\nDesa, KU, Nama Lengkap,"}
+          placeholder={`${places[0] ?? "Sydney 1"}, penerobos, Nama Lengkap, 0400 000 000\n${places.at(-1) ?? "Desa"}, KU, Nama Lengkap,`}
           autoCapitalize="none"
           autoCorrect="off"
           spellCheck={false}

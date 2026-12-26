@@ -1,4 +1,5 @@
 import {
+  Ban,
   CalendarClock,
   ChartColumn,
   Check,
@@ -55,6 +56,7 @@ import type { ItemKey } from "@/lib/report/types";
 /** Every icon in the app, by the name design A uses for it. Lucide only, one stroke weight. */
 const ICONS = {
   account: CircleUserRound,
+  ban: Ban,
   "calendar-clock": CalendarClock,
   "chart-column": ChartColumn,
   check: Check,

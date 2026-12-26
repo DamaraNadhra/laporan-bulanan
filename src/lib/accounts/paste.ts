@@ -10,6 +10,7 @@ export interface PasteRow {
   line: number;
   kelompok: string;
   kelompokId: number | null;
+  desaId: number | null;
   level: UserLevel | null;
   role: UserRole | null;
   name: string;
@@ -24,12 +25,14 @@ export interface PasteRow {
 
 export interface PasteContext {
   kelompok: { id: number; slug: string; name: string; timezone: string }[];
+  desa?: { id: number; slug: string; name: string }[];
   accounts: {
     username: string;
     name: string;
     level: UserLevel;
     role: UserRole | null;
     kelompokId: number | null;
+    desaId?: number | null;
     phone: string | null;
     active: boolean;
   }[];
@@ -56,6 +59,7 @@ function cells(line: string) {
 
 /** Reads rows of kelompok, role, name and phone, and says for each what is wrong with it. Saves nothing. */
 export function readPaste(text: string, context: PasteContext): PasteRow[] {
+  const desas = context.desa ?? [];
   const taken = new Set(context.accounts.map((a) => a.username));
   const seen = context.accounts.filter((a) => a.active).map((a) => ({ ...a, line: 0 }));
   const lines = text
@@ -69,9 +73,12 @@ export function readPaste(text: string, context: PasteContext): PasteRow[] {
     const errors: string[] = [];
     const notes: string[] = [];
 
-    const isDesa = plain(where) === "desa";
+    // Just "Desa" is enough while there is one.
+    const desa = desas.find((d) => plain(d.name) === plain(where)) ?? (plain(where) === "desa" && desas.length === 1 ? desas[0] : undefined);
+    const isDesa = desa !== undefined || plain(where) === "desa";
     const found = context.kelompok.find((k) => plain(k.name) === plain(where) || plain(k.slug) === plain(where));
     if (!where) errors.push("Kelompok kosong.");
+    else if (isDesa && !desa && desas.length > 1) errors.push(`Tulis nama desanya, misalnya ${desas[0]?.name}.`);
     else if (!isDesa && !found) errors.push(`Kelompok "${where}" belum ada.`);
     const level: UserLevel | null = isDesa ? "desa" : found ? "kelompok" : null;
 
@@ -89,22 +96,25 @@ export function readPaste(text: string, context: PasteContext): PasteRow[] {
     if (!number && (role === "penerobos" || role === "ki")) notes.push("Tanpa nomor HP, pesan WhatsApp tidak sampai.");
 
     const kelompokId = found?.id ?? null;
-    const same = seen.filter((a) => level !== null && a.level === level && a.role === role && a.kelompokId === kelompokId);
+    const desaId = desa?.id ?? null;
+    const same = seen.filter(
+      (a) => level !== null && a.level === level && a.role === role && a.kelompokId === kelompokId && (a.desaId ?? null) === desaId,
+    );
     const place = (a: { line: number }) => (a.line ? `di baris ${a.line}` : "di daftar akun");
     const twin = same.find((a) => plain(a.name) === plain(name));
     if (twin) errors.push(`Sudah ada ${place(twin)}.`);
     else if (same[0] && (role === "penerobos" || role === "ki" || role === "ku")) {
-      notes.push(`${isDesa ? "Desa" : found?.name} sudah punya ${role === "penerobos" ? "penerobos" : role.toUpperCase()}: ${same[0].name}.`);
+      notes.push(`${isDesa ? (desa?.name ?? "Desa") : found?.name} sudah punya ${role === "penerobos" ? "penerobos" : role.toUpperCase()}: ${same[0].name}.`);
     }
     const samePhone = phone ? seen.find((a) => a.phone === phone && a !== twin) : undefined;
     if (samePhone) notes.push(`Nomor HP sama dengan ${samePhone.name}. Keduanya harus masuk dengan user ID.`);
 
     let username: string | null = null;
     if (!errors.length && level && role) {
-      username = freeUsername(baseUsername({ level, role }, found?.slug), taken);
+      username = freeUsername(baseUsername({ level, role }, found?.slug ?? desa?.slug), taken);
       taken.add(username);
-      seen.push({ username, name, level, role, kelompokId, phone, active: true, line });
+      seen.push({ username, name, level, role, kelompokId, desaId, phone, active: true, line });
     }
-    return { line, kelompok: isDesa ? "Desa" : (found?.name ?? where), kelompokId, level, role, name, phone, username, errors, notes };
+    return { line, kelompok: isDesa ? (desa?.name ?? "Desa") : (found?.name ?? where), kelompokId, desaId, level, role, name, phone, username, errors, notes };
   });
 }

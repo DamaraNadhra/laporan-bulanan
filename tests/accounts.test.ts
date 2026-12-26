@@ -22,6 +22,7 @@ import { createKelompok, deleteKelompok, listKelompok, moveKelompok, slugify, up
 import { setPasswordPattern } from "@/lib/data/settings";
 import { adminEvents, users } from "@/lib/db/schema";
 import { ForbiddenError, NotFoundError } from "@/lib/errors";
+import { getSettings } from "@/lib/settings";
 import { testWorld } from "./helpers";
 
 let w: Awaited<ReturnType<typeof testWorld>>;
@@ -107,6 +108,12 @@ describe("password pattern", () => {
     const [admin] = await createAccounts(w.db, w.admin, [person({ level: "admin", role: null, kelompokId: null })]);
     expect(admin?.username).toBe("admin-b");
     expect(admin?.password).toMatch(/^\w{4}-\w{4}-\w{4}$/);
+  });
+
+  it("can be cleared again", async () => {
+    await setPasswordPattern(w.db, w.admin, "contoh{nama}");
+    await setPasswordPattern(w.db, w.admin, "");
+    expect((await getSettings(w.db)).defaultPasswordPattern).toBeNull();
   });
 
   it("refuses fields it does not know", async () => {

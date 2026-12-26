@@ -100,11 +100,17 @@ on 'laporan admin-reset admin' | grep -q "New password for admin" || fail "admin
 ok "the login limit sees the real address, and an admin password can be reset"
 
 step "Reports, photos, notulen, PDF, reminder, WhatsApp"
-sql "insert into kelompok (slug, name, timezone) values ('uji-1', 'Uji 1', 'Australia/Sydney'), ('uji-2', 'Uji 2', 'Australia/Sydney'), ('uji-3', 'Uji 3', 'Australia/Sydney');
-insert into users (username, name, level, role, kelompok_id, password_hash, must_change_password, phone)
-  select 'penerobos-' || slug, 'Penerobos ' || name, 'kelompok'::user_level, 'penerobos'::user_role, id, 'x', false, null from kelompok
-  union all select 'imam-' || slug, 'KI ' || name, 'kelompok', 'ki', id, 'x', false, '61491570006' from kelompok where slug = 'uji-3'
-  union all select 'pengurus-desa', 'Pengurus desa', 'desa', 'pengurus', null, 'x', false, null;
+# The version deployed first can be from before there were several desa.
+column='' place='' none=''
+if [ "$(sql "select to_regclass('desa') is not null")" = t ]; then
+  sql "insert into desa (slug, name) values ('desa-uji', 'Desa Uji')"
+  column=', desa_id' place=', (select id from desa)' none=', null::int'
+fi
+sql "insert into kelompok (slug, name, timezone$column) values ('uji-1', 'Uji 1', 'Australia/Sydney'$place), ('uji-2', 'Uji 2', 'Australia/Sydney'$place), ('uji-3', 'Uji 3', 'Australia/Sydney'$place);
+insert into users (username, name, level, role, kelompok_id, password_hash, must_change_password, phone$column)
+  select 'penerobos-' || slug, 'Penerobos ' || name, 'kelompok'::user_level, 'penerobos'::user_role, id, 'x', false, null$none from kelompok
+  union all select 'imam-' || slug, 'KI ' || name, 'kelompok', 'ki', id, 'x', false, '61491570006'$none from kelompok where slug = 'uji-3'
+  union all select 'pengurus-desa', 'Pengurus desa', 'desa', 'pengurus', null, 'x', false, null$place;
 insert into periods (year, month, deadline_at) values (split_part('$month', '-', 1)::int, split_part('$month', '-', 2)::int, now() + interval '10 days') on conflict do nothing;
 insert into reports (kelompok_id, period_id, status, total_jamaah, submitted_at) select k.id, p.id, 'submitted', 100, now() - interval '3 days' from kelompok k, periods p where k.slug = 'uji-3' and p.year || '-' || lpad(p.month::text, 2, '0') = '$month';
 insert into report_events (report_id, type, from_status, to_status, revision, actor_id, created_at)

@@ -1,14 +1,16 @@
 import { randomUUID } from "node:crypto";
 import { and, desc, eq } from "drizzle-orm";
 import { z } from "zod";
-import { notulen, notulenType, users, type NotulenType, type NotulenVisibility } from "@/lib/db/schema";
+import { desa, notulen, notulenType, users, type NotulenType, type NotulenVisibility } from "@/lib/db/schema";
 import type { Db } from "@/lib/db/types";
 import { NotFoundError, RuleError } from "@/lib/errors";
 import { NOTULEN_LABEL } from "@/lib/labels";
 import { isPdf, MAX_PDF_BYTES } from "@/lib/notulen/pdf";
-import { assertAllowed, canDeleteNotulen, canUploadNotulen, canViewNotulen, notulenScope, type Viewer } from "@/lib/permissions";
+import { assertAllowed, canDeleteNotulen, canUploadNotulen, canViewNotulen, desaScope, notulenScope, type Viewer } from "@/lib/permissions";
+import { assertUnlocked } from "@/lib/settings";
 import { deleteFile, openFile, saveFile } from "@/lib/storage";
 import { monthLabel } from "@/lib/time";
+import { pickDesa } from "./desa-list";
 import { record } from "./history";
 
 /** Who may see a kind of notulen. Not a choice at upload, so nobody can share a desa one by accident. */
@@ -20,6 +22,7 @@ export const NOTULEN_VISIBILITY: Record<NotulenType, NotulenVisibility> = {
 
 export interface NotulenItem {
   id: number;
+  desa: string;
   type: NotulenType;
   visibility: NotulenVisibility;
   year: number;
@@ -38,20 +41,23 @@ export async function listNotulen(
   filter: { year?: number; month?: number; type?: NotulenType } = {},
 ): Promise<NotulenItem[]> {
   const rows = await db
-    .select({ n: notulen, uploader: users.name })
+    .select({ n: notulen, uploader: users.name, desa: desa.name })
     .from(notulen)
+    .innerJoin(desa, eq(desa.id, notulen.desaId))
     .innerJoin(users, eq(users.id, notulen.uploadedBy))
     .where(
       and(
         notulenScope(viewer, notulen.visibility),
+        desaScope(viewer, notulen.desaId),
         filter.year ? eq(notulen.year, filter.year) : undefined,
         filter.month ? eq(notulen.month, filter.month) : undefined,
         filter.type ? eq(notulen.type, filter.type) : undefined,
       ),
     )
     .orderBy(desc(notulen.year), desc(notulen.month), desc(notulen.id));
-  return rows.map(({ n, uploader }) => ({
+  return rows.map(({ n, uploader, desa: place }) => ({
     id: n.id,
+    desa: place,
     type: n.type,
     visibility: n.visibility,
     year: n.year,
@@ -69,14 +75,14 @@ export async function listNotulenYears(db: Db, viewer: Viewer): Promise<number[]
   const rows = await db
     .selectDistinct({ year: notulen.year })
     .from(notulen)
-    .where(notulenScope(viewer, notulen.visibility))
+    .where(and(notulenScope(viewer, notulen.visibility), desaScope(viewer, notulen.desaId)))
     .orderBy(desc(notulen.year));
   return rows.map((r) => r.year);
 }
 
 /** Throws NotFoundError for one this person may not see, the same as for one that does not exist. */
 async function getRow(db: Db, viewer: Viewer, id: number) {
-  const [row] = await db.select().from(notulen).where(eq(notulen.id, id));
+  const [row] = await db.select().from(notulen).where(and(eq(notulen.id, id), desaScope(viewer, notulen.desaId)));
   if (!row || !canViewNotulen(viewer, row.visibility)) throw new NotFoundError("Notulen tidak ditemukan.");
   return row;
 }
@@ -95,7 +101,8 @@ const input = z.object({
   month: z.number("Pilih bulannya.").int().min(1, "Pilih bulannya.").max(12, "Pilih bulannya."),
   title: z.string("Tulis judulnya.").trim().min(1, "Tulis judulnya.").max(120, "Judulnya paling panjang 120 huruf."),
 });
-export type NotulenInput = z.input<typeof input>;
+/** `desaId` is for admin. Desa uploads for itself. */
+export type NotulenInput = z.input<typeof input> & { desaId?: number | null };
 
 export async function uploadNotulen(
   db: Db,
@@ -104,8 +111,10 @@ export async function uploadNotulen(
   file: { name: string; bytes: Uint8Array },
 ): Promise<number> {
   assertAllowed(canUploadNotulen(viewer));
+  await assertUnlocked(db, viewer);
   const parsed = input.safeParse(values);
   if (!parsed.success) throw new RuleError("input", parsed.error.issues[0]?.message ?? "Ada isian yang belum benar.");
+  const { id: desaId } = await pickDesa(db, viewer, values.desaId);
   if (!file.bytes.length) throw new RuleError("empty", "Pilih berkas PDF-nya.");
   if (file.bytes.length > MAX_PDF_BYTES) throw new RuleError("too_big", `PDF paling besar ${MAX_PDF_BYTES / 1024 / 1024} MB.`);
   if (!isPdf(file.bytes)) throw new RuleError("not_pdf", "Berkas ini bukan PDF atau rusak. Simpan dulu sebagai PDF, lalu coba lagi.");
@@ -118,6 +127,7 @@ export async function uploadNotulen(
         .insert(notulen)
         .values({
           ...parsed.data,
+          desaId,
           visibility: NOTULEN_VISIBILITY[parsed.data.type],
           storageKey,
           originalName: file.name.slice(0, 200) || "notulen.pdf",
@@ -138,6 +148,7 @@ export async function uploadNotulen(
 export async function deleteNotulen(db: Db, viewer: Viewer, id: number) {
   const row = await getRow(db, viewer, id);
   assertAllowed(canDeleteNotulen(viewer, row.uploadedBy));
+  await assertUnlocked(db, viewer);
   await db.transaction(async (tx) => {
     await tx.delete(notulen).where(eq(notulen.id, id));
     await record(tx, viewer, `menghapus notulen ${NOTULEN_LABEL[row.type]} ${monthLabel(row)}`, row.title);

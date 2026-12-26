@@ -18,26 +18,40 @@ export async function testDb(): Promise<Db> {
 
 const NO_LOGIN = "not-a-hash";
 
-type Who = Pick<Viewer, "level" | "role"> & { kelompokId?: number; phone?: string; passwordHash?: string; mustChangePassword?: boolean };
+type Who = Pick<Viewer, "level" | "role"> & { kelompokId?: number; desaId?: number; phone?: string; passwordHash?: string; mustChangePassword?: boolean };
 
 export async function addUser(db: Db, username: string, who: Who): Promise<Viewer> {
+  const [place] = who.kelompokId
+    ? await db.select({ id: schema.kelompok.desaId }).from(schema.kelompok).where(eq(schema.kelompok.id, who.kelompokId))
+    : who.level === "desa" && !who.desaId
+      ? await db.select({ id: schema.desa.id }).from(schema.desa).limit(1)
+      : [];
   const [user] = await db
     .insert(schema.users)
-    .values({ username, name: username, passwordHash: NO_LOGIN, mustChangePassword: false, ...who })
+    .values({
+      username,
+      name: username,
+      passwordHash: NO_LOGIN,
+      mustChangePassword: false,
+      ...who,
+      desaId: who.level === "desa" ? (who.desaId ?? place?.id) : null,
+    })
     .returning();
   if (!user) throw new Error("no user");
   const { id, name, level, role, kelompokId, mustChangePassword } = user;
-  return { id, username, name, level, role, kelompokId, mustChangePassword };
+  return { id, username, name, level, role, kelompokId, desaId: user.desaId ?? place?.id ?? null, mustChangePassword };
 }
 
-/** Two kelompok, everyone who works in the first, a penerobos in the second, desa and admin. */
+/** One desa with two kelompok, everyone who works in the first, a penerobos in the second, desa and admin. */
 export async function testWorld() {
   const db = await testDb();
+  const [place] = await db.insert(schema.desa).values({ slug: "desa", name: "Desa Timur" }).returning();
+  if (!place) throw new Error("no desa");
   const rows = await db
     .insert(schema.kelompok)
     .values([
-      { slug: "satu", name: "Satu", timezone: "Australia/Sydney", sortOrder: 1, createdAt: new Date("2026-01-01") },
-      { slug: "dua", name: "Dua", timezone: "Pacific/Auckland", sortOrder: 2, createdAt: new Date("2026-01-01") },
+      { desaId: place.id, slug: "satu", name: "Satu", timezone: "Australia/Sydney", sortOrder: 1, createdAt: new Date("2026-01-01") },
+      { desaId: place.id, slug: "dua", name: "Dua", timezone: "Pacific/Auckland", sortOrder: 2, createdAt: new Date("2026-01-01") },
     ])
     .returning();
   const [satu, dua] = rows;
@@ -45,6 +59,7 @@ export async function testWorld() {
   const own = (role: Viewer["role"], kelompokId = satu.id) => ({ level: "kelompok" as const, role, kelompokId });
   return {
     db,
+    desaId: place.id,
     satu,
     dua,
     penerobos: await addUser(db, "penerobos-satu", own("penerobos")),

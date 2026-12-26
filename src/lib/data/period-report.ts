@@ -1,5 +1,5 @@
 import type { Db } from "@/lib/db/types";
-import { assertAllowed, canViewDesa, type Viewer } from "@/lib/permissions";
+import type { Viewer } from "@/lib/permissions";
 import { desaSensus, periodFigures, periodTotals, type DesaSensus, type PeriodFigures } from "@/lib/report/period";
 import type { DesaTotals } from "@/lib/report/calc";
 import type { MonthRange } from "@/lib/report/range";
@@ -36,6 +36,7 @@ export async function getKelompokPeriod(
 export interface DesaPeriod {
   /** `Desa Timur` */
   name: string;
+  slug: string;
   range: MonthRange;
   /** In display order. */
   rows: (PeriodFigures & { name: string })[];
@@ -43,11 +44,10 @@ export interface DesaPeriod {
   sensus: DesaSensus | null;
 }
 
-/** Desa and admin only, and like `getDesaMonth` from approved reports only. */
-export async function getDesaPeriod(db: Db, viewer: Viewer, range: MonthRange, now = new Date()): Promise<DesaPeriod> {
-  assertAllowed(canViewDesa(viewer));
-  const desa = await getDesa(db, viewer);
+/** Desa and admin only, and like `getDesaMonth` from approved reports only. `desaId` is for admin, who otherwise gets the first desa. */
+export async function getDesaPeriod(db: Db, viewer: Viewer, range: MonthRange, now = new Date(), desaId?: number): Promise<DesaPeriod> {
+  const desa = await getDesa(db, viewer, desaId);
   const rows: DesaPeriod["rows"] = [];
   for (const k of desa.kelompok) rows.push({ name: k.name, ...periodFigures(range, await listKelompokReports(db, viewer, k.id, now), now) });
-  return { name: desa.name, range, rows, totals: periodTotals(rows), sensus: desaSensus(rows) };
+  return { name: desa.name, slug: desa.slug, range, rows, totals: periodTotals(rows), sensus: desaSensus(rows) };
 }

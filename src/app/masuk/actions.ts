@@ -29,6 +29,7 @@ export async function logInAction(_: LoginState, form: FormData): Promise<LoginS
     if (result.error === "ambiguous_phone") {
       return { login, error: "Nomor ini dipakai lebih dari satu akun. Masuk dengan user ID." };
     }
+    if (result.error === "blocked") return { login, error: "Akun ini sedang diblokir. Hubungi admin." };
     return { login, error: "User ID atau kata sandi salah." };
   }
   await setSessionCookie(result.token, result.expiresAt);

@@ -13,6 +13,7 @@ import { createAccountAction } from "../actions";
 
 interface Props {
   kelompok: PlaceOption[];
+  desas: PlaceOption[];
   usernames: string[];
   initial: AccountValues;
 }
@@ -22,7 +23,7 @@ export function NewAccountForm(props: Props) {
   return <OneRound key={round} {...props} again={() => setRound(round + 1)} />;
 }
 
-function OneRound({ kelompok, usernames, initial, again }: Props & { again: () => void }) {
+function OneRound({ kelompok, desas, usernames, initial, again }: Props & { again: () => void }) {
   const [state, action] = useActionState(createAccountAction, { error: null, made: null });
   const [made] = state.made ?? [];
   if (made) {
@@ -31,7 +32,7 @@ function OneRound({ kelompok, usernames, initial, again }: Props & { again: () =
         <Notice title={`Akun ${made.name} sudah dibuat`} />
         <OneCredential account={made} />
         <Button tone="outline" icon="user-plus" onClick={again}>
-          Tambah akun lagi
+          Daftarkan akun lagi
         </Button>
         <ButtonLink tone="quiet" href={routes.admin.accounts}>
           Selesai
@@ -41,7 +42,7 @@ function OneRound({ kelompok, usernames, initial, again }: Props & { again: () =
   }
   return (
     <form action={action} onReset={(e) => e.preventDefault()} className={styles.stack}>
-      <AccountFields kelompok={kelompok} usernames={usernames} initial={initial} />
+      <AccountFields kelompok={kelompok} desas={desas} usernames={usernames} initial={initial} />
       {state.error && (
         <Warning title="Akun belum dibuat" tone="danger">
           {state.error}

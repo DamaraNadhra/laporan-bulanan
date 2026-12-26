@@ -2,7 +2,11 @@ import { asc, eq } from "drizzle-orm";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { startFakeWaha, type FakeWaha } from "../scripts/fake-waha";
 import { PRINT_COOKIE, readPrintPass, withPrintPass } from "@/lib/auth/print-pass";
+import { setAccountBlocked } from "@/lib/data/accounts";
+import { createDesa } from "@/lib/data/desa-list";
+import { createKelompok } from "@/lib/data/kelompok";
 import { changeReport, saveReport, type ReportRef } from "@/lib/data/reports";
+import { setSystemLocked } from "@/lib/data/settings";
 import { messageOutbox, periods, settings, users } from "@/lib/db/schema";
 import { ForbiddenError, NotFoundError } from "@/lib/errors";
 import type { Viewer } from "@/lib/permissions";
@@ -11,9 +15,10 @@ import { dispatch } from "@/lib/whatsapp/dispatch";
 import { listMessages, sendAgain } from "@/lib/whatsapp/log";
 import { queueReminders } from "@/lib/whatsapp/notices";
 import { parseSeveral } from "@/lib/report/range";
+import { routes } from "@/lib/routes";
 import { ASK_AGAIN_AFTER_MS, askForDesa, askForDesaPeriod, askForPeriod, askForReport, ownResult } from "@/lib/whatsapp/own";
 import { WahaClient } from "@/lib/whatsapp/waha";
-import { COMPLETE, testWorld } from "./helpers";
+import { addUser, COMPLETE, testWorld } from "./helpers";
 
 const cookie = vi.hoisted(() => ({ name: "", value: "" }));
 vi.mock("next/headers", () => ({
@@ -595,5 +600,170 @@ describe("the pass our own browser prints with", () => {
       await w.db.update(users).set({ active: false }).where(eq(users.id, w.ki.id));
       await expect(requireViewer({ returnTo: PAGE, printable: true })).rejects.toThrow("NEXT_REDIRECT");
     });
+  });
+});
+
+describe("with several desa", () => {
+  const range = { from: { year: 2027, month: 1 }, to: month };
+  let barat: { id: number };
+  let desaBarat: Viewer;
+  let approvePerth: (at?: Date) => Promise<void>;
+  let pullBackPerth: (at: Date) => Promise<unknown>;
+
+  beforeEach(async () => {
+    await turnOn();
+    barat = await createDesa(w.db, w.admin, "Barat");
+    const perth = await createKelompok(w.db, w.admin, { name: "Perth", timezone: "Australia/Perth", desaId: barat.id });
+    const own = (role: Viewer["role"]) => ({ level: "kelompok" as const, role, kelompokId: perth.id });
+    const penerobos = await addUser(w.db, "penerobos-perth", own("penerobos"));
+    const ki = await addUser(w.db, "imam-perth", own("ki"));
+    desaBarat = await addUser(w.db, "pengurus-desa-barat", { level: "desa", role: "pengurus", desaId: barat.id, phone: "61491570737" });
+    const of = { kelompokId: perth.id, month };
+    approvePerth = async (at = now) => {
+      const { revision } = await submit(at, of, penerobos);
+      await changeReport(w.db, ki, of, { type: "approve", revision }, { now: at });
+      await w.db.delete(messageOutbox);
+    };
+    pullBackPerth = (at) => changeReport(w.db, penerobos, of, { type: "pull_back" }, { now: at });
+  });
+
+  it("sends the desa of the person asking, and to admin the one that was chosen", async () => {
+    await approve();
+    await approvePerth();
+    for (const viewer of [w.desa, desaBarat]) {
+      await askForDesa(w.db, viewer, month, now);
+      await askForDesaPeriod(w.db, viewer, range, now);
+    }
+    for (const slug of ["desa", "desa-barat"]) {
+      await askForDesa(w.db, w.admin, month, now, slug);
+      await askForDesaPeriod(w.db, w.admin, range, now, slug);
+    }
+    await run(now);
+    expect(pdfs().map((m, i) => [m.chatId, m.file?.name, printed[i]?.path])).toEqual([
+      [to(PHONES.desa), "laporan-desa-2027-03.pdf", "/desa/2027-03/laporan"],
+      [to(PHONES.desa), "laporan-desa-2027-01-sampai-2027-03.pdf", "/desa/periode/2027-01_2027-03"],
+      [to("61491570737"), "laporan-desa-barat-2027-03.pdf", "/desa/2027-03/laporan"],
+      [to("61491570737"), "laporan-desa-barat-2027-01-sampai-2027-03.pdf", "/desa/periode/2027-01_2027-03"],
+      [to(PHONES.admin), "laporan-desa-2027-03.pdf", "/desa/2027-03/laporan?desa=desa"],
+      [to(PHONES.admin), "laporan-desa-2027-01-sampai-2027-03.pdf", "/desa/periode/2027-01_2027-03?desa=desa"],
+      [to(PHONES.admin), "laporan-desa-barat-2027-03.pdf", "/desa/2027-03/laporan?desa=desa-barat"],
+      [to(PHONES.admin), "laporan-desa-barat-2027-01-sampai-2027-03.pdf", "/desa/periode/2027-01_2027-03?desa=desa-barat"],
+    ]);
+    expect(pdfs()[2]?.text).toContain("laporan Desa Barat Maret 2027");
+    expect(pdfs()[7]?.text).toContain("https://laporan.example/desa/periode/2027-01_2027-03?desa=desa-barat");
+  });
+
+  it("refuses another desa, and does not count what another desa has approved", async () => {
+    await approve();
+    await expect(askForDesa(w.db, w.desa, month, now, "desa-barat")).rejects.toThrow(NotFoundError);
+    await expect(askForDesaPeriod(w.db, desaBarat, range, now, "desa")).rejects.toThrow(NotFoundError);
+    await expect(askForPeriod(w.db, desaBarat, { kelompokId: w.satu.id, range }, now)).rejects.toThrow(NotFoundError);
+    await expect(askForReport(w.db, desaBarat, ref, now)).rejects.toThrow(NotFoundError);
+    await expect(askForDesa(w.db, desaBarat, month, now)).rejects.toMatchObject({ code: "not_approved" });
+    await expect(askForDesaPeriod(w.db, w.admin, range, now, "desa-barat")).rejects.toMatchObject({ code: "not_approved" });
+  });
+
+  it("makes a PDF again only for a change in its own desa", async () => {
+    await approve();
+    await approvePerth();
+    await askForDesa(w.db, w.desa, month, now);
+    duringPrint = () => pullBackPerth(minutes(1)).catch(() => null);
+    await run(minutes(1));
+    expect(printed).toHaveLength(1);
+    expect(pdfs()).toHaveLength(1);
+  });
+
+  it("sends nothing to someone who went to another desa meanwhile", async () => {
+    await approve();
+    await w.db.delete(messageOutbox);
+    await askForDesa(w.db, w.desa, month, now);
+    await askForReport(w.db, w.desa, ref, now);
+    await askForPeriod(w.db, w.desa, { kelompokId: w.satu.id, range }, now);
+    duringPrint = () => w.db.update(users).set({ desaId: barat.id }).where(eq(users.id, w.desa.id));
+    await run(now);
+    expect(pdfs()).toEqual([]);
+    expect(printed).toHaveLength(1);
+    expect((await outbox()).map((r) => r.lastError)).toEqual(["obsolete", "obsolete", "obsolete"]);
+  });
+
+  it("prints the page of the desa in the address, and no other with the same pass", async () => {
+    await approve();
+    await approvePerth();
+    const { loadDesaMonth } = await import("@/app/desa/load");
+    const { loadDesaPeriod } = await import("@/app/desa/periode/[rentang]/load");
+    const month = (desa?: string) => loadDesaMonth(Promise.resolve({ bulan: "2027-03" }), Promise.resolve({ desa }), routes.desaReport, now);
+    const several = (desa?: string) => loadDesaPeriod(Promise.resolve({ rentang: "2027-01_2027-03" }), Promise.resolve({ desa }), now);
+    for (const [path, load] of [[routes.desaReport("2027-03", "desa-barat"), month], [routes.desaPeriod("2027-01_2027-03", "desa-barat"), several]] as const) {
+      await withPrintPass(w.admin.id, path, async (token) => {
+        Object.assign(cookie, { name: PRINT_COOKIE, value: token });
+        expect((await load("desa-barat")).data.name).toBe("Desa Barat");
+        await expect(load("desa")).rejects.toThrow("NEXT_REDIRECT");
+        await expect(load()).rejects.toThrow("NEXT_REDIRECT");
+      });
+    }
+  });
+
+  it("still sends what was asked for before there were several", async () => {
+    await approve();
+    await w.db.delete(messageOutbox);
+    const id = await askForDesa(w.db, w.desa, month, now);
+    const [row] = await outbox();
+    await w.db.update(messageOutbox).set({ key: row?.key.replace(/:desa-\d+/, "") }).where(eq(messageOutbox.id, id));
+    await run(now);
+    expect(pdfs().map((m) => m.file?.name)).toEqual(["laporan-desa-2027-03.pdf"]);
+  });
+});
+
+describe("a blocked account", () => {
+  beforeEach(() => turnOn());
+
+  it("gets no PDF, also when it is blocked while the PDF is being made", async () => {
+    await approve();
+    await setAccountBlocked(w.db, w.admin, w.penerobos.id, true);
+    duringPrint = () => setAccountBlocked(w.db, w.admin, w.ki.id, true);
+    await run(now);
+    expect(pdfs()).toEqual([]);
+    expect(printed.map((p) => p.userId)).toEqual([w.ki.id]);
+    expect((await outbox()).filter((r) => r.kind === "approved").map((r) => [r.status, r.lastError])).toEqual([["logged", "obsolete"], ["logged", "obsolete"]]);
+  });
+
+  it("cannot be printed for", async () => {
+    const { requireViewer } = await import("@/lib/auth/current");
+    const page = "/laporan/satu/2027-03/lembar";
+    await withPrintPass(w.ki.id, page, async (token) => {
+      Object.assign(cookie, { name: PRINT_COOKIE, value: token });
+      expect(await requireViewer({ returnTo: page, printable: true })).toMatchObject({ id: w.ki.id, desaId: w.desa.desaId });
+      await setAccountBlocked(w.db, w.admin, w.ki.id, true);
+      await expect(requireViewer({ returnTo: page, printable: true })).rejects.toThrow("NEXT_REDIRECT");
+    });
+  });
+});
+
+describe("while the system is locked", () => {
+  beforeEach(() => turnOn());
+
+  it("no PDF goes out: a new wish is refused, and what waited goes out once after unlocking", async () => {
+    await approve();
+    await setSystemLocked(w.db, w.admin, true, { now });
+    for (const viewer of [w.ku, w.admin]) await expect(askForReport(w.db, viewer, ref, now)).rejects.toMatchObject({ code: "system_locked" });
+    await run(minutes(5));
+    expect(printed).toEqual([]);
+    await setSystemLocked(w.db, w.admin, false, { now: minutes(10) });
+    await run(minutes(10));
+    await run(minutes(20));
+    expect(pdfs().map((m) => m.chatId)).toEqual([to(PHONES.penerobos), to(PHONES.ki)]);
+  });
+
+  it("a PDF that was being made waits too, and it is no failed try", async () => {
+    await approve();
+    duringPrint = () => setSystemLocked(w.db, w.admin, true, { now });
+    await run(now);
+    expect(pdfs()).toEqual([]);
+    expect(printed).toHaveLength(1);
+    expect((await outbox()).filter((r) => r.kind === "approved").map((r) => [r.status, r.attempts])).toEqual([["pending", 0], ["pending", 0]]);
+    duringPrint = async () => {};
+    await setSystemLocked(w.db, w.admin, false, { now: minutes(30) });
+    await run(minutes(30));
+    expect(pdfs()).toHaveLength(2);
   });
 });

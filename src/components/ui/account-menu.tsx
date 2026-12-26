@@ -13,6 +13,8 @@ export interface Account {
   username: string;
   /** `Penerobos Sydney 1` */
   role: string;
+  /** Set while admin has locked the system for this person. */
+  lock?: { reason: string | null } | null;
 }
 
 export function AccountMenu({ account }: { account: Account }) {
