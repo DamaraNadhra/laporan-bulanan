@@ -125,6 +125,11 @@ export function canChangeWhileLocked(v: Viewer) {
   return v.level === "admin";
 }
 
+/** Adding, changing, ordering, hiding and deleting questions and answers. Everyone signed in reads them. */
+export function canManageFaq(v: Viewer) {
+  return v.level === "admin";
+}
+
 /** The history of everything done in the app, with names. */
 export function canViewHistory(v: Viewer) {
   return v.level === "admin";

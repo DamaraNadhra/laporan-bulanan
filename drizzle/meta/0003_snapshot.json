@@ -1,5 +1,5 @@
 {
-  "id": "02c1a008-c8b2-4284-8cb7-8e238020a40a",
+  "id": "7ab84462-667c-4c94-a0e5-8b2b08812f88",
   "prevId": "21166572-6d34-4cad-a310-cb37bcb720c8",
   "version": "7",
   "dialect": "postgresql",
@@ -78,8 +78,8 @@
       "checkConstraints": {},
       "isRLSEnabled": false
     },
-    "public.desa": {
-      "name": "desa",
+    "public.faq": {
+      "name": "faq",
       "schema": "",
       "columns": {
         "id": {
@@ -88,14 +88,14 @@
           "primaryKey": true,
           "notNull": true
         },
-        "slug": {
-          "name": "slug",
+        "question": {
+          "name": "question",
           "type": "text",
           "primaryKey": false,
           "notNull": true
         },
-        "name": {
-          "name": "name",
+        "answer": {
+          "name": "answer",
           "type": "text",
           "primaryKey": false,
           "notNull": true
@@ -107,8 +107,21 @@
           "notNull": true,
           "default": 0
         },
-        "created_at": {
-          "name": "created_at",
+        "hidden": {
+          "name": "hidden",
+          "type": "boolean",
+          "primaryKey": false,
+          "notNull": true,
+          "default": false
+        },
+        "updated_by": {
+          "name": "updated_by",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "updated_at": {
+          "name": "updated_at",
           "type": "timestamp with time zone",
           "primaryKey": false,
           "notNull": true,
@@ -116,26 +129,34 @@
         }
       },
       "indexes": {},
-      "foreignKeys": {},
-      "compositePrimaryKeys": {},
-      "uniqueConstraints": {
-        "desa_slug_unique": {
-          "name": "desa_slug_unique",
-          "nullsNotDistinct": false,
-          "columns": [
-            "slug"
-          ]
-        },
-        "desa_name_unique": {
-          "name": "desa_name_unique",
-          "nullsNotDistinct": false,
-          "columns": [
-            "name"
-          ]
+      "foreignKeys": {
+        "faq_updated_by_users_id_fk": {
+          "name": "faq_updated_by_users_id_fk",
+          "tableFrom": "faq",
+          "tableTo": "users",
+          "columnsFrom": [
+            "updated_by"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
         }
       },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
       "policies": {},
-      "checkConstraints": {},
+      "checkConstraints": {
+        "faq_question_length": {
+          "name": "faq_question_length",
+          "value": "char_length(\"faq\".\"question\") between 1 and 150"
+        },
+        "faq_answer_length": {
+          "name": "faq_answer_length",
+          "value": "char_length(\"faq\".\"answer\") between 1 and 1500"
+        }
+      },
       "isRLSEnabled": false
     },
     "public.kelompok": {
@@ -146,12 +167,6 @@
           "name": "id",
           "type": "serial",
           "primaryKey": true,
-          "notNull": true
-        },
-        "desa_id": {
-          "name": "desa_id",
-          "type": "integer",
-          "primaryKey": false,
           "notNull": true
         },
         "slug": {
@@ -195,21 +210,7 @@
         }
       },
       "indexes": {},
-      "foreignKeys": {
-        "kelompok_desa_id_desa_id_fk": {
-          "name": "kelompok_desa_id_desa_id_fk",
-          "tableFrom": "kelompok",
-          "tableTo": "desa",
-          "columnsFrom": [
-            "desa_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "no action",
-          "onUpdate": "no action"
-        }
-      },
+      "foreignKeys": {},
       "compositePrimaryKeys": {},
       "uniqueConstraints": {
         "kelompok_slug_unique": {
@@ -523,12 +524,6 @@
           "primaryKey": true,
           "notNull": true
         },
-        "desa_id": {
-          "name": "desa_id",
-          "type": "integer",
-          "primaryKey": false,
-          "notNull": true
-        },
         "type": {
           "name": "type",
           "type": "notulen_type",
@@ -630,19 +625,6 @@
         }
       },
       "foreignKeys": {
-        "notulen_desa_id_desa_id_fk": {
-          "name": "notulen_desa_id_desa_id_fk",
-          "tableFrom": "notulen",
-          "tableTo": "desa",
-          "columnsFrom": [
-            "desa_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "no action",
-          "onUpdate": "no action"
-        },
         "notulen_uploaded_by_users_id_fk": {
           "name": "notulen_uploaded_by_users_id_fk",
           "tableFrom": "notulen",
@@ -1710,12 +1692,6 @@
           "primaryKey": false,
           "notNull": false
         },
-        "desa_id": {
-          "name": "desa_id",
-          "type": "integer",
-          "primaryKey": false,
-          "notNull": false
-        },
         "phone": {
           "name": "phone",
           "type": "text",
@@ -1747,12 +1723,6 @@
           "primaryKey": false,
           "notNull": true,
           "default": true
-        },
-        "blocked_at": {
-          "name": "blocked_at",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": false
         },
         "created_at": {
           "name": "created_at",
@@ -1799,19 +1769,6 @@
           ],
           "onDelete": "no action",
           "onUpdate": "no action"
-        },
-        "users_desa_id_desa_id_fk": {
-          "name": "users_desa_id_desa_id_fk",
-          "tableFrom": "users",
-          "tableTo": "desa",
-          "columnsFrom": [
-            "desa_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "no action",
-          "onUpdate": "no action"
         }
       },
       "compositePrimaryKeys": {},
@@ -1838,10 +1795,6 @@
           "name": "users_kelompok_level",
           "value": "(\"users\".\"level\" = 'kelompok') = (\"users\".\"kelompok_id\" is not null)"
         },
-        "users_desa_level": {
-          "name": "users_desa_level",
-          "value": "(\"users\".\"level\" = 'desa') = (\"users\".\"desa_id\" is not null)"
-        },
         "users_role_level": {
           "name": "users_role_level",
           "value": "case \"users\".\"level\" when 'admin' then \"users\".\"role\" is null when 'desa' then \"users\".\"role\" is not null and \"users\".\"role\" in ('ku', 'pengurus') else \"users\".\"role\" is not null end"
@@ -1857,7 +1810,8 @@
       "values": [
         "pembangunan",
         "kendala",
-        "usulan"
+        "usulan",
+        "lainnya"
       ]
     },
     "public.moderation_status": {
@@ -1918,7 +1872,8 @@
         "sensus",
         "pembangunan",
         "kendala",
-        "usulan"
+        "usulan",
+        "lainnya"
       ]
     },
     "public.report_status": {

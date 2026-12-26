@@ -13,7 +13,7 @@ import { warnings } from "@/lib/report/warnings";
 import { routes } from "@/lib/routes";
 import { deadlineText, formatDateTime } from "@/lib/time";
 import styles from "./home.module.css";
-import { NotulenLink } from "./notulen-link";
+import { HomeLinks } from "./home-links";
 
 const RECENT = 6;
 
@@ -78,7 +78,7 @@ export function KiHome({ account, all, shown, now }: { account: Account; all: Re
             </ul>
           </section>
         )}
-        <NotulenLink periods={routes.periods(shown.kelompok.slug)} />
+        <HomeLinks periods={routes.periods(shown.kelompok.slug)} />
       </div>
     </AppShell>
   );

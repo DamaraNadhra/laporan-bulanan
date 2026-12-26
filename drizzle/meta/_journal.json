@@ -26,8 +26,22 @@
     {
       "idx": 3,
       "version": "7",
-      "when": 1798241608732,
-      "tag": "0003_banyak_desa",
+      "when": 1798242560873,
+      "tag": "0003_lainnya_dan_faq",
+      "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "7",
+      "when": 1798242561184,
+      "tag": "0004_isi_faq",
+      "breakpoints": true
+    },
+    {
+      "idx": 5,
+      "version": "7",
+      "when": 1798282604870,
+      "tag": "0005_banyak_desa",
       "breakpoints": true
     }
   ]

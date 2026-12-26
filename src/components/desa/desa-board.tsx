@@ -6,9 +6,9 @@ import type { DesaMonth, DesaRow } from "@/lib/data/desa";
 import { FIGURE_LABEL, ITEM_LABEL } from "@/lib/labels";
 import { boardStatus } from "@/lib/report/board";
 import type { DesaTotals } from "@/lib/report/calc";
-import { comparisonNotes, coverage, earlierLines, pointCount, rowSource, totalSource, type CellSource } from "@/lib/report/desa-cells";
+import { comparisonNotes, coverage, earlierLines, hasExtra, pointCount, rowSource, totalSource, type CellSource } from "@/lib/report/desa-cells";
 import { formatNumber, formatPercent } from "@/lib/report/format";
-import { BULLET_SECTIONS, type ItemKey } from "@/lib/report/types";
+import { BULLET_SECTIONS, EXTRA_ITEM, type ItemKey } from "@/lib/report/types";
 import { routes } from "@/lib/routes";
 import styles from "./desa-board.module.css";
 
@@ -41,8 +41,13 @@ const share = (label: string, percent: Pick, people: Pick, compare = false): Lin
   },
 });
 
+interface ItemLines {
+  item: ItemKey;
+  lines: [Line, ...Line[]];
+}
+
 /** The rows of the sheet, by item. A report that is not approved gets one cell per item. */
-const ITEMS: { item: ItemKey; lines: [Line, ...Line[]] }[] = [
+const ITEMS: ItemLines[] = [
   {
     item: "absensi",
     lines: [
@@ -79,6 +84,20 @@ const ITEMS: { item: ItemKey; lines: [Line, ...Line[]] }[] = [
     ],
   })),
 ];
+
+/** Optional: only in the sheet when a kelompok wrote something, and empty is not missing. */
+const EXTRA: ItemLines = {
+  item: EXTRA_ITEM,
+  lines: [
+    {
+      label: ITEM_LABEL[EXTRA_ITEM],
+      cell: (s) => {
+        const n = pointCount(s, EXTRA_ITEM);
+        return n ? { value: String(n), note: "poin" } : { value: "–" };
+      },
+    },
+  ],
+};
 
 function Figure({ value, note, below, before = [] }: Cell) {
   return (
@@ -144,7 +163,7 @@ export function DesaBoard({ data, now, report }: { data: DesaMonth; now: Date; r
               </th>
             </tr>
           </thead>
-          {ITEMS.map(({ item, lines }) => (
+          {(hasExtra(data) ? [...ITEMS, EXTRA] : ITEMS).map(({ item, lines }) => (
             <tbody key={item}>
               {lines.map((line, i) => (
                 <tr key={line.label}>
@@ -164,6 +183,13 @@ export function DesaBoard({ data, now, report }: { data: DesaMonth; now: Date; r
                       );
                     }
                     if (i > 0) return null;
+                    if (item === EXTRA_ITEM) {
+                      return (
+                        <td key={id} className={styles.state}>
+                          –
+                        </td>
+                      );
+                    }
                     const done = row.report.progress.items.find((x) => x.key === item)?.done;
                     return (
                       <td key={id} rowSpan={lines.length} className={clsx(styles.state, !done && styles.missing)}>

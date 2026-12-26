@@ -10,7 +10,7 @@ import type { Viewer } from "@/lib/permissions";
 import { routes } from "@/lib/routes";
 import { deadlineText, type Month } from "@/lib/time";
 import styles from "./home.module.css";
-import { NotulenLink } from "./notulen-link";
+import { HomeLinks } from "./home-links";
 
 function heading(arrived: number, total: number) {
   if (total > 0 && arrived === total) return "Semua laporan sudah masuk";
@@ -47,7 +47,7 @@ export async function DesaHome({ viewer, month, desaId, chosen }: { viewer: View
     >
       <div className={styles.groups}>
         <DesaBoard data={data} now={now} report={routes.desaReport(period.key, chosen)} />
-        {viewer.level === "desa" && <NotulenLink periods={routes.desaPeriods()} />}
+        {viewer.level === "desa" && <HomeLinks periods={routes.desaPeriods()} />}
       </div>
     </AppShell>
   );

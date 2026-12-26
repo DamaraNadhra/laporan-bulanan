@@ -23,7 +23,7 @@ import {
 import { mergeEdit, type Bases, type Edit, type Field } from "@/lib/report/edit";
 import { progress, type Progress } from "@/lib/report/progress";
 import { isEditable, isLate, reportState, transition, type ReportAction, type ReportState, type ReportTimes } from "@/lib/report/state";
-import { BULLET_SECTIONS, emptyFigures, MAX_BULLET_LENGTH, MAX_BULLETS, type ReportFigures } from "@/lib/report/types";
+import { BULLET_SECTIONS, emptyFigures, EXTRA_ITEM, MAX_BULLET_LENGTH, MAX_BULLETS, type ReportFigures } from "@/lib/report/types";
 import { assertUnlocked, getSettings } from "@/lib/settings";
 import { addMonths, compareMonths, parseMonthKey, type Month } from "@/lib/time";
 import { queueReportNotice } from "@/lib/whatsapp/notices";
@@ -90,6 +90,7 @@ function toFigures(row: ReportRow | undefined, bullets: BulletRow[]): ReportFigu
     pembangunan: { none: row.pembangunanNone, points: points("pembangunan") },
     kendala: { none: row.kendalaNone, points: points("kendala") },
     usulan: { none: row.usulanNone, points: points("usulan") },
+    lainnya: { none: false, points: points("lainnya") },
   };
 }
 
@@ -209,6 +210,7 @@ export const reportPatch = z
     pembangunan: bulletItem,
     kendala: bulletItem,
     usulan: bulletItem,
+    lainnya: bulletItem.refine((b) => !b.none, "Kosongkan saja kalau tidak ada."),
   })
   .partial();
 export type ReportPatch = z.input<typeof reportPatch>;
@@ -258,8 +260,8 @@ async function writeReport(db: Db, viewer: Viewer, ref: ReportRef, patch: Report
       const merged = bases
         ? mergeEdit(toFigures(row, await bulletsOf(tx, [row.id])), edit, bases)
         : { write: edit, conflicts: [] };
-      const { pembangunan, kendala, usulan, ...fields } = merged.write;
-      const lists = { pembangunan, kendala, usulan };
+      const { pembangunan, kendala, usulan, lainnya, ...fields } = merged.write;
+      const lists = { pembangunan, kendala, usulan, lainnya };
       if (!Object.keys(merged.write).length) return merged.conflicts;
 
       await tx
@@ -275,7 +277,7 @@ async function writeReport(db: Db, viewer: Viewer, ref: ReportRef, patch: Report
         })
         .where(eq(reports.id, row.id));
 
-      for (const section of BULLET_SECTIONS) {
+      for (const section of [...BULLET_SECTIONS, EXTRA_ITEM] as const) {
         const list = lists[section];
         if (!list) continue;
         await tx.delete(reportBullets).where(and(eq(reportBullets.reportId, row.id), eq(reportBullets.section, section)));

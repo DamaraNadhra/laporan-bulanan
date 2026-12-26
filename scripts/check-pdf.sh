@@ -51,12 +51,15 @@ if pdftotext "$out/sydney-2.pdf" - | grep -q DRAF; then fail "The approved repor
 download ku-sydney-1 "/laporan/sydney-1/$month/lembar/pdf" sydney-1-draf.pdf 1 "DRAF - belum disetujui KI"
 download pengurus-desa-timur "/laporan/sydney-2/$month/lembar/pdf" sydney-2-desa.pdf 1 "Disetujui KI"
 download pengurus-desa-timur "/desa/$month/laporan/pdf" desa.pdf 1 "Desa Timur"
-download pengurus-desa-timur "/desa/$month/laporan/per-bagian/pdf" desa-per-bagian.pdf 6 "Halaman 6 dari 6"
+download pengurus-desa-timur "/desa/$month/laporan/per-bagian/pdf" desa-per-bagian.pdf 7 "Halaman 7 dari 7"
 
 # Over three months: the last one of the example data and the two before it.
 from=$(date -u -d "$month-01 -2 months" +%Y-%m)
 download penerobos-sydney-2 "/laporan/sydney-2/periode/${from}_$month/pdf" sydney-2-periode.pdf 1 "3 dari 3 bulan disetujui KI"
-download pengurus-desa "/desa/periode/${from}_$month/pdf" desa-periode.pdf 2 "laporan sudah disetujui KI"
+download pengurus-desa-timur "/desa/periode/${from}_$month/pdf" desa-periode.pdf 2 "laporan sudah disetujui KI"
+for file in sydney-2-periode desa-periode; do
+  pdftotext "$out/$file.pdf" - | grep -q "Laporan lainnya" || fail "$file.pdf has no Laporan lainnya"
+done
 status penerobos-sydney-1 "/desa/periode/${from}_$month/pdf" 404
 status penerobos-sydney-1 "/laporan/sydney-2/periode/${from}_$month/pdf" 404
 

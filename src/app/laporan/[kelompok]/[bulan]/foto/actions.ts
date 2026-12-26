@@ -9,7 +9,7 @@ import type { ReportRef } from "@/lib/data/reports";
 import { getDb } from "@/lib/db/client";
 import { messageFor, NotFoundError } from "@/lib/errors";
 import type { Viewer } from "@/lib/permissions";
-import { ITEMS } from "@/lib/report/types";
+import { ALL_ITEMS } from "@/lib/report/types";
 import { parseMonthKey } from "@/lib/time";
 
 export interface ReportAddress {
@@ -35,7 +35,7 @@ export async function removePhotoAction(at: ReportAddress, id: number) {
   return run(at, (viewer, ref) => removePhoto(getDb(), viewer, ref, id));
 }
 
-const description = z.object({ caption: z.string(), item: z.enum(ITEMS).nullable() });
+const description = z.object({ caption: z.string(), item: z.enum(ALL_ITEMS).nullable() });
 
 export async function describePhotoAction(at: ReportAddress, id: number, input: z.infer<typeof description>) {
   return run(at, (viewer, ref) => describePhoto(getDb(), viewer, ref, id, description.parse(input)));

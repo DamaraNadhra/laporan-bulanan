@@ -2,7 +2,7 @@ import type { DesaMonth, DesaRow } from "@/lib/data/desa";
 import { desaTotals, type DesaTotals } from "./calc";
 import { earlierFigure, earlierLine, NO_PREVIOUS, type FigureKind } from "./compare";
 import type { BulletSection } from "@/lib/db/schema";
-import type { ReportFigures } from "./types";
+import { EXTRA_ITEM, type ReportFigures } from "./types";
 
 /** What one column shows, for one kelompok or for the total: the figures now and in the months to compare with. */
 export interface CellSource {
@@ -50,6 +50,9 @@ export function pointCount(source: CellSource, section: BulletSection): number |
   if (source.reports.every((r) => r[section].none)) return "Tidak ada";
   return source.reports.reduce((n, r) => n + r[section].points.length, 0);
 }
+
+/** Whether an approved report has "Laporan lainnya". Without one, desa pages leave the item out. */
+export const hasExtra = (data: DesaMonth) => data.rows.some((r) => (r.figures?.[EXTRA_ITEM].points.length ?? 0) > 0);
 
 /** `3 dari 5 kelompok` */
 export const coverage = (data: DesaMonth) => `${data.approved} dari ${data.rows.length} kelompok`;

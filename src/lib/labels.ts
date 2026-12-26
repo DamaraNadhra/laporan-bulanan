@@ -9,6 +9,7 @@ export const ITEM_LABEL: Record<ItemKey, string> = {
   pembangunan: "Pembangunan",
   kendala: "Kendala",
   usulan: "Usulan",
+  lainnya: "Laporan lainnya",
 };
 
 /** What is still to be typed, shown under an unfinished item. */
@@ -19,6 +20,7 @@ export const ITEM_HINT: Record<ItemKey, string> = {
   pembangunan: "Paling banyak 5 poin",
   kendala: "Paling banyak 5 poin",
   usulan: "Paling banyak 5 poin",
+  lainnya: "Untuk pertanyaan dari daerah atau pusat. Boleh dikosongkan.",
 };
 
 export const STATE_LABEL: Record<ReportState, string> = {

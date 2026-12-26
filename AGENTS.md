@@ -33,6 +33,7 @@ Run `pnpm dev:local` to start (no Docker needed) and `pnpm check` before you pus
 - Start admin pages and actions with `requireAdmin()` or `change()` from `src/app/admin/access.ts`.
 - Record what admin changes with `record()` from `src/lib/data/history.ts`, in the same transaction. No passwords or phone numbers in it.
 - A file is served only by a route that asks `permissions.ts`, never from `public/`.
+- `ITEMS` are the six items a report needs. "Laporan lainnya" (`EXTRA_ITEM`) is optional: it never counts, nobody is reminded of it, and it shows only when filled in. Use `itemsToRead()` for a report to read.
 - Never store "locked": it follows from the time. Use `reportState()` or `ReportView.state`.
 - Desa pages and totals use approved reports only: `getDesaMonth` in `src/lib/data/desa.ts`. The order and columns of the desa report per item are the `PAGES` list in `src/app/desa/[bulan]/laporan/desa-report.tsx`; the one-page form is `desa-sheet.tsx`.
 - "Kelancaran absensi/sambung" is hadir plus terlambat, from headcounts: `kelancaran` in `src/lib/report/calc.ts`. Points of several reports in one list, with any label in brackets: `mergePoints` in `src/lib/report/merged-points.ts`.
@@ -57,6 +58,7 @@ Run `pnpm dev:local` to start (no Docker needed) and `pnpm check` before you pus
 | Desa board and both desa PDFs | `src/app/desa/` |
 | Report over several months | `src/app/laporan/[kelompok]/periode/` and `src/app/desa/periode/`, sums in `src/lib/report/period.ts`, ranges and their names in `src/lib/report/range.ts` |
 | Notulen | `src/app/notulen/`, data in `src/lib/data/notulen.ts` |
+| Questions and answers (FAQ) | `src/app/faq/` to read, `src/app/admin/faq/` to change, data in `src/lib/data/faq.ts`. The first ones come from a migration; admin's changes are never overwritten |
 | Accounts, desa and kelompok, deadlines, unlocking, settings, system lock | `src/app/admin/` |
 | Photos | `src/lib/photos/`, `src/lib/data/photos.ts`, `src/components/photos/`. Limits and results in docs/foto.md |
 | Server, deploys, backups | `deploy/`, `docker-compose.prod.yml` and `src/start.ts`. Explained in docs/deploy.md, tested by `deploy/test/run.sh`. A new place for files or data must be added to `backup` and `restore` in `deploy/laporan` |

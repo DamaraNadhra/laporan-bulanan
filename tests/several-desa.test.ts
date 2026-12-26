@@ -1,6 +1,9 @@
 import fs from "node:fs";
+import os from "node:os";
 import path from "node:path";
 import { PGlite } from "@electric-sql/pglite";
+import { drizzle } from "drizzle-orm/pglite";
+import { migrate } from "drizzle-orm/pglite/migrator";
 import { eq } from "drizzle-orm";
 import { beforeEach, describe, expect, it } from "vitest";
 import { readPaste } from "@/lib/accounts/paste";
@@ -11,6 +14,7 @@ import { hashPassword } from "@/lib/auth/password";
 import { getAccount } from "@/lib/data/account";
 import { createAccounts, getAccountRow, setAccountActive, setAccountBlocked } from "@/lib/data/accounts";
 import { getDesa, getDesaMonth } from "@/lib/data/desa";
+import { getDesaPeriod, getKelompokPeriod } from "@/lib/data/period-report";
 import { createDesa, deleteDesa, listDesa, openDesa, updateDesa } from "@/lib/data/desa-list";
 import { createKelompok, listKelompok, moveKelompok, updateKelompok } from "@/lib/data/kelompok";
 import { deleteNotulen, listNotulen, listNotulenYears, openNotulen, uploadNotulen } from "@/lib/data/notulen";
@@ -88,6 +92,17 @@ describe("several desa", () => {
     expect(await members(w.desa)).toEqual(["Desa Timur", "Satu", "Dua"]);
     expect(await members(w.desaBarat)).toEqual(["Desa Barat", "Perth"]);
     expect(await members(w.admin, w.barat.id)).toEqual(["Desa Barat", "Perth"]);
+
+    const range = { from: { year: 2027, month: 1 }, to: month };
+    const several = async (viewer: Viewer, desaId?: number) => {
+      const { name, rows, totals } = await getDesaPeriod(w.db, viewer, range, now, desaId);
+      return [name, rows.map((r) => r.name), totals.absensi?.total];
+    };
+    expect(await several(w.desa)).toEqual(["Desa Timur", ["Satu", "Dua"], 200]);
+    expect(await several(w.desaBarat)).toEqual(["Desa Barat", ["Perth"], 30]);
+    expect(await several(w.admin, w.barat.id)).toEqual(["Desa Barat", ["Perth"], 30]);
+    await expect(getDesaPeriod(w.db, w.desa, range, now, w.barat.id)).rejects.toThrow(NotFoundError);
+    await expect(getKelompokPeriod(w.db, w.desa, { kelompokId: w.perth.id, range }, now)).rejects.toThrow(NotFoundError);
   });
 
   it("do not exist for each other, not even an approved report", async () => {
@@ -364,16 +379,38 @@ it("the demo data has the eight kelompok of Desa Timur", async () => {
 });
 
 it("a database from before there were several desa keeps everything, under Desa Timur", async () => {
+  const all = path.resolve(import.meta.dirname, "../drizzle");
+  const before = fs.mkdtempSync(path.join(os.tmpdir(), "laporan-"));
+  fs.cpSync(all, before, { recursive: true });
+  const journal = JSON.parse(fs.readFileSync(path.join(all, "meta/_journal.json"), "utf8")) as { entries: { tag: string; when: number }[] };
+  const ours = journal.entries.findIndex((e) => e.tag.endsWith("_banyak_desa"));
+  // The migrator skips a migration that is older than the last one it ran.
+  expect(journal.entries.map((e) => e.when)).toEqual(journal.entries.map((e) => e.when).sort((a, b) => a - b));
+  fs.writeFileSync(path.join(before, "meta/_journal.json"), JSON.stringify({ ...journal, entries: journal.entries.slice(0, ours) }));
+
   const pg = new PGlite();
-  const run = async (name: string) => {
-    const text = fs.readFileSync(path.resolve(import.meta.dirname, "../drizzle", name), "utf8");
-    for (const statement of text.split("--> statement-breakpoint")) await pg.exec(statement);
-  };
-  for (const name of ["0000_fondasi.sql", "0001_admin.sql", "0002_foto_item.sql"]) await run(name);
+  await migrate(drizzle(pg), { migrationsFolder: before });
+  fs.rmSync(before, { recursive: true });
   await pg.exec(`insert into kelompok (slug, name, timezone) values ('satu', 'Satu', 'Australia/Sydney');
-    insert into users (username, name, level, role, password_hash) values ('pengurus-desa', 'x', 'desa', 'pengurus', 'x'), ('admin', 'x', 'admin', null, 'x');`);
-  await run("0003_banyak_desa.sql");
-  const { rows } = await pg.query("select u.username, d.name from users u left join desa d on d.id = u.desa_id order by u.id");
-  expect(rows).toEqual([{ username: "pengurus-desa", name: "Desa Timur" }, { username: "admin", name: null }]);
-  expect((await pg.query("select d.slug from kelompok k join desa d on d.id = k.desa_id")).rows).toEqual([{ slug: "desa-timur" }]);
+    insert into users (username, name, level, role, kelompok_id, password_hash) values
+      ('pengurus-desa', 'x', 'desa', 'pengurus', null, 'x'), ('admin', 'x', 'admin', null, null, 'x'), ('imam-satu', 'x', 'kelompok', 'ki', 1, 'x');
+    insert into periods (year, month, deadline_at) values (2026, 12, now());
+    insert into reports (kelompok_id, period_id, status, total_jamaah) values (1, 1, 'draft', 60);
+    insert into notulen (title, type, visibility, year, month, storage_key, original_name, size_bytes, uploaded_by) values ('Pleno', 'pleno_desa_kelompok', 'all', 2026, 12, 'n', 'n.pdf', 1, 1);
+    update faq set answer = 'Jawaban admin' where question like '%lupa kata sandi%'`);
+  await migrate(drizzle(pg), { migrationsFolder: all });
+
+  const { rows } = await pg.query("select u.username, d.name, u.blocked_at from users u left join desa d on d.id = u.desa_id order by u.id");
+  expect(rows).toEqual([
+    { username: "pengurus-desa", name: "Desa Timur", blocked_at: null },
+    { username: "admin", name: null, blocked_at: null },
+    { username: "imam-satu", name: null, blocked_at: null },
+  ]);
+  for (const table of ["kelompok", "notulen"]) {
+    expect((await pg.query(`select d.slug from ${table} t join desa d on d.id = t.desa_id`)).rows).toEqual([{ slug: "desa-timur" }]);
+  }
+  expect((await pg.query("select total_jamaah from reports")).rows).toEqual([{ total_jamaah: 60 }]);
+  const answers = (await pg.query<{ answer: string }>("select answer from faq where question like '%lupa kata sandi%' or question like '%terkunci%' order by id")).rows;
+  expect(answers[0]?.answer).toContain("Sistem sedang dikunci admin");
+  expect(answers[1]?.answer).toBe("Jawaban admin");
 });

@@ -8,7 +8,7 @@ import type { Db } from "@/lib/db/types";
 import { roleLabel } from "@/lib/labels";
 import { textPdf } from "@/lib/notulen/pdf";
 import type { Viewer } from "@/lib/permissions";
-import type { ItemKey } from "@/lib/report/types";
+import type { ITEMS } from "@/lib/report/types";
 import { getSettings, setSetting } from "@/lib/settings";
 import { addMonths, currentMonth, monthKey, monthLabel, type Month } from "@/lib/time";
 
@@ -76,9 +76,10 @@ function exampleReport(size: number, hadir: number): Required<Pick<ReportPatch, 
     usulan: { none: true, points: [] },
   };
 }
-type ItemPatchKeys = Exclude<keyof ReportPatch, "infaqRemarks" | "sensusRemarks">;
+type ItemPatchKeys = Exclude<keyof ReportPatch, "infaqRemarks" | "sensusRemarks" | "lainnya">;
+type RequiredItem = (typeof ITEMS)[number];
 
-const ITEM_FIELDS: Record<ItemKey, ItemPatchKeys[]> = {
+const ITEM_FIELDS: Record<RequiredItem, ItemPatchKeys[]> = {
   absensi: ["totalJamaah", "hadirPct", "terlambatPct", "izinPct", "tanpaKeteranganPct", "absensiRemarks"],
   infaq: ["wajibInfaq", "infaqPct"],
   sensus: ["dewasaLaki", "dewasaWanita", "generus", "balita"],
@@ -87,7 +88,7 @@ const ITEM_FIELDS: Record<ItemKey, ItemPatchKeys[]> = {
   usulan: ["usulan"],
 };
 
-const pick = (report: ReportPatch, items: readonly ItemKey[]): ReportPatch =>
+const pick = (report: ReportPatch, items: readonly RequiredItem[]): ReportPatch =>
   Object.fromEntries(items.flatMap((i) => ITEM_FIELDS[i]).map((f) => [f, report[f]]));
 
 /**
@@ -152,7 +153,7 @@ export async function seedIfEmpty(db: Db, now = new Date()): Promise<boolean> {
     if (ki === "approves") await changeReport(db, t.ki, ref, { type: "approve", revision: sent.revision }, { now: at });
     else if (ki !== "waits") await changeReport(db, t.ki, ref, { type: "return", revision: sent.revision, note: ki.note }, { now: at });
   };
-  const fill = async (slug: string, items: readonly ItemKey[], report: ReportPatch, month: Month = current) => {
+  const fill = async (slug: string, items: readonly RequiredItem[], report: ReportPatch, month: Month = current) => {
     const t = team.get(slug);
     if (t) await saveReport(db, t.penerobos, { kelompokId: t.id, month }, pick(report, items), now);
   };
@@ -178,7 +179,7 @@ export async function seedIfEmpty(db: Db, now = new Date()): Promise<boolean> {
   await send(
     "sydney-2",
     current,
-    { ...exampleReport(80, 50), izinPct: 20, absensiRemarks: "Contoh: banyak yang mudik." },
+    { ...exampleReport(80, 50), izinPct: 20, absensiRemarks: "Contoh: banyak yang mudik.", lainnya: { none: false, points: ["Contoh: khotbah bulan ini sudah sampai bab tiga."] } },
     yesterday,
     "approves",
   );

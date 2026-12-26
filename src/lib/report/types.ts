@@ -3,11 +3,15 @@ import type { BulletSection } from "@/lib/db/schema";
 export const ABSENSI_FIELDS = ["hadirPct", "terlambatPct", "izinPct", "tanpaKeteranganPct"] as const;
 export const SENSUS_FIELDS = ["dewasaLaki", "dewasaWanita", "generus", "balita"] as const;
 export const BULLET_SECTIONS = ["pembangunan", "kendala", "usulan"] as const satisfies readonly BulletSection[];
+/** The six items that make a report complete. */
 export const ITEMS = ["absensi", "infaq", "sensus", ...BULLET_SECTIONS] as const;
+/** "Laporan lainnya": answers to questions from daerah or pusat. Optional, so it is not in `ITEMS` and never counts as missing. */
+export const EXTRA_ITEM = "lainnya" satisfies BulletSection;
+export const ALL_ITEMS = [...ITEMS, EXTRA_ITEM] as const;
 
 export type AbsensiField = (typeof ABSENSI_FIELDS)[number];
 export type SensusField = (typeof SENSUS_FIELDS)[number];
-export type ItemKey = (typeof ITEMS)[number];
+export type ItemKey = (typeof ALL_ITEMS)[number];
 
 export const MAX_BULLETS = 5;
 export const MAX_BULLET_LENGTH = 200;
@@ -37,6 +41,8 @@ export interface ReportFigures {
   pembangunan: BulletItem;
   kendala: BulletItem;
   usulan: BulletItem;
+  /** Never `none`: left empty when there is nothing to answer. */
+  lainnya: BulletItem;
 }
 
 export function emptyFigures(): ReportFigures {
@@ -58,5 +64,6 @@ export function emptyFigures(): ReportFigures {
     pembangunan: { none: false, points: [] },
     kendala: { none: false, points: [] },
     usulan: { none: false, points: [] },
+    lainnya: { none: false, points: [] },
   };
 }

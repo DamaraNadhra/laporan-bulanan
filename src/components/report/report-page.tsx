@@ -1,10 +1,11 @@
-import { NotulenLink } from "@/components/home/notulen-link";
+import { HomeLinks } from "@/components/home/home-links";
 import { AppShell } from "@/components/ui/app-shell";
 import type { Account } from "@/components/ui/account-menu";
 import { ButtonLink } from "@/components/ui/button";
 import { Icon, ITEM_ICON } from "@/components/ui/icons";
 import { ItemCard, SummaryLine } from "@/components/ui/item-card";
 import { ProgressDots } from "@/components/ui/progress-dots";
+import { Row, Rows } from "@/components/ui/rows";
 import { Warning } from "@/components/ui/warning";
 import { WhatsAppMark } from "@/components/ui/whatsapp-mark";
 import { listReportEvents, type ReportView } from "@/lib/data/reports";
@@ -15,7 +16,7 @@ import { earlierReports, itemHeadline, NO_PREVIOUS, type Earlier } from "@/lib/r
 import { offers, reportLead, reportTitle } from "@/lib/report/overview";
 import { isEditable } from "@/lib/report/state";
 import { stepQuery } from "@/lib/report/steps";
-import { ITEMS, type ReportFigures } from "@/lib/report/types";
+import { EXTRA_ITEM, ITEMS, type ItemKey, type ReportFigures } from "@/lib/report/types";
 import { warnings } from "@/lib/report/warnings";
 import { routes } from "@/lib/routes";
 import { monthName } from "@/lib/time";
@@ -162,17 +163,18 @@ export async function ReportPage({
         {figures && <ReportPhotos viewer={viewer} report={report} editable={can.fill} />}
         {figures && <SummaryLine icon="file-text" name="Lihat lembar laporan" value={report.status === "approved" ? "PDF" : "Draf"} href={routes.sheet(kelompok.slug, period.key)} />}
         <ReportHistory events={events} timezone={kelompok.timezone} />
-        {isHome && <NotulenLink periods={routes.periods(kelompok.slug)} />}
+        {isHome && <HomeLinks periods={routes.periods(kelompok.slug)} />}
       </div>
     </AppShell>
   );
 }
 
-/** The six items while the report is being filled in: unfinished ones first, in red. Each one leads to its form. */
+/** The six items while the report is being filled in: unfinished ones first, in red, then the optional one. Each one leads to its form. */
 function Items({ report, figures, previous, warned }: { report: ReportView; figures: ReportFigures; previous: Earlier | null; warned: string[] }) {
   const { missing, complete } = report.progress;
-  const href = (item: (typeof ITEMS)[number]) => routes.fill(report.kelompok.slug, report.period.key) + stepQuery(item);
+  const href = (item: ItemKey) => routes.fill(report.kelompok.slug, report.period.key) + stepQuery(item);
   const finished = ITEMS.filter((item) => !missing.includes(item));
+  const extra = itemHeadline(figures, EXTRA_ITEM, previous);
   return (
     <>
       {missing.length > 0 && (
@@ -208,6 +210,18 @@ function Items({ report, figures, previous, warned }: { report: ReportView; figu
           })}
         </section>
       )}
+      <section>
+        <h2 className={styles.heading}>Kalau ada</h2>
+        <Rows>
+          <Row
+            href={href(EXTRA_ITEM)}
+            icon={ITEM_ICON[EXTRA_ITEM]}
+            name={ITEM_LABEL[EXTRA_ITEM]}
+            detail={!extra && ITEM_HINT[EXTRA_ITEM]}
+            end={extra?.value}
+          />
+        </Rows>
+      </section>
     </>
   );
 }

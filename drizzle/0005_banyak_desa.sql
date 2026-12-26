@@ -21,4 +21,15 @@ ALTER TABLE "users" ADD COLUMN "blocked_at" timestamp with time zone;--> stateme
 ALTER TABLE "kelompok" ADD CONSTRAINT "kelompok_desa_id_desa_id_fk" FOREIGN KEY ("desa_id") REFERENCES "public"."desa"("id") ON DELETE no action ON UPDATE no action;--> statement-breakpoint
 ALTER TABLE "notulen" ADD CONSTRAINT "notulen_desa_id_desa_id_fk" FOREIGN KEY ("desa_id") REFERENCES "public"."desa"("id") ON DELETE no action ON UPDATE no action;--> statement-breakpoint
 ALTER TABLE "users" ADD CONSTRAINT "users_desa_id_desa_id_fk" FOREIGN KEY ("desa_id") REFERENCES "public"."desa"("id") ON DELETE no action ON UPDATE no action;--> statement-breakpoint
-ALTER TABLE "users" ADD CONSTRAINT "users_desa_level" CHECK (("users"."level" = 'desa') = ("users"."desa_id" is not null));
+ALTER TABLE "users" ADD CONSTRAINT "users_desa_level" CHECK (("users"."level" = 'desa') = ("users"."desa_id" is not null));--> statement-breakpoint
+-- The first answers did not know about the system lock and blocking yet. An answer that admin has changed stays as it is.
+UPDATE "faq" SET "answer" = "answer" || '
+
+Lain halnya kalau tertulis “Sistem sedang dikunci admin”. Itu berlaku untuk semua orang dan hanya sementara: laporan dan PDF tetap bisa dilihat, tapi belum ada yang bisa mengisi, mengirim, atau menyetujui.' WHERE "question" = 'Apa artinya kalau laporan terkunci?' AND "answer" = 'KI sudah menyetujui dan waktu untuk memperbaiki sudah habis. Laporan masih bisa dilihat dan diunduh, tapi tidak bisa diubah.
+
+Kalau ada yang salah, minta admin membukanya lagi. Setelah diperbaiki, laporan dikirim dan disetujui KI sekali lagi.';--> statement-breakpoint
+UPDATE "faq" SET "answer" = "answer" || '
+
+Kalau tertulis bahwa akun Anda sedang diblokir, kata sandinya tidak perlu diganti. Minta admin membuka blokirnya.' WHERE "question" = 'Bagaimana kalau saya lupa kata sandi?' AND "answer" = 'Minta admin membuatkan kata sandi baru.
+
+Setelah 5 kali salah, Anda perlu menunggu 15 menit sebelum bisa mencoba lagi.';

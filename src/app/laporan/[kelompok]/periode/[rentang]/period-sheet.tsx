@@ -11,7 +11,7 @@ import { mergePoints } from "@/lib/report/merged-points";
 import { coverageText, monthCoverage, noSensusBefore, recorded, summed, sumNote } from "@/lib/report/period";
 import { monthIn, rangeLabel } from "@/lib/report/range";
 import { unrecordedText } from "@/lib/report/sheet-text";
-import { BULLET_SECTIONS, SENSUS_FIELDS, type ReportFigures } from "@/lib/report/types";
+import { BULLET_SECTIONS, EXTRA_ITEM, SENSUS_FIELDS, type ReportFigures } from "@/lib/report/types";
 import { monthLabel } from "@/lib/time";
 import { AbsensiBars, Line } from "../../[bulan]/lembar/report-sheet";
 import sheet from "../../[bulan]/lembar/report-sheet.module.css";
@@ -27,6 +27,7 @@ export function PeriodSheet({ period }: { period: KelompokPeriod }) {
   const gap = a && unrecordedText(recorded(a), true);
   const note = sumNote([period], "bulan");
   const sources = months.map(({ month, figures }) => ({ label: monthIn(range, month), figures }));
+  const extra = mergePoints(sources, EXTRA_ITEM);
   const remarks = (field: RemarkField) =>
     sources.map(({ label, figures }: { label: string; figures: ReportFigures }) =>
       figures[field] ? (
@@ -117,6 +118,12 @@ export function PeriodSheet({ period }: { period: KelompokPeriod }) {
           </section>
         ))}
       </div>
+      {extra.length > 0 && (
+        <section className={styles.extra}>
+          <PaperHeading icon={ITEM_ICON[EXTRA_ITEM]}>{ITEM_LABEL[EXTRA_ITEM]}</PaperHeading>
+          <MergedPoints wide points={extra} />
+        </section>
+      )}
     </Paper>
   );
 }

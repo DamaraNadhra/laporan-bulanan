@@ -108,6 +108,16 @@
   line-height: 1.36;
 }
 
+.extra {
+  font-size: 0.94em;
+  line-height: 1.36;
+}
+
+.extra ul {
+  grid-template-columns: 1fr 1fr;
+  column-gap: 2.4em;
+}
+
 /* A phone, where the paper is not A4. */
 @container paper (max-width: 700px) {
   .headingRow {
@@ -124,5 +134,13 @@
   .three {
     gap: 28px;
     font-size: 1em;
+  }
+
+  .extra {
+    font-size: 1em;
+  }
+
+  .extra ul {
+    grid-template-columns: 1fr;
   }
 }

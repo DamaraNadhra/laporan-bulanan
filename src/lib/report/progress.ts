@@ -1,5 +1,5 @@
 import { sensusTotal } from "./calc";
-import { ABSENSI_FIELDS, ITEMS, type ItemKey, type ReportFigures } from "./types";
+import { ABSENSI_FIELDS, ALL_ITEMS, EXTRA_ITEM, ITEMS, type ItemKey, type ReportFigures } from "./types";
 
 export function isItemDone(r: ReportFigures, item: ItemKey): boolean {
   switch (item) {
@@ -12,6 +12,11 @@ export function isItemDone(r: ReportFigures, item: ItemKey): boolean {
     default:
       return r[item].none || r[item].points.length > 0;
   }
+}
+
+/** The items to read in a finished report: the six, and "Laporan lainnya" only when something is written there. */
+export function itemsToRead(r: ReportFigures): ItemKey[] {
+  return ALL_ITEMS.filter((item) => item !== EXTRA_ITEM || isItemDone(r, item));
 }
 
 export interface Progress {

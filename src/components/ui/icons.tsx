@@ -7,7 +7,9 @@ import {
   ChevronLeft,
   ChevronRight,
   CircleCheck,
+  CircleQuestionMark,
   CircleUserRound,
+  ClipboardList,
   Clock,
   Download,
   CloudOff,
@@ -62,6 +64,8 @@ const ICONS = {
   "chevron-left": ChevronLeft,
   "chevron-right": ChevronRight,
   "circle-check": CircleCheck,
+  "circle-question": CircleQuestionMark,
+  "clipboard-list": ClipboardList,
   clock: Clock,
   download: Download,
   "cloud-off": CloudOff,
@@ -112,6 +116,7 @@ export const ITEM_ICON: Record<ItemKey, IconName> = {
   pembangunan: "hammer",
   kendala: "traffic-cone",
   usulan: "lightbulb",
+  lainnya: "clipboard-list",
 };
 
 /** Decorative by default: put the meaning in text beside it. */

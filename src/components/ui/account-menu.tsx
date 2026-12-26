@@ -32,6 +32,9 @@ export function AccountMenu({ account }: { account: Account }) {
         <ButtonLink href={routes.password} tone="outline" icon="key">
           Ganti kata sandi
         </ButtonLink>
+        <ButtonLink href={routes.faq} tone="outline" icon="circle-question">
+          Tanya jawab (FAQ)
+        </ButtonLink>
         <form action={logOutAction}>
           <SubmitButton tone="outline" icon="log-out" pendingLabel="Sedang keluar">
             Keluar

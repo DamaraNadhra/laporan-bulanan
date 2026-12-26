@@ -1,3 +1,4 @@
+import { Fragment } from "react";
 import styles from "@/components/admin/admin.module.css";
 import { ReportRows } from "@/components/admin/report-rows";
 import { AppShell } from "@/components/ui/app-shell";
@@ -157,13 +158,20 @@ export async function AdminHome({ viewer }: { viewer: Viewer }) {
           {period && desas.length > 0 && (
             <Rows>
               {desas.map((d) => (
-                <Row
-                  key={d.id}
-                  href={routes.desaStatus(period.key, several ? d.slug : undefined)}
-                  icon="chart-column"
-                  name={several ? `Papan ${d.name}` : "Papan desa"}
-                  detail="Semua kelompok dalam satu lembar, dan laporan desa"
-                />
+                <Fragment key={d.id}>
+                  <Row
+                    href={routes.desaStatus(period.key, several ? d.slug : undefined)}
+                    icon="chart-column"
+                    name={several ? `Papan ${d.name}` : "Papan desa"}
+                    detail="Semua kelompok dalam satu lembar, dan laporan desa"
+                  />
+                  <Row
+                    href={routes.desaPeriods(several ? d.slug : undefined)}
+                    icon="file-text"
+                    name={several ? `Laporan beberapa bulan ${d.name}` : "Laporan beberapa bulan"}
+                    detail="Kuartal, semester, sejak Januari, atau pilih sendiri"
+                  />
+                </Fragment>
               ))}
             </Rows>
           )}
@@ -175,6 +183,7 @@ export async function AdminHome({ viewer }: { viewer: Viewer }) {
             <Row href={routes.admin.kelompok} icon="map-pin" name={several ? "Desa dan kelompok" : "Kelompok"} detail={`${several ? `${desas.length} desa, ` : ""}${kelompok} kelompok`} />
             <Row href={routes.admin.months} icon="calendar-clock" name="Bulan" detail="Batas kirim, tutup, dan buka lagi" />
             <Row href={routes.notulen} icon="file-text" name="Notulen" detail="Baca dan unggah PDF" />
+            <Row href={routes.admin.faq} icon="circle-question" name="Tanya jawab (FAQ)" detail="Tulis, urutkan, dan sembunyikan" />
             <Row href={routes.admin.whatsapp} icon="send" name="WhatsApp" detail="Nomor pengirim, pesan uji, dan catatan pesan" />
             <Row href={routes.admin.photos} icon="image" name="Foto" detail="Yang ditahan, diterima, dan ditolak" />
             <Row href={routes.admin.history} icon="history" name="Riwayat" detail="Siapa melakukan apa" />
