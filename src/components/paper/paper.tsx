@@ -17,6 +17,7 @@ export function Paper({
   lead,
   large = false,
   draft = false,
+  smallest,
   footer,
   children,
 }: {
@@ -27,11 +28,13 @@ export function Paper({
   large?: boolean;
   /** Marks the page as a draft, in the header and across the page. */
   draft?: boolean;
+  /** The text goes on to a next page rather than below this share of its normal size: 0.8 is about 9 pt. */
+  smallest?: number;
   footer?: ReactNode;
   children: ReactNode;
 }) {
   return (
-    <FitPage className={styles.page}>
+    <FitPage className={styles.page} smallest={smallest}>
       <header className={styles.header}>
         <div className={styles.top}>
           <Logo height={32} />

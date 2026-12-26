@@ -58,7 +58,7 @@ export default async function SheetPage({ params, searchParams }: PageProps<"/la
         {...shell}
         title={`Laporan ${name} belum bisa dibuka`}
         lead={`${STATE_LABEL[report.state]}. Isinya bisa dilihat desa setelah KI menyetujui.`}
-        footer={<ButtonLink href={routes.desaStatus(report.period.key)}>Ke papan status</ButtonLink>}
+        footer={<ButtonLink href={routes.desaStatus(report.period.key)}>Ke papan desa</ButtonLink>}
       >
         <p>
           {report.progress.done} dari {report.progress.total} bagian sudah diisi.

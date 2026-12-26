@@ -11,7 +11,7 @@ import type { OwnResult } from "@/lib/whatsapp/own";
 import styles from "./pdf-choices.module.css";
 
 /** The two ways to get a PDF: download it, or have it sent to one's own registered number. */
-export function PdfChoices({ href, label, send }: { href: string; label?: string; send: () => Promise<OwnResult> }) {
+export function PdfChoices({ href, send }: { href: string; send: () => Promise<OwnResult> }) {
   const [result, setResult] = useState<OwnResult | null>(null);
   const [pending, start] = useTransition();
   const run = () =>
@@ -21,7 +21,7 @@ export function PdfChoices({ href, label, send }: { href: string; label?: string
     });
   return (
     <div className={styles.choices}>
-      <PdfLink href={href}>{label}</PdfLink>
+      <PdfLink href={href} />
       <button type="button" className={clsx(button.button, styles.send)} onClick={run} disabled={pending} aria-busy={pending}>
         <WhatsAppMark />
         {pending ? "Sedang mengirim" : "Kirim ke WhatsApp saya"}
