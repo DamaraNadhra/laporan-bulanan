@@ -9,9 +9,11 @@ export const routes = {
   sheet: (kelompokSlug: string, month: string) => `/laporan/${kelompokSlug}/${month}/lembar`,
   sheetPdf: (kelompokSlug: string, month: string) => `/laporan/${kelompokSlug}/${month}/lembar/pdf`,
   desaStatus: (month: string) => `/desa/${month}`,
-  desaFigures: (month: string) => `/desa/${month}/angka`,
   desaReport: (month: string) => `/desa/${month}/laporan`,
   desaReportPdf: (month: string) => `/desa/${month}/laporan/pdf`,
+  /** The same month with a page for every item. */
+  desaItems: (month: string) => `/desa/${month}/laporan/per-bagian`,
+  desaItemsPdf: (month: string) => `/desa/${month}/laporan/per-bagian/pdf`,
   /** The form. Add `stepQuery()` to open one item. */
   fill: (kelompokSlug: string, month: string) => `/laporan/${kelompokSlug}/${month}/isi`,
   /** Where the form sends each change. */
