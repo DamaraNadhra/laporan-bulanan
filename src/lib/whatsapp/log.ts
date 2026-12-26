@@ -44,7 +44,7 @@ export type LogFilter = keyof typeof FILTERS;
 const PAGE = 30;
 const againKey = (id: number) => `again-${id}`;
 
-function stateOf(row: OutboxRow, resent: boolean, now: Date): MessageState {
+export function stateOf(row: OutboxRow, resent: boolean, now: Date): MessageState {
   if (resent) return "resent";
   if (row.status === "pending") return "waiting";
   if (row.status === "logged") return row.lastError === "obsolete" ? "obsolete" : "logged";

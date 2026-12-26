@@ -1,5 +1,5 @@
 /** `desa` is a slug, for admin, who can open every desa. A desa account always gets its own. */
-const ofDesa = (path: string, desa?: string) => (desa ? `${path}?desa=${desa}` : path);
+export const ofDesa = (path: string, desa?: string) => (desa ? `${path}?desa=${desa}` : path);
 
 /** Links between pages, so a route can move without hunting for strings. */
 export const routes = {
@@ -11,6 +11,14 @@ export const routes = {
   /** The one-page report, and the same page as a PDF. */
   sheet: (kelompokSlug: string, month: string) => `/laporan/${kelompokSlug}/${month}/lembar`,
   sheetPdf: (kelompokSlug: string, month: string) => `/laporan/${kelompokSlug}/${month}/lembar/pdf`,
+  /** Choosing a report over several months. */
+  periods: (kelompokSlug: string) => `/laporan/${kelompokSlug}/periode`,
+  /** `range` is a key from lib/report/range.ts, such as `2027-01_2027-03`. */
+  period: (kelompokSlug: string, range: string) => `/laporan/${kelompokSlug}/periode/${range}`,
+  periodPdf: (kelompokSlug: string, range: string) => `/laporan/${kelompokSlug}/periode/${range}/pdf`,
+  desaPeriods: (desa?: string) => ofDesa("/desa/periode", desa),
+  desaPeriod: (range: string, desa?: string) => ofDesa(`/desa/periode/${range}`, desa),
+  desaPeriodPdf: (range: string, desa?: string) => ofDesa(`/desa/periode/${range}/pdf`, desa),
   desaStatus: (month: string, desa?: string) => ofDesa(`/desa/${month}`, desa),
   desaReport: (month: string, desa?: string) => ofDesa(`/desa/${month}/laporan`, desa),
   desaReportPdf: (month: string, desa?: string) => ofDesa(`/desa/${month}/laporan/pdf`, desa),

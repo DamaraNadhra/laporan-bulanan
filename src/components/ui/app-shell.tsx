@@ -28,13 +28,14 @@ export function AppShell({
   footer,
   wide = false,
   papers = false,
+  pinned = false,
   children,
 }: {
   /** Where you are: a kelompok, "Desa", or the item being filled in. */
   left: string;
   /** The item's own icon, on a form step. */
   leftIcon?: IconName;
-  /** Usually the month or the month choice, or "1 dari 2". */
+  /** Usually the month or the month choice, or a figure of the item being filled in. */
   right?: ReactNode;
   /** Makes `left` a link back. */
   back?: string;
@@ -58,6 +59,8 @@ export function AppShell({
   wide?: boolean;
   /** The content is A4 pages (`Paper`): a tinted ground on screen, and only the pages when printed. */
   papers?: boolean;
+  /** The bar stays at the top while the page scrolls, for a figure in `right` that changes with what is typed. */
+  pinned?: boolean;
   children: ReactNode;
 }) {
   const place = (
@@ -68,7 +71,7 @@ export function AppShell({
     </>
   );
   return (
-    <div className={clsx(styles.shell, wide && styles.wide, papers && styles.papers)}>
+    <div className={clsx(styles.shell, wide && styles.wide, papers && styles.papers, pinned && styles.pinned)}>
       <header className={styles.bar}>
         <div className={styles.left}>
           {back ? (

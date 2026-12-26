@@ -2,7 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { SaveQueue, type SaveAnswer, type SaveRequest } from "@/components/report/save-queue";
 import { mergeEdit, type Bases, type Edit } from "@/lib/report/edit";
 import { splitPoints } from "@/lib/report/points";
-import { nextItem, parseStep, stepOf } from "@/lib/report/steps";
+import { figuresOf, nextItem, parseStep, stepOf } from "@/lib/report/steps";
 import type { ReportFigures } from "@/lib/report/types";
 import { COMPLETE, figures } from "./helpers";
 
@@ -185,11 +185,16 @@ describe("the steps", () => {
   });
 
   it("open the first unfinished item for an unknown address", () => {
-    expect(parseStep(null, null, figures({ ...COMPLETE, infaqPct: null }))).toEqual({ item: "infaq", part: 1 });
-    expect(parseStep("sensus", "2", figures())).toEqual({ item: "sensus", part: 1 });
-    expect(parseStep("absensi", "2", figures())).toEqual({ item: "absensi", part: 2 });
-    expect(stepOf("absensiSum")).toEqual({ item: "absensi", part: 2 });
-    expect(stepOf("wajibInfaq")).toEqual({ item: "infaq", part: 1 });
+    expect(parseStep(null, figures({ ...COMPLETE, infaqPct: null }))).toBe("infaq");
+    expect(parseStep("nope", figures(COMPLETE))).toBe("absensi");
+    expect(parseStep("sensus", figures())).toBe("sensus");
+  });
+
+  it("ask for all of absensi on one screen, total first", () => {
+    expect(figuresOf("absensi")).toEqual(["totalJamaah", "hadirPct", "terlambatPct", "izinPct", "tanpaKeteranganPct"]);
+    for (const field of [...figuresOf("absensi"), "absensiRemarks", "absensiSum"] as const) expect(stepOf(field)).toBe("absensi");
+    expect(stepOf("wajibInfaq")).toBe("infaq");
+    expect(stepOf("sensusTotal")).toBe("sensus");
   });
 });
 

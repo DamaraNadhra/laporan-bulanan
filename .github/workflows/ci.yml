@@ -58,6 +58,8 @@ jobs:
           docker compose images app
       - name: Photos are checked in the production image
         run: bash scripts/check-photo.sh pdf
+      - name: The approved PDF goes out by WhatsApp from the production image, to a fake server
+        run: bash scripts/check-wa-pdf.sh pdf
       - name: Our WhatsApp server starts, asks for its key, and the app can reach it. No number is linked and no session made.
         run: |
           export WAHA_API_KEY=$(openssl rand -hex 24)

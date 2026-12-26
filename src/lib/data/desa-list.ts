@@ -20,6 +20,11 @@ export async function openDesa(db: Db, viewer: Viewer, by: { id: number } | { sl
   return found;
 }
 
+/** The desa as it stands in this person's addresses: only for admin, and only when there are several. */
+export async function chosenDesa(db: Db, viewer: Viewer, desa: Desa): Promise<string | undefined> {
+  return (await listDesa(db, viewer)).length > 1 ? desa.slug : undefined;
+}
+
 /** The desa something new belongs to. Without a choice that is the person's own, or the only one there is. */
 export async function pickDesa(db: Db, viewer: Viewer, id: number | null | undefined): Promise<Desa> {
   const all = await listDesa(db, viewer);

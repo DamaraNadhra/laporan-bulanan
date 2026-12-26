@@ -49,13 +49,21 @@ The desa report has two forms. `DesaSheet` is the whole desa on one page: people
 
 ## Filling in a report
 
-- One question per screen, on the green ground, with the figure it asks for beside its headcount. All steps run in the browser, so they work without a connection.
+- One item per screen, each figure beside its headcount. All of them run in the browser, so they work without a connection.
+- Absensi asks for its total and four percentages together, as the client chose from prototype C. Each percentage has a bar with a mark where last month stood. The sum stays in sight in the bar at the top (`pinned`), amber when it is off.
+- Warnings, a clash and empty fields appear below the numbers, so nothing moves under someone's fingers. A row says in words that it is empty or was changed elsewhere.
+- A phone keyboard can leave less than 200px. The field, its headcount and the sum must fit in that, so below 480px of height the button at the bottom scrolls along. Try it on a phone or an emulator: a small browser window has no keyboard.
 - Next to a figure stands last month's, and last year's once there is one: "Februari 76%, turun 28 poin".
 - Everything saves by itself. One line above the button says how that is going; red only when something is still on the device.
 - "Simpan" leads to the next unfinished item. Going on with empty fields asks first, and "Lewati dulu" lets people pass.
 - When two people changed the same field, both values are shown and someone chooses.
 - A finished report is a list of lines that open in place. Bullets start open, figures closed.
 - The month in the green bar opens the month choice (`MonthPicker`): one year of twelve months, each with its state in words.
+
+## Choosing a period
+
+- On a report page the month in the green bar opens `PeriodPicker`: a month, a quarter, a semester, since January, or two months of one's own. Every choice is a link and says how many of its months are approved.
+- A report over several months has the layout of one month. Its header says which months are missing, and every remark and point names its month. Absensi and infaq are sums, so they read `240 dari 400`, never `240 orang`, with a line that says so (`sumNote`). When the text does not fit on one page, the three lists go below each other in two columns.
 
 ## Motion
 

@@ -1,13 +1,13 @@
 import type { Metadata } from "next";
 import { Papers } from "@/components/paper/paper";
-import { MonthPicker } from "@/components/report/month-picker";
-import { monthChoices } from "@/components/report/report-page";
+import { PeriodPicker } from "@/components/report/period-picker";
 import { AppShell } from "@/components/ui/app-shell";
 import { ButtonLink } from "@/components/ui/button";
 import { PdfLink } from "@/components/ui/pdf-link";
 import { Warning } from "@/components/ui/warning";
+import { PdfChoices } from "@/components/whatsapp/pdf-choices";
 import { getAccount } from "@/lib/data/account";
-import { listDesa, openDesa } from "@/lib/data/desa-list";
+import { chosenDesa, openDesa } from "@/lib/data/desa-list";
 import { listKelompokReports, type ReportView } from "@/lib/data/reports";
 import { getDb } from "@/lib/db/client";
 import { STATE_LABEL } from "@/lib/labels";
@@ -15,6 +15,8 @@ import { PDF_FAILED } from "@/lib/pdf-response";
 import { canViewDesa } from "@/lib/permissions";
 import { routes } from "@/lib/routes";
 import { formatDateTime } from "@/lib/time";
+import { periodChoice } from "../../periode/choice";
+import { sendSheetAction } from "./actions";
 import { loadSheet } from "./load";
 import { PhotoPages } from "./photo-pages";
 import { ReportSheet } from "./report-sheet";
@@ -36,18 +38,12 @@ export default async function SheetPage({ params, searchParams }: PageProps<"/la
   const { report } = sheet;
   const { slug, name, timezone } = report.kelompok;
   const desa = canViewDesa(viewer) ? await openDesa(getDb(), viewer, { id: report.kelompok.desaId }) : null;
-  const board = desa && routes.desaStatus(report.period.key, (await listDesa(getDb(), viewer)).length > 1 ? desa.slug : undefined);
+  const board = desa && routes.desaStatus(report.period.key, await chosenDesa(getDb(), viewer, desa));
   const shell = {
     left: desa?.name ?? "Laporan",
     back: board ?? routes.report(slug, report.period.key),
     right: (
-      <MonthPicker
-        current={report.period.key}
-        months={monthChoices(await listKelompokReports(getDb(), viewer, report.kelompok.id, now)).map((m) => ({
-          ...m,
-          href: routes.sheet(slug, m.key),
-        }))}
-      />
+      <PeriodPicker current={report.period.key} choice={periodChoice(slug, await listKelompokReports(getDb(), viewer, report.kelompok.id, now), now)} />
     ),
     account: await getAccount(getDb(), viewer),
   };
@@ -79,12 +75,19 @@ export default async function SheetPage({ params, searchParams }: PageProps<"/la
           ? `Disetujui ${formatDateTime(report.approvedAt, timezone)} waktu setempat.`
           : "Lembar dan PDF bertanda draf sampai KI menyetujui."
       }
-      aside={<PdfLink href={routes.sheetPdf(slug, report.period.key)} />}
+      aside={
+        // A draft can be downloaded to check it, but is never sent.
+        draft ? (
+          <PdfLink href={routes.sheetPdf(slug, report.period.key)} />
+        ) : (
+          <PdfChoices href={routes.sheetPdf(slug, report.period.key)} send={shell.account.lock ? undefined : sendSheetAction.bind(null, slug, report.period.key)} />
+        )
+      }
     >
       {PDF_FAILED in (await searchParams) && <Warning title="PDF belum bisa dibuat">Coba unduh lagi sebentar lagi.</Warning>}
       <Papers>
         <ReportSheet sheet={sheet} figures={report.figures} draft={draft} />
-        <PhotoPages report={report} draft={draft} />
+        <PhotoPages viewer={viewer} report={report} draft={draft} />
       </Papers>
     </AppShell>
   );

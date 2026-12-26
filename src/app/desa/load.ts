@@ -12,18 +12,24 @@ type Search = Promise<{ desa?: string | string[] }>;
 type DesaRoute = (month: string, desa?: string) => string;
 
 /**
- * Who is looking, at which desa and which month. A 404 for a kelompok account, for another desa, or for a month that does
- * not exist. `page` is where people land after logging in. Make links to desa pages with `link`: it keeps the desa in the address, `chosen`, which is only there when there are several.
+ * Who is looking, and at which desa. A 404 for a kelompok account and for another desa. `page` is where people land after
+ * logging in. `chosen` is the desa in the address, which is only there when there are several: keep it in every link to a desa page.
  */
-export async function openDesa(params: Params, search: Search, page: DesaRoute) {
-  const { bulan } = await params;
+export async function enterDesa(search: Search, page: (desa?: string) => string) {
   const asked = (await search).desa;
   const slug = typeof asked === "string" ? asked : undefined;
-  const viewer = await requireViewer({ returnTo: page(bulan, slug && encodeURIComponent(slug)) });
-  const month = parseMonthKey(bulan);
-  if (!month || !canViewDesa(viewer)) notFound();
+  const viewer = await requireViewer({ returnTo: page(slug && encodeURIComponent(slug)), printable: true });
+  if (!canViewDesa(viewer)) notFound();
   const desa = await orNotFound(findDesa(getDb(), viewer, slug ? { slug } : null));
-  const chosen = slug && desa.slug;
+  return { viewer, desa, chosen: slug && desa.slug };
+}
+
+/** The same for one month, or a 404 when that month does not exist. `link` keeps the desa. */
+export async function openDesa(params: Params, search: Search, page: DesaRoute) {
+  const { bulan } = await params;
+  const { viewer, desa, chosen } = await enterDesa(search, (d) => page(bulan, d));
+  const month = parseMonthKey(bulan);
+  if (!month) notFound();
   const link = (route: DesaRoute) => (key: string) => route(key, chosen);
   return { viewer, month, desa, chosen, link };
 }

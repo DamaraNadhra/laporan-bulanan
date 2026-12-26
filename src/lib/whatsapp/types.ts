@@ -19,6 +19,14 @@ export interface Connection {
   phone: string | null;
 }
 
+export interface OutgoingFile {
+  /** As people see it in the chat, such as `laporan-sydney-1-2026-12.pdf`. */
+  name: string;
+  /** `application/pdf` */
+  type: string;
+  bytes: Uint8Array;
+}
+
 /** What the app needs from WhatsApp. WAHA today; Meta's Cloud API could take its place. */
 export interface WhatsApp {
   /** Never throws: a server that does not answer is a state too. */
@@ -34,9 +42,15 @@ export interface WhatsApp {
    * any other error means nobody knows.
    */
   sendText(phone: string, text: string): Promise<{ id: string | null }>;
+  /**
+   * The same with a file above the text. `file` is called once the number is known to be on WhatsApp and right before
+   * sending, so it can still refuse with a NotSentError.
+   */
+  sendFile(phone: string, text: string, file: () => Promise<OutgoingFile>): Promise<{ id: string | null }>;
 }
 
-export type NotSentReason = "no_whatsapp" | "refused" | "unreachable";
+/** `no_pdf`: the file could not be made. `obsolete`: it may not go out any more. `locked`: it waits until the system is unlocked. */
+export type NotSentReason = "no_whatsapp" | "refused" | "unreachable" | "no_pdf" | "obsolete" | "locked";
 
 /** The message certainly did not leave, so sending it again cannot make it arrive twice. */
 export class NotSentError extends Error {

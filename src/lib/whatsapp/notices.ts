@@ -5,8 +5,9 @@ import type { Db } from "@/lib/db/types";
 import { routes } from "@/lib/routes";
 import { getSettings } from "@/lib/settings";
 import { monthKey, monthLabel, SYDNEY, type Month } from "@/lib/time";
-import { messages, type About, type NoticeKind } from "./messages";
-import { dayKey, endOfSending, KI_WAIT_HOURS, nextSendTime, REMIND_DAYS_BEFORE, reminderTime } from "./schedule";
+import { attachmentOf } from "./attachment";
+import { hasPdf, messages, type About, type NoticeKind } from "./messages";
+import { COPY_KI_DAYS_BEFORE, dayKey, endOfSending, KI_WAIT_HOURS, nextSendTime, REMIND_DAYS_BEFORE, reminderTime } from "./schedule";
 
 export type OutboxRow = typeof messageOutbox.$inferSelect;
 
@@ -18,7 +19,7 @@ export function appUrl() {
 /** Without its own address, the links in messages would lead nowhere. Nothing is sent then, only logged. */
 export const hasAppUrl = () => Boolean(process.env.APP_URL);
 
-function about(k: Pick<Kelompok, "name" | "slug">, month: Month): About {
+export function about(k: Pick<Kelompok, "name" | "slug">, month: Month): About {
   return { kelompok: k.name, month: monthLabel(month), link: appUrl() + routes.report(k.slug, monthKey(month)) };
 }
 
@@ -30,6 +31,26 @@ async function recipients(db: Db, kelompokId: number, role: UserRole) {
     .where(and(eq(users.kelompokId, kelompokId), eq(users.role, role), eq(users.active, true), isNull(users.blockedAt), isNotNull(users.phone)))
     .orderBy(asc(users.id));
   return rows.filter((r, i) => rows.findIndex((other) => other.phone === r.phone) === i) as { id: number; phone: string }[];
+}
+
+/** Someone who is both penerobos and KI, or shares a number, gets one message. */
+const notAlso = <T extends { phone: string }>(people: T[], others: T[]) => people.filter((p) => !others.some((o) => o.phone === p.phone));
+
+/** Whether this number already has a PDF of an earlier version of the report, or may have it. */
+async function hasEarlierPdf(db: Db, reportId: number, phone: string) {
+  const [earlier] = await db
+    .select({ id: messageOutbox.id })
+    .from(messageOutbox)
+    .where(
+      and(
+        eq(messageOutbox.reportId, reportId),
+        eq(messageOutbox.toPhone, phone),
+        inArray(messageOutbox.kind, ["approved", "own_report"]),
+        inArray(messageOutbox.status, ["sent", "unknown"]),
+      ),
+    )
+    .limit(1);
+  return Boolean(earlier);
 }
 
 interface Notice {
@@ -74,17 +95,29 @@ export async function queueReportNotice(tx: Db, event: ReportEvent) {
   const { timezone } = row.kelompok;
   const topic = about(row.kelompok, period);
   const sendAfter = nextSendTime(event.createdAt, timezone);
-  const fixUntil = report.graceEndsAt && report.graceEndsAt > sendAfter ? report.graceEndsAt : null;
+  const notice = { about: `event-${event.id}`, sendAfter, reportId: report.id, periodId: period.id };
+  if (event.type === "approved") {
+    const fixUntil = report.graceEndsAt && report.graceEndsAt > sendAfter ? report.graceEndsAt : null;
+    const penerobos = await recipients(tx, report.kelompokId, "penerobos");
+    const ki = notAlso(await recipients(tx, report.kelompokId, "ki"), penerobos);
+    for (const [to, people] of [["penerobos", penerobos], ["ki", ki]] as const) {
+      for (const person of people) {
+        const replaces = await hasEarlierPdf(tx, report.id, person.phone);
+        const body = messages.approved(topic, { to, replaces, fixUntil, timeZone: timezone });
+        await queue(tx, [person], { ...notice, kind: "approved", body }, event.createdAt);
+      }
+    }
+    return;
+  }
   const body = {
     submitted: () => messages.submitted(topic),
     returned: () => messages.returned(topic, event.note ?? ""),
-    approved: () => messages.approved(topic, fixUntil, timezone),
     reopened: () => messages.reopened(topic, event.note),
   }[event.type]();
   await queue(
     tx,
     await recipients(tx, report.kelompokId, event.type === "submitted" ? "ki" : "penerobos"),
-    { kind: event.type, about: `event-${event.id}`, body, sendAfter, reportId: report.id, periodId: period.id },
+    { ...notice, kind: event.type, body },
     event.createdAt,
   );
 }
@@ -109,17 +142,24 @@ async function remindPenerobos(db: Db, now: Date) {
         if (now < due || now >= endOfSending(due, k.timezone) || due >= period.deadlineAt) continue;
         // It was with the KI at 09:00 and came back later that day: whoever took it back knows.
         if (report?.openedAt && report.openedAt > due) continue;
+        const notice = {
+          about: `period-${period.id}:kelompok-${k.id}:deadline-${dayKey(period.deadlineAt, SYDNEY)}:${days}-days`,
+          sendAfter: due,
+          reportId: report?.id,
+          periodId: period.id,
+        };
+        const penerobos = await recipients(db, k.id, "penerobos");
         await queue(
           db,
-          await recipients(db, k.id, "penerobos"),
-          {
-            kind: "remind_penerobos",
-            about: `period-${period.id}:kelompok-${k.id}:deadline-${dayKey(period.deadlineAt, SYDNEY)}:${days}-days`,
-            body: messages.remind_penerobos(about(k, period), period.deadlineAt),
-            sendAfter: due,
-            reportId: report?.id,
-            periodId: period.id,
-          },
+          penerobos,
+          { ...notice, kind: "remind_penerobos", body: messages.remind_penerobos(about(k, period), period.deadlineAt) },
+          now,
+        );
+        if (days !== COPY_KI_DAYS_BEFORE) continue;
+        await queue(
+          db,
+          notAlso(await recipients(db, k.id, "ki"), penerobos),
+          { ...notice, kind: "remind_ki_copy", body: messages.remind_ki_copy(about(k, period), period.deadlineAt) },
           now,
         );
       }
@@ -184,7 +224,9 @@ export async function stillApplies(db: Db, row: OutboxRow, now: Date): Promise<b
   }
   if (row.kind === "test") return true;
 
-  if (row.kind === "remind_penerobos") {
+  if (hasPdf(row.kind)) return (await attachmentOf(db, row)) !== null;
+
+  if (row.kind === "remind_penerobos" || row.kind === "remind_ki_copy") {
     const kelompokId = Number(/:kelompok-(\d+):/.exec(row.key)?.[1]);
     if (row.periodId === null || !kelompokId) return false;
     const [period] = await db.select().from(periods).where(eq(periods.id, row.periodId));

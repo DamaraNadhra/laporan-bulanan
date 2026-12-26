@@ -27,7 +27,7 @@ services:
       SEED_DEMO_DATA: ${SEED_DEMO_DATA:-true}
       COOKIE_SECURE: "false"
       APP_URL: ${APP_URL:-http://localhost:${APP_PORT:-3100}}
-      WAHA_URL: http://waha:3000
+      WAHA_URL: ${WAHA_URL:-http://waha:3000}
       # Empty means no WhatsApp: messages are only logged.
       WAHA_API_KEY: ${WAHA_API_KEY:-}
     depends_on:

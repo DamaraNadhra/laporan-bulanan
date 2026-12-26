@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { absensi, change, desaTotals, headcount, infaq, percentOf, sensusTotal } from "@/lib/report/calc";
+import { absensi, absensiSum, change, desaTotals, headcount, infaq, percentOf, sensusTotal } from "@/lib/report/calc";
 import { formatPercent, parseCount, parsePercent } from "@/lib/report/format";
 import { progress } from "@/lib/report/progress";
 import { itemSummary } from "@/lib/report/summary";
@@ -33,6 +33,14 @@ describe("headcounts", () => {
     const a = absensi(figures({ totalJamaah: 7, hadirPct: 50, terlambatPct: 20, izinPct: 20, tanpaKeteranganPct: 10 }));
     expect(a?.recordedPct).toBe(100);
     expect(a?.unrecorded).toBe(0);
+  });
+
+  it("adds up the absensi percentages while they are typed, without drifting", () => {
+    expect(absensiSum(figures())).toBe(0);
+    expect(absensiSum(figures({ hadirPct: 48.5, izinPct: 21 }))).toBe(69.5);
+    expect(absensiSum(figures({ hadirPct: 48.5, terlambatPct: 11, izinPct: 21, tanpaKeteranganPct: 5.6 }))).toBe(86.1);
+    expect(absensiSum(figures({ hadirPct: 33.3, terlambatPct: 33.3, izinPct: 33.3, tanpaKeteranganPct: 0.1 }))).toBe(100);
+    expect(absensiSum(figures({ hadirPct: 100, izinPct: 12 }))).toBe(112);
   });
 
   it("is null while a field is empty, and treats 0 as filled in", () => {
