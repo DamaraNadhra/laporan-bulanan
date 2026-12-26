@@ -5,7 +5,8 @@ import { cache } from "react";
 import { getDb } from "@/lib/db/client";
 import type { Viewer } from "@/lib/permissions";
 import { routes, withReturn } from "@/lib/routes";
-import { readSession, SESSION_COOKIE } from "./session";
+import { PRINT_COOKIE, readPrintPass } from "./print-pass";
+import { readAccount, readSession, SESSION_COOKIE } from "./session";
 
 export async function sessionToken() {
   return (await cookies()).get(SESSION_COOKIE)?.value;
@@ -34,12 +35,23 @@ export const getViewer = cache(async (): Promise<Viewer | null> => {
 });
 
 /**
+ * The person a PDF is being printed for, when our own Chromium asks with a pass for the page at `path`. Without `path` any
+ * pass counts, for the pictures on that page. Whether this person may see it is still up to the page.
+ */
+export const getPrintViewer = cache(async (path?: string): Promise<Viewer | null> => {
+  const pass = readPrintPass((await cookies()).get(PRINT_COOKIE)?.value);
+  if (!pass || (path !== undefined && pass.path !== path)) return null;
+  const viewer = await readAccount(getDb(), pass.userId);
+  return viewer && { ...viewer, mustChangePassword: false };
+});
+
+/**
  * Start every page, server action and route handler with this. Sends people without a session to the login page,
  * and those who still have to answer the password question to that page. Pass `returnTo` on pages people open from a
- * link, so they land there afterwards.
+ * link, so they land there afterwards. `printable` is only for a page that goes out as a PDF by WhatsApp.
  */
-export async function requireViewer(options: { allowPasswordPrompt?: boolean; returnTo?: string } = {}): Promise<Viewer> {
-  const viewer = await getViewer();
+export async function requireViewer(options: { allowPasswordPrompt?: boolean; returnTo?: string; printable?: boolean } = {}): Promise<Viewer> {
+  const viewer = (options.printable && options.returnTo ? await getPrintViewer(options.returnTo) : null) ?? (await getViewer());
   if (!viewer) redirect(withReturn(routes.login, options.returnTo));
   if (viewer.mustChangePassword && !options.allowPasswordPrompt) redirect(withReturn(routes.password, options.returnTo));
   return viewer;

@@ -23,22 +23,35 @@ export async function createSession(db: Db, userId: number, userAgent: string | 
   return { token, expiresAt };
 }
 
+const VIEWER = {
+  id: users.id,
+  username: users.username,
+  name: users.name,
+  level: users.level,
+  role: users.role,
+  kelompokId: users.kelompokId,
+  mustChangePassword: users.mustChangePassword,
+};
+/** Who may use the app at all. */
+const inUse = eq(users.active, true);
+
+/** The account as it is now, for something done in its name while nobody is signed in. Null when it may not sign in. */
+export async function readAccount(db: Db, userId: number): Promise<Viewer | null> {
+  const [row] = await db
+    .select(VIEWER)
+    .from(users)
+    .where(and(eq(users.id, userId), inUse));
+  return row ?? null;
+}
+
 /** The account behind a session cookie. Null when it is unknown, expired, or the account is switched off. */
 export async function readSession(db: Db, token: string | undefined, now = new Date()): Promise<Viewer | null> {
   if (!token) return null;
   const [row] = await db
-    .select({
-      id: users.id,
-      username: users.username,
-      name: users.name,
-      level: users.level,
-      role: users.role,
-      kelompokId: users.kelompokId,
-      mustChangePassword: users.mustChangePassword,
-    })
+    .select(VIEWER)
     .from(sessions)
     .innerJoin(users, eq(users.id, sessions.userId))
-    .where(and(eq(sessions.tokenHash, hashToken(token)), gt(sessions.expiresAt, now), eq(users.active, true)))
+    .where(and(eq(sessions.tokenHash, hashToken(token)), gt(sessions.expiresAt, now), inUse))
     .limit(1);
   return row ?? null;
 }

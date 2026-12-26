@@ -31,6 +31,21 @@
   font-weight: 700;
 }
 
+/* Green over the full width, also where the white panel scrolls under it. */
+.pinned .bar {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  padding-bottom: 6px;
+  background: var(--deep);
+  box-shadow: 0 0 0 100vmax var(--deep);
+  clip-path: inset(0 -100vmax);
+}
+
+html:has(.pinned) {
+  scroll-padding-top: calc(64px + env(safe-area-inset-top, 0px));
+}
+
 .left {
   display: flex;
   align-items: center;
@@ -154,6 +169,17 @@
 
   .back svg + svg {
     display: none;
+  }
+}
+
+/* Little height left, such as above an open keyboard: the button scrolls along, so it does not cover what is typed. */
+@media (max-height: 480px) {
+  .footer {
+    position: static;
+  }
+
+  html:has(.footer) {
+    scroll-padding-bottom: 0;
   }
 }
 

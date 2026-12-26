@@ -78,7 +78,7 @@ export function KiHome({ account, all, shown, now }: { account: Account; all: Re
             </ul>
           </section>
         )}
-        <HomeLinks />
+        <HomeLinks periods={routes.periods(shown.kelompok.slug)} />
       </div>
     </AppShell>
   );

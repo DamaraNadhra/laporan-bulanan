@@ -1,4 +1,9 @@
+import { createElement } from "react";
+import { renderToStaticMarkup } from "react-dom/server";
 import { beforeAll, describe, expect, it } from "vitest";
+import { DesaPeriodSheet } from "@/app/desa/periode/[rentang]/desa-period-sheet";
+import { PeriodSheet } from "@/app/laporan/[kelompok]/periode/[rentang]/period-sheet";
+import { getDesaPeriod, getKelompokPeriod } from "@/lib/data/period-report";
 import { changeReport, editReport, getReport, saveReport } from "@/lib/data/reports";
 import { itemsToRead, progress } from "@/lib/report/progress";
 import { nextItem, stepOf } from "@/lib/report/steps";
@@ -22,7 +27,7 @@ describe("Laporan lainnya", () => {
   });
 
   it("is a step of its own that the form never leads to", () => {
-    expect(stepOf("lainnya")).toEqual({ item: "lainnya", part: 1 });
+    expect(stepOf("lainnya")).toBe("lainnya");
     for (const item of ITEMS) expect(nextItem(figures(COMPLETE), item)).toBeNull();
     expect(nextItem(figures(COMPLETE), "lainnya")).toBeNull();
     expect(nextItem(figures({ ...COMPLETE, infaqPct: null }), "lainnya")).toBe("infaq");
@@ -62,4 +67,34 @@ describe("saving it", () => {
     await changeReport(w.db, w.ki, ref, { type: "approve", revision: sent.revision }, { now });
     expect((await getReport(w.db, w.desa, ref, now)).figures?.lainnya).toEqual(points("Dari KU"));
   });
+});
+
+it("is in both reports over several months, with its month, only when an approved month has it", async () => {
+  const w = await testWorld();
+  const now = new Date("2027-04-02T00:00:00Z");
+  const range = { from: { year: 2027, month: 1 }, to: { year: 2027, month: 3 } };
+  const send = async (month: number, text: string[], approve = true) => {
+    const at = new Date(Date.UTC(2027, month - 1, 20));
+    const ref = { kelompokId: w.satu.id, month: { year: 2027, month } };
+    await saveReport(w.db, w.penerobos, ref, { ...COMPLETE, lainnya: points(...text) }, at);
+    const { revision } = await changeReport(w.db, w.penerobos, ref, { type: "submit" }, { now: at });
+    if (approve) await changeReport(w.db, w.ki, ref, { type: "approve", revision }, { now: at });
+  };
+  const pages = async () => [
+    renderToStaticMarkup(createElement(PeriodSheet, { period: await getKelompokPeriod(w.db, w.penerobos, { kelompokId: w.satu.id, range }, now) })),
+    renderToStaticMarkup(createElement(DesaPeriodSheet, { data: await getDesaPeriod(w.db, w.desa, range, now) })),
+  ];
+
+  await send(1, []);
+  await send(3, ["Belum disetujui"], false);
+  for (const page of await pages()) expect(page).not.toContain("Laporan lainnya");
+
+  await send(2, ["Khotbah bab tiga"]);
+  const [kelompok, desa] = await pages();
+  for (const page of [kelompok, desa]) {
+    expect(page).toContain("Laporan lainnya");
+    expect(page).not.toContain("Belum disetujui <span");
+  }
+  expect(kelompok).toMatch(/Khotbah bab tiga <span[^>]*>\(Februari\)/);
+  expect(desa).toMatch(/Khotbah bab tiga <span[^>]*>\(Satu, Februari\)/);
 });

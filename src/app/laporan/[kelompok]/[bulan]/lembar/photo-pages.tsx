@@ -1,18 +1,17 @@
 import type { CSSProperties } from "react";
-import { requireViewer } from "@/lib/auth/current";
 import { Paper } from "@/components/paper/paper";
 import { listPhotos, type PhotoView } from "@/lib/data/photos";
 import type { ReportView } from "@/lib/data/reports";
 import { getDb } from "@/lib/db/client";
 import { ITEM_LABEL } from "@/lib/labels";
+import type { Viewer } from "@/lib/permissions";
 import { ALL_ITEMS } from "@/lib/report/types";
 import styles from "./photo-pages.module.css";
 
 const PER_PAGE = 4;
 
 /** The pages after the one-page report: its photos in the order of the items, four to a page. Photos still held for admin stay out. */
-export async function PhotoPages({ report, draft }: { report: ReportView; draft: boolean }) {
-  const viewer = await requireViewer();
+export async function PhotoPages({ viewer, report, draft }: { viewer: Viewer; report: ReportView; draft: boolean }) {
   const all = await listPhotos(getDb(), viewer, { kelompokId: report.kelompok.id, month: report.period });
   const place = (p: PhotoView) => (p.item ? ALL_ITEMS.indexOf(p.item) : ALL_ITEMS.length);
   const photos = all.filter((p) => p.state === "approved" && p.visible).sort((a, b) => place(a) - place(b));

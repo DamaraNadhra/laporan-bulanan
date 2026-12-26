@@ -1,0 +1,39 @@
+.points li {
+  position: relative;
+  padding-left: 1.15em;
+  break-inside: avoid;
+}
+
+.points li + li {
+  margin-top: 0.45em;
+}
+
+.points li::before {
+  content: "";
+  position: absolute;
+  top: 0.5em;
+  left: 0;
+  width: 0.45em;
+  height: 0.45em;
+  border-radius: 50%;
+  background: var(--mid);
+}
+
+.columns {
+  columns: 2;
+  column-gap: 2.4em;
+}
+
+/* Stays together, unless the name alone is longer than a line. */
+.from {
+  display: inline-block;
+  max-width: 100%;
+  color: var(--deep);
+  font-weight: 700;
+}
+
+@container paper (max-width: 700px) {
+  .columns {
+    columns: 1;
+  }
+}

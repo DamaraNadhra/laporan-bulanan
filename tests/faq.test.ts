@@ -20,7 +20,7 @@ const first = async () => {
 it("starts with answers for a new server", async () => {
   const all = await listFaq(w.db);
   expect(all.length).toBeGreaterThanOrEqual(10);
-  for (const word of ["mengisi", "mengirim", "memperbaikinya", "KI", "terkunci", "kata sandi", "foto", "notulen"]) {
+  for (const word of ["mengisi", "mengirim", "memperbaikinya", "KI", "terkunci", "kata sandi", "foto", "notulen", "beberapa bulan"]) {
     expect(all.some((f) => f.question.includes(word)), word).toBe(true);
   }
 });

@@ -21,14 +21,14 @@ export function Gallery() {
   return (
     <AppShell
       left="Komponen"
-      right="1 dari 2"
+      right="Desember 2026"
       account={{ name: "Contoh Penerobos", username: "penerobos-contoh", role: "Penerobos Contoh" }}
-      title="Berapa persen yang hadir?"
+      title="Berapa persen yang infaq?"
       lead="Semua komponen dasar dengan contoh isinya."
       hero={
         <div style={{ display: "grid", gap: 20 }}>
           <div style={{ display: "flex", alignItems: "center", gap: 16 }}>
-            <NumberField kind="percent" big value={percent} onChange={setPercent} aria-label="Persen hadir" />
+            <NumberField kind="percent" big value={percent} onChange={setPercent} aria-label="Persen infaq" />
             <strong>{percent === null || total === null ? "" : `${headcount(total, percent)} orang`}</strong>
           </div>
           <ProgressDots progress={example} />

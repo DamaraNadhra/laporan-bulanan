@@ -5,7 +5,7 @@ import { changeReport, editReport, getReport, listKelompokReports, listReportEve
 import { periods } from "@/lib/db/schema";
 import { ForbiddenError, NotFoundError, RuleError } from "@/lib/errors";
 import type { Viewer } from "@/lib/permissions";
-import { changeFrom, changeText, earlierReports, earlierText, itemHeadline, movedText } from "@/lib/report/compare";
+import { absensiNote, changeFrom, changeText, earlierReports, earlierText, itemHeadline, movedText } from "@/lib/report/compare";
 import { offers, reportLead, reportTitle, reportToShow } from "@/lib/report/overview";
 import { safePath, withReturn } from "@/lib/routes";
 import { timeLeft } from "@/lib/time";
@@ -208,6 +208,17 @@ describe("comparing", () => {
     expect(earlierText("percent", 48, february, (f) => f.hadirPct)).toBe("Februari 76%, turun 28 poin");
     expect(earlierText("percent", null, february, (f) => f.hadirPct)).toBe("Februari 76%");
     expect(earlierText("percent", 48, { name: "Maret 2026", figures: figures() }, (f) => f.hadirPct)).toBeNull();
+  });
+
+  it("praises absensi only when all of it is there and nothing needs a second look", () => {
+    const [full, last] = [figures(COMPLETE), { name: "Februari", figures: figures(COMPLETE) }];
+    expect(absensiNote(full, last, true)).toBe("Jumlahnya sudah pas. Tidak jauh beda dari Februari.");
+    expect(absensiNote({ ...full, izinPct: 9 }, last, true)).toBe("Tidak jauh beda dari Februari.");
+    expect(absensiNote(full, null, true)).toBe("Jumlahnya sudah pas. Belum ada bulan lalu yang disetujui untuk dibandingkan.");
+    expect(absensiNote({ ...full, hadirPct: 40 }, last, false)).toBeNull();
+    // 80 + 20 is already 100, but tanpa keterangan is still empty.
+    expect(absensiNote({ ...full, izinPct: 15, tanpaKeteranganPct: null }, last, true)).toBeNull();
+    expect(absensiNote(figures(), null, true)).toBe("Belum ada bulan lalu yang disetujui untuk dibandingkan.");
   });
 
   it("says in one sentence what moved", () => {

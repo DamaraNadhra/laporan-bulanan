@@ -1,4 +1,4 @@
-import { NotSentError, type Connection, type ConnectionState, type WhatsApp } from "./types";
+import { NotSentError, type Connection, type ConnectionState, type OutgoingFile, type WhatsApp } from "./types";
 
 export interface WahaOptions {
   url: string;
@@ -83,11 +83,22 @@ export class WahaClient implements WhatsApp {
   }
 
   async sendText(phone: string, text: string) {
+    return this.send("/api/sendText", { chatId: await this.findChat(phone), text, linkPreview: false });
+  }
+
+  /** The file travels inside the request, so it never needs an address of its own. WAHA takes up to 50 MB. */
+  async sendFile(phone: string, text: string, file: () => Promise<OutgoingFile>) {
     const chatId = await this.findChat(phone);
+    const { name, type, bytes } = await file();
+    const data = Buffer.from(bytes).toString("base64");
+    return this.send("/api/sendFile", { chatId, caption: text, file: { mimetype: type, filename: name, data } });
+  }
+
+  private async send(path: string, message: Record<string, unknown>) {
     let res: Response;
     try {
-      res = await this.request("POST", "/api/sendText", {
-        body: { session: this.session, chatId, text, linkPreview: false },
+      res = await this.request("POST", path, {
+        body: { session: this.session, ...message },
         timeoutMs: this.options.sendTimeoutMs ?? 60_000,
       });
     } catch (error) {

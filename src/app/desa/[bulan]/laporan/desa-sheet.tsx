@@ -1,5 +1,5 @@
-import clsx from "clsx";
 import { KelancaranFigures } from "@/components/paper/kelancaran";
+import { MergedPoints } from "@/components/paper/merged-points";
 import { Missing, Paper, PaperHeading, Papers } from "@/components/paper/paper";
 import { Icon, ITEM_ICON } from "@/components/ui/icons";
 import type { DesaMonth } from "@/lib/data/desa";
@@ -8,27 +8,11 @@ import { changeFrom } from "@/lib/report/compare";
 import { counted, coverage } from "@/lib/report/desa-cells";
 import { ITEM_LABEL } from "@/lib/labels";
 import { formatNumber } from "@/lib/report/format";
-import { mergePoints, type LabelledPoint } from "@/lib/report/merged-points";
+import { mergePoints, type LabelledPoint, type PointSource } from "@/lib/report/merged-points";
 import styles from "./desa-sheet.module.css";
 
-/** From this many points a full-width list goes in two columns. */
-const TWO_COLUMNS_FROM = 6;
 /** Up to this many points on the page there is room for the large title. */
 const LARGE_UP_TO = 30;
-
-/** Every point ends with who it is from: `Pemasangan lampu di area parkir (Auckland)`. */
-function MergedPoints({ points, wide = false }: { points: LabelledPoint[]; wide?: boolean }) {
-  if (points.length === 0) return <p>Tidak ada</p>;
-  return (
-    <ul className={clsx(styles.points, wide && points.length >= TWO_COLUMNS_FROM && styles.columns)}>
-      {points.map((p, i) => (
-        <li key={i}>
-          {p.text} <span className={styles.from}>({p.label})</span>
-        </li>
-      ))}
-    </ul>
-  );
-}
 
 function People({ sensus, change }: { sensus: NonNullable<DesaTotals["sensus"]>; change: string | null }) {
   const parts = [
@@ -65,11 +49,32 @@ function People({ sensus, change }: { sensus: NonNullable<DesaTotals["sensus"]>;
   );
 }
 
+/** What the desa sheet shows, for one month or for several. */
+export interface DesaSheetContent {
+  name: string;
+  /** `Maret 2027`, or `Januari–Maret 2027`. */
+  period: string;
+  /** What counts, and who is missing. */
+  lead: string;
+  /** `3 dari 5 kelompok` */
+  coverage: string;
+  totals: DesaTotals;
+  /** The month the number of people is from, when that is not the period itself. */
+  peopleOf?: string;
+  /** How the number of people changed. */
+  change: string | null;
+  peopleNotes?: string[];
+  /** What absensi and infaq add up, when that is more than one month. */
+  figuresNote?: string | null;
+  /** The reports in the order of their points, each with the name that goes after them. */
+  sources: PointSource[];
+  /** Shown only over several months: in one month they are in the report per item. */
+  remarks?: LabelledPoint[];
+}
+
 /** The whole desa on one page, as the client drew it: people, kelancaran, and the points of all kelompok in one list. */
-export function DesaSheet({ data }: { data: DesaMonth }) {
-  const { totals, rows, lastMonth } = data;
-  const sources = rows.flatMap((r) => (r.figures ? [{ label: r.report.kelompok.name, figures: r.figures }] : []));
-  const absent = rows.filter((r) => !r.figures).map((r) => r.report.kelompok.name);
+export function DesaPaper({ content }: { content: DesaSheetContent }) {
+  const { totals, sources, remarks = [], peopleNotes = [] } = content;
   const points = {
     pembangunan: mergePoints(sources, "pembangunan"),
     kendala: mergePoints(sources, "kendala"),
@@ -79,35 +84,36 @@ export function DesaSheet({ data }: { data: DesaMonth }) {
   return (
     <Papers>
       <Paper
-        large={Object.values(points).flat().length <= LARGE_UP_TO}
+        large={Object.values(points).flat().length + remarks.length <= LARGE_UP_TO}
         smallest={0.8}
-        title={data.name}
-        month={data.period.label}
-        lead={absent.length ? `${coverage(data)} terhitung. Belum disetujui KI: ${absent.join(", ")}.` : counted(data)}
+        title={content.name}
+        month={content.period}
+        lead={content.lead}
         footer={
           <>
             <span>
               <Icon name="stamp" size="1.25em" />
-              {coverage(data)} sudah disetujui KI
+              {content.coverage} sudah disetujui KI
             </span>
-            <span>Jumlah orang dihitung dari persentase</span>
+            <span>{content.figuresNote ? "Absensi dan infaq" : "Jumlah orang"} dihitung dari persentase</span>
           </>
         }
       >
         <section>
-          <PaperHeading icon={ITEM_ICON.sensus}>Jumlah jamaah</PaperHeading>
-          {totals.sensus ? (
-            <People
-              sensus={totals.sensus}
-              change={lastMonth && changeFrom("sensus", totals.sensus.total, lastMonth.totals?.sensus?.total, lastMonth.label)}
-            />
-          ) : (
-            <Missing />
-          )}
+          <PaperHeading icon={ITEM_ICON.sensus}>{content.peopleOf ? `Jumlah jamaah ${content.peopleOf}` : "Jumlah jamaah"}</PaperHeading>
+          {totals.sensus ? <People sensus={totals.sensus} change={content.change} /> : <Missing />}
+          {peopleNotes.length > 0 && <p className={styles.note}>{peopleNotes.join(" ")}</p>}
         </section>
         <div className={styles.ruled}>
           <KelancaranFigures totals={totals} />
+          {content.figuresNote && <p className={styles.note}>{content.figuresNote}</p>}
         </div>
+        {remarks.length > 0 && (
+          <section>
+            <PaperHeading icon={ITEM_ICON.absensi}>Catatan absensi</PaperHeading>
+            <MergedPoints wide points={remarks} />
+          </section>
+        )}
         <section>
           <PaperHeading icon={ITEM_ICON.pembangunan}>Update pembangunan</PaperHeading>
           <MergedPoints wide points={points.pembangunan} />
@@ -130,5 +136,24 @@ export function DesaSheet({ data }: { data: DesaMonth }) {
         )}
       </Paper>
     </Papers>
+  );
+}
+
+/** One month of the desa. */
+export function DesaSheet({ data }: { data: DesaMonth }) {
+  const { totals, rows, lastMonth } = data;
+  const absent = rows.filter((r) => !r.figures).map((r) => r.report.kelompok.name);
+  return (
+    <DesaPaper
+      content={{
+        name: data.name,
+        period: data.period.label,
+        lead: absent.length ? `${coverage(data)} terhitung. Belum disetujui KI: ${absent.join(", ")}.` : counted(data),
+        coverage: coverage(data),
+        totals,
+        change: totals.sensus && lastMonth && changeFrom("sensus", totals.sensus.total, lastMonth.totals?.sensus?.total, lastMonth.label),
+        sources: rows.flatMap((r) => (r.figures ? [{ label: r.report.kelompok.name, figures: r.figures }] : [])),
+      }}
+    />
   );
 }

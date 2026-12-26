@@ -101,7 +101,7 @@ export async function ReportPage({
   else if (can.fill && report.progress.missing[0]) {
     const next = report.progress.missing[0];
     footer = (
-      <ButtonLink href={routes.fill(kelompok.slug, period.key) + stepQuery({ item: next, part: 1 })}>
+      <ButtonLink href={routes.fill(kelompok.slug, period.key) + stepQuery(next)}>
         {report.progress.done ? "Lanjut" : "Mulai"} isi {ITEM_LABEL[next].toLowerCase()}
       </ButtonLink>
     );
@@ -162,7 +162,7 @@ export async function ReportPage({
         {figures && <ReportPhotos viewer={viewer} report={report} editable={can.fill} />}
         {figures && <SummaryLine icon="file-text" name="Lihat lembar laporan" value={report.status === "approved" ? "PDF" : "Draf"} href={routes.sheet(kelompok.slug, period.key)} />}
         <ReportHistory events={events} timezone={kelompok.timezone} />
-        {isHome && <HomeLinks />}
+        {isHome && <HomeLinks periods={routes.periods(kelompok.slug)} />}
       </div>
     </AppShell>
   );
@@ -171,7 +171,7 @@ export async function ReportPage({
 /** The six items while the report is being filled in: unfinished ones first, in red, then the optional one. Each one leads to its form. */
 function Items({ report, figures, previous, warned }: { report: ReportView; figures: ReportFigures; previous: Earlier | null; warned: string[] }) {
   const { missing, complete } = report.progress;
-  const href = (item: ItemKey) => routes.fill(report.kelompok.slug, report.period.key) + stepQuery({ item, part: 1 });
+  const href = (item: ItemKey) => routes.fill(report.kelompok.slug, report.period.key) + stepQuery(item);
   const finished = ITEMS.filter((item) => !missing.includes(item));
   const extra = itemHeadline(figures, EXTRA_ITEM, previous);
   return (

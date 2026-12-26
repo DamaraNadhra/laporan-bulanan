@@ -1,3 +1,4 @@
+import type { ReactNode } from "react";
 import type { Earlier } from "@/lib/report/compare";
 import type { Field } from "@/lib/report/edit";
 import type { ReportFigures } from "@/lib/report/types";
@@ -9,10 +10,14 @@ export interface FormProps {
   set: <F extends Field>(field: F, value: ReportFigures[F]) => void;
   previous: Earlier | null;
   lastYear: Earlier | null;
-  /** "Coba cek lagi" for this step, updated once someone stops typing. */
+  /** "Coba cek lagi" for this step, from the moment someone stops typing. */
   checks: Warning[];
   /** Nothing to check in what is typed right now, also before `checks` has caught up. */
   calm: boolean;
   /** Fields to mark red, after someone tried to go on without them. */
   missing: Field[];
+  /** Fields someone else changed too, waiting for a choice. */
+  conflicts: Field[];
+  /** What needs an answer first: a conflict, a save that failed, empty fields. Below the numbers, so none of them moves while someone types. */
+  notices: ReactNode;
 }
