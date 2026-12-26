@@ -25,6 +25,11 @@ export async function sendSoon() {
   await dispatch(getDb(), getWhatsApp()).catch((error) => console.error("WhatsApp messages wait for the next round.", error));
 }
 
+/** The same for someone who waits for the answer on screen, but not longer than this: other messages may go first, each with a pause. */
+export async function sendWithin(ms: number) {
+  await Promise.race([sendSoon(), new Promise((done) => setTimeout(done, ms))]);
+}
+
 /** Runs inside the app's own server process, so it needs no cron service. Several copies of the app may run it at once. */
 export function startScheduler() {
   if (store.__laporanScheduler) return;

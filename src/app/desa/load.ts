@@ -12,7 +12,7 @@ import { parseMonthKey } from "@/lib/time";
  */
 export async function openDesa(params: Promise<{ bulan: string }>, page: (month: string) => string) {
   const { bulan } = await params;
-  const viewer = await requireViewer({ returnTo: page(bulan) });
+  const viewer = await requireViewer({ returnTo: page(bulan), printable: true });
   const month = parseMonthKey(bulan);
   if (!month || !canViewDesa(viewer)) notFound();
   return { viewer, month };

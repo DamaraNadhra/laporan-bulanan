@@ -1,4 +1,4 @@
-import { getViewer } from "@/lib/auth/current";
+import { getPrintViewer, getViewer } from "@/lib/auth/current";
 import { openPhoto } from "@/lib/data/photos";
 import { getDb } from "@/lib/db/client";
 import { NotFoundError } from "@/lib/errors";
@@ -6,7 +6,7 @@ import { NotFoundError } from "@/lib/errors";
 /** One picture. `?kecil=1` for the small one. Someone who may not see it gets the same answer as for one that does not exist. */
 export async function GET(request: Request, { params }: RouteContext<"/foto/[id]">) {
   const { id } = await params;
-  const viewer = await getViewer();
+  const viewer = (await getViewer()) ?? (await getPrintViewer());
   if (!viewer || !/^\d{1,9}$/.test(id)) return new Response(null, { status: 404 });
   const small = new URL(request.url).searchParams.has("kecil");
   try {

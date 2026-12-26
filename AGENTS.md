@@ -27,6 +27,7 @@ Run `pnpm dev:local` to start (no Docker needed) and `pnpm check` before you pus
 - Start every page, action and route handler with `requireViewer()`. Pass the viewer to functions in `src/lib/data/`; do not query `reports` from a page.
 - Ask `permissions.ts` who may do something. If a rule is missing, add it there with a test. Put `kelompokScope()` in every list query with a kelompok column.
 - Change a report only through `saveReport`, `editReport` and `changeReport`. They check permission and state, lock the row, and write the history. The form uses `editReport`, which never overwrites what someone else typed meanwhile.
+- `printable: true` in `requireViewer()` is only for pages that go out as a PDF by WhatsApp. It lets our own Chromium in with a pass (`src/lib/auth/print-pass.ts`). Never add it to an action or an admin page.
 - A page people open from a link passes its address to `requireViewer({ returnTo })`, so they land there after logging in.
 - `ReportView.figures` is null when desa looks at a report the KI has not approved. Show the status instead; do not fetch the figures another way.
 - Start admin pages and actions with `requireAdmin()` or `change()` from `src/app/admin/access.ts`.
@@ -37,7 +38,7 @@ Run `pnpm dev:local` to start (no Docker needed) and `pnpm check` before you pus
 - Desa pages and totals use approved reports only: `getDesaMonth` in `src/lib/data/desa.ts`. The order and columns of the desa report per item are the `PAGES` list in `src/app/desa/[bulan]/laporan/desa-report.tsx`; the one-page form is `desa-sheet.tsx`.
 - "Kelancaran absensi/sambung" is hadir plus terlambat, from headcounts: `kelancaran` in `src/lib/report/calc.ts`. Points of several reports in one list, with any label in brackets: `mergePoints` in `src/lib/report/merged-points.ts`.
 - Comparisons with an earlier month use approved reports only: `earlierReports` in `src/lib/report/compare.ts`, `getSheet` and `getDesaMonth`. The words for a change (`naik 1 (0,7%) dari Februari`) all come from `compare.ts`.
-- Do not link to a `/pdf` address with `next/link`: it prefetches, which makes the PDF. Use `PdfLink`.
+- Do not link to a `/pdf` address with `next/link`: it prefetches, which makes the PDF. Use `PdfLink`, or `PdfChoices` where people can also have it sent to their own WhatsApp.
 - Show times in the kelompok's timezone. Months and deadlines use Sydney time (`src/lib/time.ts`).
 - Interface text is Indonesian. Labels used in more than one place are in `src/lib/labels.ts`.
 - No real names, phone numbers, passwords or password pattern anywhere in the repo.
@@ -54,7 +55,7 @@ Run `pnpm dev:local` to start (no Docker needed) and `pnpm check` before you pus
 | Accounts, deadlines, unlocking, settings | `src/app/admin/` |
 | Photos | `src/lib/photos/`, `src/lib/data/photos.ts`, `src/components/photos/`. Limits and results in docs/foto.md |
 | Server, deploys, backups | `deploy/`, `docker-compose.prod.yml` and `src/start.ts`. Explained in docs/deploy.md, tested by `deploy/test/run.sh`. A new place for files or data must be added to `backup` and `restore` in `deploy/laporan` |
-| WhatsApp and reminders | `src/lib/whatsapp/`. `changeReport` queues the notice itself, in the same transaction. Nothing else sends. Setup in docs/whatsapp.md |
+| WhatsApp and reminders | `src/lib/whatsapp/`. `changeReport` queues the notice itself, in the same transaction. Nothing else sends. Which PDF goes out, and whether it may, is `attachment.ts`. Setup in docs/whatsapp.md |
 
 ## Shared files
 
