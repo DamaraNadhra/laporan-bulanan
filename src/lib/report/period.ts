@@ -1,7 +1,7 @@
 import type { ReportView } from "@/lib/data/reports";
 import { addMonths, compareMonths, currentMonth, monthLabel, type Month } from "@/lib/time";
 import { desaTotals, percentOf, type Absensi, type DesaTotals } from "./calc";
-import { monthCount, monthList, monthsOf, type MonthRange } from "./range";
+import { monthCount, monthIn, monthList, monthsOf, type MonthRange } from "./range";
 import type { ReportFigures } from "./types";
 
 export interface MonthFigures {
@@ -90,6 +90,18 @@ export function desaSensus(rows: (PeriodFigures & { name: string })[]): DesaSens
     before: notBefore.length ? null : (desaTotals(before).sensus?.total ?? null),
     notBefore,
   };
+}
+
+const names = (list: string[]) => new Intl.ListFormat("id").format(list);
+
+/** What the number of people covers: that it is not a sum, whose is older, and why there is no change to show. */
+export function desaSensusNotes(range: MonthRange, { month, older, before, notBefore }: DesaSensus): string[] {
+  const from = monthLabel(addMonths(range.from, -1));
+  return [
+    "Jamaah pada bulan terakhir, tidak dijumlah.",
+    ...(older.length ? [`${monthIn(range, month)} belum disetujui, jadi memakai bulan terakhirnya: ${names(older.map((o) => `${o.name} (${monthIn(range, o.month)})`))}.`] : []),
+    ...(before === null ? [`Tidak dibandingkan dengan ${from}: ${names(notBefore)} tidak punya laporan yang disetujui.`] : []),
+  ];
 }
 
 /** `13 dari 15 laporan terhitung. Belum disetujui KI: Auckland (Januari dan Februari).` Months nobody can have come once, without names. */

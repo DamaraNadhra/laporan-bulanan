@@ -47,7 +47,7 @@ export async function DesaHome({ viewer, month }: { viewer: Viewer; month?: Mont
     >
       <div className={styles.groups}>
         <DesaBoard data={data} now={now} />
-        {viewer.level === "desa" && <NotulenLink />}
+        {viewer.level === "desa" && <NotulenLink periods={routes.desaPeriods()} />}
       </div>
     </AppShell>
   );

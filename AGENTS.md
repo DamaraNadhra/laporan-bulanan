@@ -51,7 +51,7 @@ Run `pnpm dev:local` to start (no Docker needed) and `pnpm check` before you pus
 | Report form, KI review | `src/app/laporan/[kelompok]/[bulan]/` and `src/components/report/`. What a person may do right now is `offers()` in `src/lib/report/overview.ts` |
 | One-page report and its PDF | `src/app/laporan/[kelompok]/[bulan]/lembar/` |
 | Desa board and both desa PDFs | `src/app/desa/` |
-| Report over several months | `src/app/laporan/[kelompok]/periode/`, sums in `src/lib/report/period.ts`, ranges and their names in `src/lib/report/range.ts` |
+| Report over several months | `src/app/laporan/[kelompok]/periode/` and `src/app/desa/periode/`, sums in `src/lib/report/period.ts`, ranges and their names in `src/lib/report/range.ts` |
 | Notulen | `src/app/notulen/`, data in `src/lib/data/notulen.ts` |
 | Accounts, deadlines, unlocking, settings | `src/app/admin/` |
 | Photos | `src/lib/photos/`, `src/lib/data/photos.ts`, `src/components/photos/`. Limits and results in docs/foto.md |

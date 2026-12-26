@@ -56,6 +56,8 @@ download pengurus-desa "/desa/$month/laporan/per-bagian/pdf" desa-per-bagian.pdf
 # Over three months: the last one of the example data and the two before it.
 from=$(date -u -d "$month-01 -2 months" +%Y-%m)
 download penerobos-sydney-2 "/laporan/sydney-2/periode/${from}_$month/pdf" sydney-2-periode.pdf 1 "3 dari 3 bulan disetujui KI"
+download pengurus-desa "/desa/periode/${from}_$month/pdf" desa-periode.pdf 2 "laporan sudah disetujui KI"
+status penerobos-sydney-1 "/desa/periode/${from}_$month/pdf" 404
 status penerobos-sydney-1 "/laporan/sydney-2/periode/${from}_$month/pdf" 404
 
 status penerobos-sydney-1 "/laporan/sydney-2/$month/lembar/pdf" 404

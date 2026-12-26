@@ -83,6 +83,11 @@
   font-weight: 700;
 }
 
+.note {
+  margin-top: 0.6em;
+  color: var(--muted);
+}
+
 .ruled {
   padding: 1.1em 0;
   border-block: 1px solid var(--line);

@@ -4,7 +4,7 @@ import { getDesaPeriod, getKelompokPeriod } from "@/lib/data/period-report";
 import { ForbiddenError, NotFoundError } from "@/lib/errors";
 import type { Viewer } from "@/lib/permissions";
 import { mergePoints } from "@/lib/report/merged-points";
-import { coverageText, desaCoverageText, recorded } from "@/lib/report/period";
+import { coverageText, desaCoverageText, desaSensusNotes, recorded } from "@/lib/report/period";
 import { kindOf, monthIn, monthList, parseRange, quarters, rangeKey, rangeLabel, semesters, shortRangeLabel, sinceJanuary, type MonthRange } from "@/lib/report/range";
 import { unrecordedText } from "@/lib/report/sheet-text";
 import type { Month } from "@/lib/time";
@@ -178,6 +178,7 @@ describe("the desa over several months", () => {
     const { totals, sensus } = await load();
     expect(totals.sensus?.total).toBe(392);
     expect(sensus).toMatchObject({ month: m(2027, 3), older: [{ name: "Satu", month: m(2027, 1) }] });
+    expect(sensus && desaSensusNotes(quarter, sensus)[1]).toBe("Maret belum disetujui, jadi memakai bulan terakhirnya: Satu (Januari).");
   });
 
   it("compares sensus only when the month before covers the same kelompok", async () => {
@@ -185,7 +186,12 @@ describe("the desa over several months", () => {
     await send(m(2027, 1));
     expect((await load()).sensus).toMatchObject({ before: 190, notBefore: [] });
     await sendDua(m(2027, 1));
-    expect((await load()).sensus).toMatchObject({ before: null, notBefore: ["Dua"] });
+    const { sensus } = await load();
+    expect(sensus).toMatchObject({ before: null, notBefore: ["Dua"] });
+    expect(sensus && desaSensusNotes(quarter, sensus)).toEqual([
+      "Jamaah pada bulan terakhir, tidak dijumlah.",
+      "Tidak dibandingkan dengan Desember 2026: Dua tidak punya laporan yang disetujui.",
+    ]);
   });
 
   it("names the kelompok and months that are missing", async () => {

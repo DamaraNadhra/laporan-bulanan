@@ -13,6 +13,9 @@ export const routes = {
   /** `range` is a key from lib/report/range.ts, such as `2027-01_2027-03`. */
   period: (kelompokSlug: string, range: string) => `/laporan/${kelompokSlug}/periode/${range}`,
   periodPdf: (kelompokSlug: string, range: string) => `/laporan/${kelompokSlug}/periode/${range}/pdf`,
+  desaPeriods: () => "/desa/periode",
+  desaPeriod: (range: string) => `/desa/periode/${range}`,
+  desaPeriodPdf: (range: string) => `/desa/periode/${range}/pdf`,
   desaStatus: (month: string) => `/desa/${month}`,
   desaReport: (month: string) => `/desa/${month}/laporan`,
   desaReportPdf: (month: string) => `/desa/${month}/laporan/pdf`,
