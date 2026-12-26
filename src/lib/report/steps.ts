@@ -1,6 +1,6 @@
 import { FIELD_ITEM, type Field } from "./edit";
 import { isItemDone } from "./progress";
-import { ITEMS, SENSUS_FIELDS, type ItemKey, type ReportFigures } from "./types";
+import { ALL_ITEMS, ITEMS, SENSUS_FIELDS, type ItemKey, type ReportFigures } from "./types";
 import type { WarningField } from "./warnings";
 
 /** One screen of the form. Only absensi has a second one. */
@@ -9,7 +9,7 @@ export interface Step {
   part: 1 | 2;
 }
 
-const isItem = (text: string | null | undefined): text is ItemKey => ITEMS.some((item) => item === text);
+const isItem = (text: string | null | undefined): text is ItemKey => ALL_ITEMS.some((item) => item === text);
 
 /** Reads `?bagian=absensi&langkah=2`. Anything else opens the first unfinished item. */
 export function parseStep(item: string | null | undefined, part: string | null | undefined, figures: ReportFigures): Step {
@@ -36,8 +36,8 @@ export function stepOf(field: Field | WarningField): Step {
   return { item: field === "sensusTotal" ? "sensus" : FIELD_ITEM[field as Field], part: 1 };
 }
 
-/** Where "Simpan" leads: the next unfinished item after this one, starting over at the top. Null when all are done. */
+/** Where "Simpan" leads: the next unfinished item after this one, starting over at the top. Null when all are done. Never to an optional item. */
 export function nextItem(figures: ReportFigures, item: ItemKey): ItemKey | null {
-  const at = ITEMS.indexOf(item);
+  const at = ITEMS.findIndex((i) => i === item);
   return [...ITEMS.slice(at + 1), ...ITEMS.slice(0, at)].find((i) => !isItemDone(figures, i)) ?? null;
 }

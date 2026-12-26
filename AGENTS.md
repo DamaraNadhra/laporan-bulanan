@@ -32,6 +32,7 @@ Run `pnpm dev:local` to start (no Docker needed) and `pnpm check` before you pus
 - Start admin pages and actions with `requireAdmin()` or `change()` from `src/app/admin/access.ts`.
 - Record what admin changes with `record()` from `src/lib/data/history.ts`, in the same transaction. No passwords or phone numbers in it.
 - A file is served only by a route that asks `permissions.ts`, never from `public/`.
+- `ITEMS` are the six items a report needs. "Laporan lainnya" (`EXTRA_ITEM`) is optional: it never counts, nobody is reminded of it, and it shows only when filled in. Use `itemsToRead()` for a report to read.
 - Never store "locked": it follows from the time. Use `reportState()` or `ReportView.state`.
 - Desa pages and totals use approved reports only: `getDesaMonth` in `src/lib/data/desa.ts`. The order and columns of the desa report are the `PAGES` list in `src/app/desa/[bulan]/laporan/desa-report.tsx`.
 - Comparisons with an earlier month use approved reports only: `earlierReports` in `src/lib/report/compare.ts`, `getSheet` and `getDesaMonth`. The words for a change (`naik 1 (0,7%) dari Februari`) all come from `compare.ts`.
@@ -49,6 +50,7 @@ Run `pnpm dev:local` to start (no Docker needed) and `pnpm check` before you pus
 | One-page report and its PDF | `src/app/laporan/[kelompok]/[bulan]/lembar/` |
 | Status board, figures and desa PDF | `src/app/desa/` |
 | Notulen | `src/app/notulen/`, data in `src/lib/data/notulen.ts` |
+| Questions and answers (FAQ) | `src/app/faq/` to read, `src/app/admin/faq/` to change, data in `src/lib/data/faq.ts`. The first ones come from a migration; admin's changes are never overwritten |
 | Accounts, deadlines, unlocking, settings | `src/app/admin/` |
 | Photos | `src/lib/photos/`, `src/lib/data/photos.ts`, `src/components/photos/`. Limits and results in docs/foto.md |
 | WhatsApp and reminders | `src/lib/whatsapp/`. `changeReport` queues the notice itself, in the same transaction. Nothing else sends. Setup in docs/whatsapp.md |

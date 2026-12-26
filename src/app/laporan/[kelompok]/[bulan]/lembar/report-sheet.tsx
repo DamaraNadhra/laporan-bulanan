@@ -6,7 +6,7 @@ import { absensi, infaq, sensusTotal } from "@/lib/report/calc";
 import { earlierLine, NO_PREVIOUS } from "@/lib/report/compare";
 import { sheetSummary, unrecordedText } from "@/lib/report/sheet-text";
 import { formatNumber, formatPercent } from "@/lib/report/format";
-import { ABSENSI_FIELDS, BULLET_SECTIONS, SENSUS_FIELDS, type ReportFigures } from "@/lib/report/types";
+import { ABSENSI_FIELDS, BULLET_SECTIONS, EXTRA_ITEM, SENSUS_FIELDS, type ReportFigures } from "@/lib/report/types";
 import { formatDate } from "@/lib/time";
 import styles from "./report-sheet.module.css";
 
@@ -139,6 +139,13 @@ export function ReportSheet({ sheet, figures, draft }: { sheet: SheetView; figur
           </section>
         ))}
       </div>
+
+      {figures[EXTRA_ITEM].points.length > 0 && (
+        <section className={styles.extra}>
+          <PaperHeading icon={ITEM_ICON[EXTRA_ITEM]}>{ITEM_LABEL[EXTRA_ITEM]}</PaperHeading>
+          <Points item={figures[EXTRA_ITEM]} />
+        </section>
+      )}
     </Paper>
   );
 }

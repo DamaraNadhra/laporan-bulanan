@@ -22,6 +22,20 @@
       "when": 1798223519971,
       "tag": "0002_foto_item",
       "breakpoints": true
+    },
+    {
+      "idx": 3,
+      "version": "7",
+      "when": 1798242560873,
+      "tag": "0003_lainnya_dan_faq",
+      "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "7",
+      "when": 1798242561184,
+      "tag": "0004_isi_faq",
+      "breakpoints": true
     }
   ]
 }

@@ -19,6 +19,7 @@ export const routes = {
   /** Shown once, right after sending. */
   sent: (kelompokSlug: string, month: string) => `/laporan/${kelompokSlug}/${month}/terkirim`,
   notulen: "/notulen",
+  faq: "/faq",
   notulenUpload: "/notulen/unggah",
   notulenFile: (id: number, download = false) => `/notulen/${id}/berkas${download ? "?unduh=1" : ""}`,
   admin: {
@@ -36,6 +37,9 @@ export const routes = {
     settings: "/admin/pengaturan",
     whatsapp: "/admin/whatsapp",
     photos: "/admin/foto",
+    faq: "/admin/faq",
+    newFaq: "/admin/faq/baru",
+    oneFaq: (id: number) => `/admin/faq/${id}`,
   },
 };
 

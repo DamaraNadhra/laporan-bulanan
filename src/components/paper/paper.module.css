@@ -167,6 +167,32 @@
   font-weight: 700;
 }
 
+/* A page whose smallest text is still too much. Only while it has its A4 width: on a phone nothing has to fit. */
+@container paper (min-width: 701px) {
+  .page[data-tight] .header {
+    padding: 1.3em 40px 1.1em;
+  }
+
+  .page[data-tight] .titleLarge {
+    margin-top: 0.2em;
+    font-size: 2.6em;
+  }
+
+  .page[data-tight] .lead {
+    max-width: none;
+  }
+
+  .page[data-tight] .body {
+    gap: 1.1em;
+    padding: 1.2em 40px 0.8em;
+  }
+
+  .page[data-tight] .footer {
+    margin-inline: 40px;
+    padding-bottom: 1em;
+  }
+}
+
 /* Over the content, so it cannot be hidden behind a filled area. */
 .watermark {
   position: absolute;

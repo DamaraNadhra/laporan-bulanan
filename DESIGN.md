@@ -37,7 +37,7 @@ Atkinson Hyperlegible Next, self-hosted, with tabular figures. Titles are 800 we
 
 ## A4 pages (`src/components/paper`)
 
-`Paper` is one A4 page with a green header, used by the one-page report and the desa report. Sizes inside are in `em`, because a full page shrinks all its text together until it fits (15px down to 10px). On a phone a page becomes one readable column; parts use `@container paper` for that. A report the KI has not approved gets the draft mark across the page and in the header.
+`Paper` is one A4 page with a green header, used by the one-page report and the desa report. Sizes inside are in `em`, because a full page shrinks all its text together until it fits (15px down to 10px). On a phone a page becomes one readable column; parts use `@container paper` for that. When the smallest text is still too much, the page also gives up white space (`data-tight`). A report the KI has not approved gets the draft mark across the page and in the header.
 
 ## Desa pages
 
@@ -49,6 +49,7 @@ Atkinson Hyperlegible Next, self-hosted, with tabular figures. Titles are 800 we
 - Next to a figure stands last month's, and last year's once there is one: "Februari 76%, turun 28 poin".
 - Everything saves by itself. One line above the button says how that is going; red only when something is still on the device.
 - "Simpan" leads to the next unfinished item. Going on with empty fields asks first, and "Lewati dulu" lets people pass.
+- "Laporan lainnya" is optional. It stands below the six under "Kalau ada", never in red, and the form never leads to it by itself.
 - When two people changed the same field, both values are shown and someone chooses.
 - A finished report is a list of lines that open in place. Bullets start open, figures closed.
 - The month in the green bar opens the month choice (`MonthPicker`): one year of twelve months, each with its state in words.
