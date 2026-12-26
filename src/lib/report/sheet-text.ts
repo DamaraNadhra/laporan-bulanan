@@ -14,12 +14,15 @@ export interface Comparison {
 const moved = (c: Change | null, up: string, down: string, same: string) =>
   c ? { up, down, same }[c.direction] : "";
 
-/** `Belum tercatat 14,4%, 18 orang.` Null when the four percentages make 100%, or when there is nobody to record. */
-export function unrecordedText(a: Pick<Absensi, "total" | "recordedPct" | "unrecorded">): string | null {
+/**
+ * `Belum tercatat 14,4%, 18 orang.` Null when the four percentages make 100%, or when there is nobody to record.
+ * With `overMonths` it is `18 dari 125`: the same people count again every month.
+ */
+export function unrecordedText(a: Pick<Absensi, "total" | "recordedPct" | "unrecorded">, overMonths = false): string | null {
   if (a.total === 0) return null;
   const gap = change(a.recordedPct, 100);
   if (!gap || gap.direction === "same") return null;
-  const size = `${formatPercent(Math.abs(gap.diff))}, ${formatNumber(Math.abs(a.unrecorded))} orang`;
+  const size = `${formatPercent(Math.abs(gap.diff))}, ${formatNumber(Math.abs(a.unrecorded))} ${overMonths ? `dari ${formatNumber(a.total)}` : "orang"}`;
   return gap.direction === "down" ? `Belum tercatat ${size}.` : `Tercatat lebih ${size}.`;
 }
 

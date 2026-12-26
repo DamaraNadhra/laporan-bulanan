@@ -63,7 +63,8 @@ export interface DesaSheetContent {
   /** How the number of people changed. */
   change: string | null;
   peopleNotes?: string[];
-  figuresNote?: string;
+  /** What absensi and infaq add up, when that is more than one month. */
+  figuresNote?: string | null;
   /** The reports in the order of their points, each with the name that goes after them. */
   sources: PointSource[];
   /** Shown only over several months: in one month they are in the report per item. */
@@ -92,7 +93,7 @@ export function DesaPaper({ content }: { content: DesaSheetContent }) {
               <Icon name="stamp" size="1.25em" />
               {content.coverage} sudah disetujui KI
             </span>
-            <span>Jumlah orang dihitung dari persentase</span>
+            <span>{content.figuresNote ? "Absensi dan infaq" : "Jumlah orang"} dihitung dari persentase</span>
           </>
         }
       >

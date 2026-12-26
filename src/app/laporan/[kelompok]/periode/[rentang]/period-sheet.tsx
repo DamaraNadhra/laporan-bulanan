@@ -8,7 +8,7 @@ import { sensusTotal } from "@/lib/report/calc";
 import { earlierLine } from "@/lib/report/compare";
 import { formatNumber, formatPercent } from "@/lib/report/format";
 import { mergePoints } from "@/lib/report/merged-points";
-import { coverageText, monthCoverage, noSensusBefore, recorded } from "@/lib/report/period";
+import { coverageText, monthCoverage, noSensusBefore, recorded, summed, sumNote } from "@/lib/report/period";
 import { monthIn, rangeLabel } from "@/lib/report/range";
 import { unrecordedText } from "@/lib/report/sheet-text";
 import { BULLET_SECTIONS, SENSUS_FIELDS, type ReportFigures } from "@/lib/report/types";
@@ -24,7 +24,8 @@ export function PeriodSheet({ period }: { period: KelompokPeriod }) {
   const { kelompok, range, months, totals, before } = period;
   const { absensi: a, infaq: i, sensus: s } = totals;
   const last = months.at(-1);
-  const gap = a && unrecordedText(recorded(a));
+  const gap = a && unrecordedText(recorded(a), true);
+  const note = sumNote([period], "bulan");
   const sources = months.map(({ month, figures }) => ({ label: monthIn(range, month), figures }));
   const remarks = (field: RemarkField) =>
     sources.map(({ label, figures }: { label: string; figures: ReportFigures }) =>
@@ -47,21 +48,19 @@ export function PeriodSheet({ period }: { period: KelompokPeriod }) {
             <Icon name="stamp" size="1.25em" />
             {monthCoverage(range, period)} disetujui KI
           </span>
-          <span>Jumlah orang dihitung dari persentase</span>
+          <span>Absensi dan infaq dihitung dari persentase</span>
         </>
       }
     >
-      <KelancaranFigures totals={totals} />
+      <div>
+        <KelancaranFigures totals={totals} />
+        {note && <p className={sheet.before}>{note}</p>}
+      </div>
 
       <section>
-        <PaperHeading icon={ITEM_ICON.absensi}>
-          {a ? `Absensi, jumlah ${formatNumber(a.total)} jamaah dalam ${a.counted} bulan` : ITEM_LABEL.absensi}
-        </PaperHeading>
+        <PaperHeading icon={ITEM_ICON.absensi}>{a ? `Absensi, ${summed(a.counted)}` : ITEM_LABEL.absensi}</PaperHeading>
         {a ? (
-          <>
-            <AbsensiBars people={[a.hadir, a.terlambat, a.izin, a.tanpaKeterangan]} percent={a} />
-            <p className={sheet.before}>Orang yang sama terhitung lagi setiap bulan.</p>
-          </>
+          <AbsensiBars people={[a.hadir, a.terlambat, a.izin, a.tanpaKeterangan]} percent={a} unit={`dari ${formatNumber(a.total)}`} />
         ) : (
           <Missing />
         )}
@@ -75,12 +74,12 @@ export function PeriodSheet({ period }: { period: KelompokPeriod }) {
 
       <div className={sheet.two}>
         <section>
-          <PaperHeading icon={ITEM_ICON.infaq}>{i ? `Infaq, jumlah ${i.counted} bulan` : ITEM_LABEL.infaq}</PaperHeading>
+          <PaperHeading icon={ITEM_ICON.infaq}>{i ? `Infaq, ${summed(i.counted)}` : ITEM_LABEL.infaq}</PaperHeading>
           {i ? (
             <>
-              <Line name="Wajib infaq" value={`${formatNumber(i.wajib)} orang`} />
-              <Line name={`Infaq, ${formatNumber(i.infaq)} orang`} value={formatPercent(i.infaqPct ?? 0)} />
-              <Line name={`Tidak infaq, ${formatNumber(i.tidakInfaq)} orang`} value={formatPercent(i.tidakInfaqPct ?? 0)} />
+              <Line name="Wajib infaq" value={formatNumber(i.wajib)} />
+              <Line name={`Infaq, ${formatNumber(i.infaq)} dari ${formatNumber(i.wajib)}`} value={formatPercent(i.infaqPct ?? 0)} />
+              <Line name={`Tidak infaq, ${formatNumber(i.tidakInfaq)} dari ${formatNumber(i.wajib)}`} value={formatPercent(i.tidakInfaqPct ?? 0)} />
             </>
           ) : (
             <Missing />

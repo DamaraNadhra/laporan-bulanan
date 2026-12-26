@@ -11,7 +11,7 @@ import { orNotFound } from "../../[bulan]/load";
 /** The report over several months at this address and who is looking, or a 404 when they may not know it exists. One month has its own page. */
 export async function loadPeriod(params: Promise<{ kelompok: string; rentang: string }>, now: Date) {
   const { kelompok: slug, rentang } = await params;
-  const viewer = await requireViewer({ returnTo: routes.period(slug, rentang) });
+  const viewer = await requireViewer({ returnTo: routes.period(slug, rentang), printable: true });
   const { id } = await orNotFound(getKelompok(getDb(), viewer, { slug }));
   const range = parseRange(rentang);
   if (!range) notFound();

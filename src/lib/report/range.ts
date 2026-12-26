@@ -26,6 +26,15 @@ export function parseRange(key: string): MonthRange | null {
   return monthCount(range) >= 1 && monthCount(range) <= MAX_MONTHS ? range : null;
 }
 
+/** The same, but null for one month too: that has its own page. */
+export function parseSeveral(key: string): MonthRange | null {
+  const range = parseRange(key);
+  return range && monthCount(range) > 1 ? range : null;
+}
+
+/** `2027-01-sampai-2027-03`, as used in the names of files. */
+export const rangeFile = (range: MonthRange) => rangeKey(range).replace("_", "-sampai-");
+
 function joined({ from, to }: MonthRange, name: (month: number) => string) {
   if (compareMonths(from, to) === 0) return `${name(to.month)} ${to.year}`;
   return `${name(from.month)}${from.year === to.year ? "" : ` ${from.year}`}–${name(to.month)} ${to.year}`;

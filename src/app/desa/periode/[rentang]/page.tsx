@@ -2,14 +2,15 @@ import type { Metadata } from "next";
 import { desaPeriodChoice } from "@/components/desa/period-choice";
 import { PeriodChoices, PeriodPicker } from "@/components/report/period-picker";
 import { AppShell } from "@/components/ui/app-shell";
-import { PdfLink } from "@/components/ui/pdf-link";
 import { Warning } from "@/components/ui/warning";
+import { PdfChoices } from "@/components/whatsapp/pdf-choices";
 import { getAccount } from "@/lib/data/account";
 import { getDb } from "@/lib/db/client";
 import { PDF_FAILED } from "@/lib/pdf-response";
 import { desaCoverage } from "@/lib/report/period";
 import { rangeLabel } from "@/lib/report/range";
 import { routes } from "@/lib/routes";
+import { sendDesaPeriodAction } from "./actions";
 import { DesaPeriodSheet } from "./desa-period-sheet";
 import { loadDesaPeriod } from "./load";
 
@@ -36,7 +37,7 @@ export default async function DesaPeriodPage({ params, searchParams }: PageProps
       account={await getAccount(getDb(), viewer)}
       title={!some ? `Belum ada laporan ${label}` : counted === expected ? "Laporan desa sudah lengkap" : "Laporan desa belum lengkap"}
       lead={some ? `${data.name}, ${label}. ${counted} dari ${expected} laporan sudah disetujui KI.` : "Laporan desa dibuat dari laporan kelompok yang sudah disetujui KI."}
-      aside={some && <PdfLink href={routes.desaPeriodPdf(key)} />}
+      aside={some && <PdfChoices key={key} href={routes.desaPeriodPdf(key)} send={sendDesaPeriodAction.bind(null, key)} />}
     >
       {PDF_FAILED in (await searchParams) && <Warning title="PDF belum bisa dibuat">Coba unduh lagi sebentar lagi.</Warning>}
       {some ? <DesaPeriodSheet data={data} /> : <PeriodChoices key={key} current={key} choice={choice} />}

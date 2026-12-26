@@ -10,7 +10,8 @@ import type { Print } from "@/lib/whatsapp/attachment";
 import { dispatch } from "@/lib/whatsapp/dispatch";
 import { listMessages, sendAgain } from "@/lib/whatsapp/log";
 import { queueReminders } from "@/lib/whatsapp/notices";
-import { ASK_AGAIN_AFTER_MS, askForDesa, askForReport, ownResult } from "@/lib/whatsapp/own";
+import { parseSeveral } from "@/lib/report/range";
+import { ASK_AGAIN_AFTER_MS, askForDesa, askForDesaPeriod, askForPeriod, askForReport, ownResult } from "@/lib/whatsapp/own";
 import { WahaClient } from "@/lib/whatsapp/waha";
 import { COMPLETE, testWorld } from "./helpers";
 
@@ -176,7 +177,7 @@ describe("the PDF of an approved report", () => {
 
     await w.db.update(users).set({ active: true }).where(eq(users.id, w.penerobos.id));
     await askForReport(w.db, w.penerobos, ref, minutes(1));
-    duringPrint = () => w.db.update(users).set({ phone: "61491570999" }).where(eq(users.id, w.penerobos.id));
+    duringPrint = () => w.db.update(users).set({ phone: "61491570737" }).where(eq(users.id, w.penerobos.id));
     await run(minutes(1));
     expect(pdfs()).toEqual([]);
   });
@@ -376,6 +377,125 @@ describe("asking for a PDF", () => {
     const { messages } = await listMessages(w.db, w.admin, {}, now);
     expect(messages).toMatchObject([{ kind: "own_report", to: "KU Satu", state: "sent" }]);
     expect(JSON.stringify(await outbox())).not.toContain("%PDF");
+  });
+});
+
+describe("asking for a PDF over several months", () => {
+  const range = { from: { year: 2027, month: 1 }, to: month };
+  const satu = () => ({ kelompokId: w.satu.id, range });
+  const PATH = "/laporan/satu/periode/2027-01_2027-03";
+  beforeEach(() => turnOn());
+  const approved = async () => {
+    await approve();
+    await w.db.delete(messageOutbox);
+  };
+
+  it("sends it to the number of the person asking and only there, for everyone who may open it", async () => {
+    await approved();
+    const people = ["penerobos", "ki", "ku", "desa", "admin"] as const;
+    for (const who of people) await askForPeriod(w.db, w[who], satu(), now);
+    await run(now);
+    await run(minutes(5));
+    expect(pdfs().map((m) => m.chatId)).toEqual(people.map((who) => to(PHONES[who])));
+    expect(printed).toEqual(people.map((who) => ({ userId: w[who].id, path: PATH })));
+    const [first] = pdfs();
+    expect(first?.file?.name).toBe("laporan-satu-2027-01-sampai-2027-03.pdf");
+    expect(first?.text).toContain("PDF laporan Januari–Maret 2027 kelompok Satu");
+    expect(first?.text).toContain(`https://laporan.example${PATH}`);
+    expect(first?.text).not.toContain(String(COMPLETE.totalJamaah));
+  });
+
+  it("is refused for another kelompok, and while no month in it is approved, to admin too", async () => {
+    await submit();
+    for (const who of ["penerobos", "ki", "desa", "admin"] as const) {
+      await expect(askForPeriod(w.db, w[who], satu(), now)).rejects.toMatchObject({ code: "not_approved" });
+    }
+    await expect(askForDesaPeriod(w.db, w.admin, range, now)).rejects.toMatchObject({ code: "not_approved" });
+    await pullBack(now);
+    await approved();
+    for (const who of ["penerobosDua", "kiDua"] as const) await expect(askForPeriod(w.db, w[who], satu(), now)).rejects.toThrow(NotFoundError);
+    // Approved, but in the month before the period: that one is only compared with.
+    const later = { from: { year: 2027, month: 4 }, to: { year: 2027, month: 6 } };
+    await expect(askForPeriod(w.db, w.admin, { ...satu(), range: later }, now)).rejects.toMatchObject({ code: "not_approved" });
+    expect(await outbox()).toEqual([]);
+  });
+
+  it("gives desa and admin the desa report, and nobody else", async () => {
+    await approved();
+    for (const who of ["penerobos", "ki", "ku"] as const) await expect(askForDesaPeriod(w.db, w[who], range, now)).rejects.toThrow(ForbiddenError);
+    for (const who of ["desa", "admin"] as const) await askForDesaPeriod(w.db, w[who], range, now);
+    await run(now);
+    expect(pdfs().map((m) => [m.chatId, m.file?.name])).toEqual([
+      [to(PHONES.desa), "laporan-desa-2027-01-sampai-2027-03.pdf"],
+      [to(PHONES.admin), "laporan-desa-2027-01-sampai-2027-03.pdf"],
+    ]);
+    expect(printed[0]).toEqual({ userId: w.desa.id, path: "/desa/periode/2027-01_2027-03" });
+  });
+
+  it("is not sent once the last approved month is taken back, or the person has moved away, also while it is being made", async () => {
+    await approved();
+    await askForPeriod(w.db, w.ku, satu(), now);
+    await askForDesaPeriod(w.db, w.desa, range, now);
+    duringPrint = async () => {
+      duringPrint = async () => {};
+      await pullBack(minutes(1));
+    };
+    await run(minutes(1));
+    expect(pdfs()).toEqual([]);
+    expect(printed).toHaveLength(1);
+
+    await approve(minutes(20));
+    await w.db.delete(messageOutbox);
+    await askForPeriod(w.db, w.ki, satu(), minutes(20));
+    duringPrint = () => w.db.update(users).set({ kelompokId: w.dua.id }).where(eq(users.id, w.ki.id));
+    await run(minutes(20));
+    expect(pdfs()).toEqual([]);
+    expect((await outbox()).map((r) => [r.kind, r.status, r.lastError])).toEqual([["own_period", "logged", "obsolete"]]);
+  });
+
+  it("is made again when a report in it changes meanwhile", async () => {
+    await approve();
+    const other = { kelompokId: w.dua.id, month };
+    const { revision } = await submit(now, other, w.penerobosDua);
+    await changeReport(w.db, w.kiDua, other, { type: "approve", revision }, { now });
+    await w.db.delete(messageOutbox);
+    await askForDesaPeriod(w.db, w.desa, range, now);
+    duringPrint = async () => {
+      duringPrint = async () => {};
+      await pullBack(minutes(1));
+    };
+    await run(now);
+    expect(pdfs().map((m) => m.file?.bytes.toString())).toEqual(["%PDF-/desa/periode/2027-01_2027-03#2"]);
+  });
+
+  it("is one message for two taps, and another period is another message", async () => {
+    await approved();
+    const [a, b] = await Promise.all([askForPeriod(w.db, w.ku, satu(), now), askForPeriod(w.db, w.ku, satu(), now)]);
+    expect(a).toBe(b);
+    const semester = { from: range.from, to: { year: 2027, month: 6 } };
+    expect(await askForPeriod(w.db, w.ku, { ...satu(), range: semester }, now)).not.toBe(a);
+    await run(now);
+    expect(pdfs()).toHaveLength(2);
+    expect((await ownResult(w.db, w.ku, a, now)).title).toBe("PDF terkirim");
+    const { messages } = await listMessages(w.db, w.admin, {}, now);
+    expect(messages.map((m) => m.kind)).toEqual(["own_period", "own_period"]);
+  });
+
+  it("can be sent again by admin", async () => {
+    await approved();
+    waha.unknownNumbers.add(PHONES.ku);
+    const id = await askForPeriod(w.db, w.ku, satu(), now);
+    await run(now);
+    waha.unknownNumbers.clear();
+    await sendAgain(w.db, w.admin, id, minutes(5));
+    await run(minutes(5));
+    expect(printed).toEqual([{ userId: w.ku.id, path: PATH }]);
+    expect(pdfs()).toHaveLength(1);
+  });
+
+  it("is not for one month, which has its own page", () => {
+    expect(parseSeveral("2027-01_2027-03")).toEqual(range);
+    for (const key of ["2027-03_2027-03", "2027-03_2027-01", "2027-03", "x"]) expect(parseSeveral(key)).toBeNull();
   });
 });
 

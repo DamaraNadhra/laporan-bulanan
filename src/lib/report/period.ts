@@ -119,6 +119,16 @@ export const desaCoverage = (range: MonthRange, rows: PeriodFigures[]) => ({
   expected: rows.length * monthCount(range),
 });
 
+/** `jumlah 3 bulan`, after the name of figures that are added up. */
+export const summed = (months: number) => (months > 1 ? `jumlah ${months} bulan` : `${months} bulan`);
+
+/** Says that absensi and infaq add up the months, so nobody reads them as that many people. Null when no kelompok has two months. */
+export function sumNote(parts: PeriodFigures[], what: "bulan" | "laporan bulanan"): string | null {
+  if (parts.every((p) => p.months.length < 2)) return null;
+  const count = parts.reduce((n, p) => n + p.months.length, 0);
+  return `Absensi dan infaq adalah jumlah ${count} ${what}. Orang yang sama dihitung lagi setiap bulan, jadi ini bukan jumlah orang.`;
+}
+
 /** Headcounts added up over months in the shape `unrecordedText` reads. */
 export function recorded(a: NonNullable<DesaTotals["absensi"]>): Pick<Absensi, "total" | "recordedPct" | "unrecorded"> {
   return { total: a.total, unrecorded: a.unrecorded, recordedPct: percentOf(a.total - a.unrecorded, a.total) ?? 100 };

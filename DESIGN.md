@@ -63,7 +63,7 @@ The desa report has two forms. `DesaSheet` is the whole desa on one page: people
 ## Choosing a period
 
 - On a report page the month in the green bar opens `PeriodPicker`: a month, a quarter, a semester, since January, or two months of one's own. Every choice is a link and says how many of its months are approved.
-- A report over several months has the layout of one month. Its header says which months are missing, and every remark and point names its month. When the text does not fit on one page, the three lists go below each other in two columns.
+- A report over several months has the layout of one month. Its header says which months are missing, and every remark and point names its month. Absensi and infaq are sums, so they read `240 dari 400`, never `240 orang`, with a line that says so (`sumNote`). When the text does not fit on one page, the three lists go below each other in two columns.
 
 ## Motion
 

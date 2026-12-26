@@ -2,8 +2,8 @@ import type { Metadata } from "next";
 import { Papers } from "@/components/paper/paper";
 import { PeriodChoices, PeriodPicker } from "@/components/report/period-picker";
 import { AppShell } from "@/components/ui/app-shell";
-import { PdfLink } from "@/components/ui/pdf-link";
 import { Warning } from "@/components/ui/warning";
+import { PdfChoices } from "@/components/whatsapp/pdf-choices";
 import { getAccount } from "@/lib/data/account";
 import { getDb } from "@/lib/db/client";
 import { PDF_FAILED } from "@/lib/pdf-response";
@@ -11,6 +11,7 @@ import { missingText, monthCoverage } from "@/lib/report/period";
 import { monthCount, rangeLabel } from "@/lib/report/range";
 import { routes } from "@/lib/routes";
 import { periodChoice } from "../choice";
+import { sendPeriodAction } from "./actions";
 import { loadPeriod } from "./load";
 import { PeriodSheet } from "./period-sheet";
 import styles from "./period-sheet.module.css";
@@ -43,7 +44,7 @@ export default async function PeriodPage({ params, searchParams }: PageProps<"/l
             : `${monthCoverage(range, period)} sudah disetujui KI`
       }
       lead={`${kelompok.name}, ${rangeLabel(range)}. ${missingText(range, period.missing)}`.trim()}
-      aside={some && <PdfLink href={routes.periodPdf(kelompok.slug, key)} />}
+      aside={some && <PdfChoices key={key} href={routes.periodPdf(kelompok.slug, key)} send={sendPeriodAction.bind(null, kelompok.slug, key)} />}
     >
       {PDF_FAILED in (await searchParams) && <Warning title="PDF belum bisa dibuat">Coba unduh lagi sebentar lagi.</Warning>}
       {some ? (

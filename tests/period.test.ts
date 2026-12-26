@@ -4,7 +4,7 @@ import { getDesaPeriod, getKelompokPeriod } from "@/lib/data/period-report";
 import { ForbiddenError, NotFoundError } from "@/lib/errors";
 import type { Viewer } from "@/lib/permissions";
 import { mergePoints } from "@/lib/report/merged-points";
-import { coverageText, desaCoverageText, desaSensusNotes, recorded } from "@/lib/report/period";
+import { coverageText, desaCoverageText, desaSensusNotes, recorded, summed, sumNote } from "@/lib/report/period";
 import { kindOf, monthIn, monthList, parseRange, quarters, rangeKey, rangeLabel, semesters, shortRangeLabel, sinceJanuary, type MonthRange } from "@/lib/report/range";
 import { unrecordedText } from "@/lib/report/sheet-text";
 import type { Month } from "@/lib/time";
@@ -148,7 +148,17 @@ describe("one kelompok over several months", () => {
     await send(m(2027, 1), { totalJamaah: 100 });
     await send(m(2027, 2), { totalJamaah: 100, hadirPct: 60 });
     const { absensi } = (await load()).totals;
-    expect(absensi && unrecordedText(recorded(absensi))).toBe("Belum tercatat 10%, 20 orang.");
+    expect(absensi && unrecordedText(recorded(absensi), true)).toBe("Belum tercatat 10%, 20 dari 200.");
+  });
+
+  it("says that sums are not a number of people, and only when there is something to add up", async () => {
+    await send(m(2027, 1));
+    expect(sumNote([await load()], "bulan")).toBeNull();
+    expect(summed(1)).toBe("1 bulan");
+    await send(m(2027, 2));
+    expect(sumNote([await load()], "bulan")).toBe("Absensi dan infaq adalah jumlah 2 bulan. Orang yang sama dihitung lagi setiap bulan, jadi ini bukan jumlah orang.");
+    expect(summed(2)).toBe("jumlah 2 bulan");
+    expect(sumNote((await getDesaPeriod(w.db, w.desa, quarter, now)).rows, "laporan bulanan")).toContain("jumlah 2 laporan bulanan.");
   });
 
   it("does not exist for another kelompok", async () => {

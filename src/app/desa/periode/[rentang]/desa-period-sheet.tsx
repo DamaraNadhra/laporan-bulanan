@@ -1,6 +1,6 @@
 import type { DesaPeriod } from "@/lib/data/period-report";
 import { changeFrom } from "@/lib/report/compare";
-import { desaCoverage, desaCoverageText, desaSensusNotes } from "@/lib/report/period";
+import { desaCoverage, desaCoverageText, desaSensusNotes, sumNote } from "@/lib/report/period";
 import { monthIn, rangeLabel } from "@/lib/report/range";
 import { addMonths, monthLabel } from "@/lib/time";
 import { DesaPaper } from "../../[bulan]/laporan/desa-sheet";
@@ -21,7 +21,7 @@ export function DesaPeriodSheet({ data }: { data: DesaPeriod }) {
         peopleOf: sensus ? monthLabel(sensus.month) : undefined,
         change: totals.sensus && sensus && changeFrom("sensus", totals.sensus.total, sensus.before, `${monthLabel(addMonths(range.from, -1))}, sebelum periode ini`),
         peopleNotes: sensus ? desaSensusNotes(range, sensus) : [],
-        figuresNote: `Absensi dan infaq dijumlah dari ${counted} laporan, jadi orang yang sama terhitung lagi setiap bulan.`,
+        figuresNote: sumNote(rows, "laporan bulanan"),
         sources,
         remarks: sources.flatMap(({ label, figures }) => (figures.absensiRemarks ? [{ text: figures.absensiRemarks, label }] : [])),
       }}

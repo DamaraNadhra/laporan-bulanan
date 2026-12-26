@@ -22,8 +22,11 @@ export function Line({ name, value }: { name: string; value: string }) {
   );
 }
 
-/** The four groups of absensi as bars. `before` puts a mark where each stood in the month to compare with. */
-export function AbsensiBars({ people, percent, before }: { people: number[]; percent: AbsensiPercent; before?: AbsensiPercent | null }) {
+/**
+ * The four groups of absensi as bars. `before` puts a mark where each stood in the month to compare with. `unit` follows
+ * each number.
+ */
+export function AbsensiBars({ people, percent, before, unit = "orang" }: { people: number[]; percent: AbsensiPercent; before?: AbsensiPercent | null; unit?: string }) {
   return (
     <div className={styles.bars}>
       {ABSENSI_FIELDS.map((field, n) => {
@@ -32,7 +35,9 @@ export function AbsensiBars({ people, percent, before }: { people: number[]; per
           <div key={field} className={styles.bar}>
             <p>
               <strong>{FIGURE_LABEL[field]}</strong>
-              <span>{formatNumber(people[n] ?? 0)} orang</span>
+              <span>
+                {formatNumber(people[n] ?? 0)} {unit}
+              </span>
               <strong className={styles.percent}>{formatPercent(percent[field] ?? 0)}</strong>
             </p>
             <div className={styles.track}>

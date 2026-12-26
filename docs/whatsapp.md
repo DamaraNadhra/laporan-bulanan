@@ -31,7 +31,7 @@ Selama pengiriman mati, pesan hanya dicatat. Pesan yang tercatat sebelum dinyala
 | Laporan belum dikirim: 3 hari sebelum batas, 1 hari sebelum, dan hari terakhir | Penerobos |
 | Laporan belum dikirim: tembusan pengingat 3 hari sebelum batas | KI |
 | Laporan menunggu 24 jam, dan pada hari terakhir | KI |
-| Seseorang menekan **Kirim ke WhatsApp saya** di lembar laporan atau laporan desa | Orang itu sendiri |
+| Seseorang menekan **Kirim ke WhatsApp saya** di lembar laporan atau laporan desa, juga untuk beberapa bulan | Orang itu sendiri |
 
 Pengingat keluar pukul 09.00 waktu setempat. Tidak ada pesan antara pukul 20.00 dan 08.00, juga yang diminta sendiri. Teksnya status dan tautan, tanpa angka laporan. Angka hanya ada di PDF.
 
@@ -84,7 +84,7 @@ While sending is off, messages are only logged. Nothing logged before the switch
 ### Report PDFs
 
 - When the KI approves, that kelompok's penerobos and KI get the PDF. After a correction and a new approval they get the new one, which says it replaces the earlier one.
-- Anyone who may open an approved report, or the desa report, can press **Kirim ke WhatsApp saya**. It goes to the number on their own account. There is no field for another number.
+- Anyone who may open an approved report, or the desa report, can press **Kirim ke WhatsApp saya**, for one month or for several. It goes to the number on their own account. There is no field for another number.
 - The reminder three days before the deadline also goes to the KI, marked as a copy.
 - Only approved reports are sent. Right before sending, the app checks again that the report is still approved and that this person may still open it.
 - The message text has no figures, the PDF does. Whoever receives it can forward it.

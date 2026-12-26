@@ -10,7 +10,7 @@ import { monthKey } from "@/lib/time";
 /** The desa report over several months at this address and who is looking. A 404 for a kelompok account. One month has its own page. */
 export async function loadDesaPeriod(params: Promise<{ rentang: string }>, now: Date) {
   const { rentang } = await params;
-  const viewer = await requireViewer({ returnTo: routes.desaPeriod(rentang) });
+  const viewer = await requireViewer({ returnTo: routes.desaPeriod(rentang), printable: true });
   const range = parseRange(rentang);
   if (!range || !canViewDesa(viewer)) notFound();
   if (monthCount(range) === 1) redirect(routes.desaReport(monthKey(range.from)));
