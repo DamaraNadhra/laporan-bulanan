@@ -119,7 +119,7 @@ export function PeriodSheet({ period }: { period: KelompokPeriod }) {
         ))}
       </div>
       {extra.length > 0 && (
-        <section>
+        <section className={styles.extra}>
           <PaperHeading icon={ITEM_ICON[EXTRA_ITEM]}>{ITEM_LABEL[EXTRA_ITEM]}</PaperHeading>
           <MergedPoints wide points={extra} />
         </section>
