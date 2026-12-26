@@ -1,0 +1,125 @@
+# The app on a real server. Run it through deploy/laporan, which sets APP_VERSION. How to set up a server: docs/deploy.md.
+# Only Caddy is reachable from the internet. Postgres and WAHA have no port at all, not even on the server itself.
+name: laporan
+
+services:
+  postgres:
+    image: postgres:17-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: laporan
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?}
+      POSTGRES_DB: laporan
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    networks: [database]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U laporan -d laporan"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+
+  app:
+    image: laporan-bulanan:${APP_VERSION:?}
+    restart: unless-stopped
+    # Cleans up after the Chromium of each PDF.
+    init: true
+    environment:
+      DATABASE_URL: postgres://laporan:${POSTGRES_PASSWORD}@postgres:5432/laporan
+      # Not a setting: with demo accounts in the database, whose password is public, the app does not start.
+      SEED_DEMO_DATA: never
+      # Links in WhatsApp messages lead here. The scheduler for messages and reminders runs inside the app.
+      APP_URL: https://${DOMAIN:?}
+      WAHA_URL: http://waha:3000
+      WAHA_API_KEY: ${WAHA_API_KEY:?}
+    volumes:
+      - files:/data/files
+    networks: [web, database, whatsapp]
+    depends_on:
+      postgres:
+        condition: service_healthy
+    stop_grace_period: 30s
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO- http://127.0.0.1:3000/api/health || exit 1"]
+      interval: 10s
+      timeout: 5s
+      retries: 3
+      start_period: 60s
+      start_interval: 2s
+
+  # Our own WhatsApp connection. Never run a second copy with the same sessions: WhatsApp then logs the number out.
+  waha:
+    image: devlikeapro/waha:gows-2026.11.1@sha256:21fe3a3be3f500764ab7705609ad045e147845726423e896a90f7ba4ca179b76
+    restart: unless-stopped
+    environment:
+      WAHA_API_KEY: ${WAHA_API_KEY}
+      WAHA_DASHBOARD_USERNAME: admin
+      WAHA_DASHBOARD_PASSWORD: ${WAHA_API_KEY}
+      WHATSAPP_SWAGGER_ENABLED: "false"
+      WHATSAPP_DEFAULT_ENGINE: GOWS
+      WHATSAPP_RESTART_ALL_SESSIONS: "true"
+      WAHA_PRINT_QR: "false"
+    volumes:
+      - waha_sessions:/app/.sessions
+    networks: [whatsapp]
+
+  caddy:
+    image: caddy:2.11.9-alpine
+    restart: unless-stopped
+    # Compose does not recreate a container when only its inline config changed; a new label value does.
+    labels:
+      laporan.config: ${CADDY_CONFIG_HASH:-}
+    configs:
+      - source: caddyfile
+        target: /etc/caddy/Caddyfile
+    volumes:
+      - caddy_data:/data
+    networks: [web]
+    ports:
+      - "80:80"
+      - "443:443"
+
+configs:
+  caddyfile:
+    content: |
+      {
+        admin off
+        # HTTP/3 needs UDP 443, which stays closed.
+        servers {
+          protocols h1 h2
+        }
+      }
+      ${DOMAIN} {
+        encode zstd gzip
+        # A PDF may be 25 MB and a photo 10 MB. The app checks the exact limits and explains them.
+        @upload path /api/notulen /laporan/*/*/foto
+        request_body @upload {
+          max_size 27MiB
+        }
+        @other not path /api/notulen /laporan/*/*/foto
+        request_body @other {
+          max_size 2MiB
+        }
+        header {
+          Strict-Transport-Security "max-age=31536000"
+          X-Robots-Tag "noindex, nofollow"
+          -Server
+        }
+        reverse_proxy app:3000 {
+          # While a new version starts, requests wait instead of failing.
+          lb_try_duration 30s
+        }
+      }
+
+networks:
+  web:
+  # No way out to the internet.
+  database:
+    internal: true
+  whatsapp:
+
+volumes:
+  pgdata:
+  files:
+  waha_sessions:
+  caddy_data:

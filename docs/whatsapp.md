@@ -57,6 +57,8 @@ The app sends links, report PDFs and reminders from one WhatsApp number. Use a s
 
 ### Set up the server
 
+A rented server already has all of this: see [deploy.md](deploy.md). On your own computer:
+
 1. Put these in `.env` beside `docker-compose.yml`:
 
    ```bash
@@ -69,7 +71,7 @@ The app sends links, report PDFs and reminders from one WhatsApp number. Use a s
 - WAHA listens on 127.0.0.1 and inside Docker only. Never publish its port: whoever reaches it with the key can read and send messages.
 - The link lives in the `waha-sessions` volume and survives restarts. Never run two containers on the same sessions, and never copy the volume to a second running server.
 - The scheduler runs inside the app, so no cron or paid service is needed. Several copies of the app may run; each message still goes out once. The app has to stay running, so do not use hosting that sleeps.
-- If WhatsApp asks for a passkey while linking, open `http://127.0.0.1:3180` on the server (user `admin`, password `WAHA_API_KEY`).
+- If WhatsApp asks for a passkey while linking, open `http://127.0.0.1:3180` (user `admin`, password `WAHA_API_KEY`). On a rented server WAHA has no port; [deploy.md](deploy.md#every-day) says how to open it.
 
 ### Link a number and switch on
 
@@ -93,7 +95,7 @@ Sending files needs no paid WAHA. Since version 2026.6.1 everything from WAHA Pl
 ### When it disconnects
 
 - **Sambungan terputus** or **WhatsApp belum tersambung:** press the button and scan again.
-- **Server WhatsApp tidak menjawab:** check `docker compose --profile whatsapp logs waha`.
+- **Server WhatsApp tidak menjawab:** check `docker compose --profile whatsapp logs waha`, or `laporan logs waha` on a rented server.
 - Messages wait up to a day and are then marked **Gagal**. **Kirim lagi** sends one again.
 - **PDF-nya tidak bisa dibuat** means the PDF failed three times. The reason is in the app's log.
 - **Tidak pasti** means there was no clear answer, so the message may have arrived. The app never repeats these by itself. Look on the phone before sending again.

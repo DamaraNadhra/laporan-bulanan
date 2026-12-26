@@ -13,3 +13,5 @@ coverage
 
 # Downloaded by scripts/photo-model.mjs
 /models/
+# Made by pnpm build:tools
+/tools/
