@@ -410,7 +410,8 @@ it("a database from before there were several desa keeps everything, under Desa 
     expect((await pg.query(`select d.slug from ${table} t join desa d on d.id = t.desa_id`)).rows).toEqual([{ slug: "desa-timur" }]);
   }
   expect((await pg.query("select total_jamaah from reports")).rows).toEqual([{ total_jamaah: 60 }]);
-  const answers = (await pg.query<{ answer: string }>("select answer from faq where question like '%lupa kata sandi%' or question like '%terkunci%' order by id")).rows;
-  expect(answers[0]?.answer).toContain("Sistem sedang dikunci admin");
-  expect(answers[1]?.answer).toBe("Jawaban admin");
+  const answers = (await pg.query<{ answer: string }>("select answer from faq where question like '%lupa kata sandi%' or question like '%terkunci%' or question like '%Laporan lainnya%' order by id")).rows;
+  expect(answers[0]?.answer).toContain("Kalau kosong, laporan tetap lengkap");
+  expect(answers[1]?.answer).toContain("Sistem sedang dikunci admin");
+  expect(answers[2]?.answer).toBe("Jawaban admin");
 });
