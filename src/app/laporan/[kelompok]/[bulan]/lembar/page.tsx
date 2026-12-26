@@ -5,6 +5,7 @@ import { AppShell } from "@/components/ui/app-shell";
 import { ButtonLink } from "@/components/ui/button";
 import { PdfLink } from "@/components/ui/pdf-link";
 import { Warning } from "@/components/ui/warning";
+import { PdfChoices } from "@/components/whatsapp/pdf-choices";
 import { getAccount } from "@/lib/data/account";
 import { listKelompokReports, type ReportView } from "@/lib/data/reports";
 import { getDb } from "@/lib/db/client";
@@ -14,6 +15,7 @@ import { canViewDesa } from "@/lib/permissions";
 import { routes } from "@/lib/routes";
 import { formatDateTime } from "@/lib/time";
 import { periodChoice } from "../../periode/choice";
+import { sendSheetAction } from "./actions";
 import { loadSheet } from "./load";
 import { PhotoPages } from "./photo-pages";
 import { ReportSheet } from "./report-sheet";
@@ -71,12 +73,19 @@ export default async function SheetPage({ params, searchParams }: PageProps<"/la
           ? `Disetujui ${formatDateTime(report.approvedAt, timezone)} waktu setempat.`
           : "Lembar dan PDF bertanda draf sampai KI menyetujui."
       }
-      aside={<PdfLink href={routes.sheetPdf(slug, report.period.key)} />}
+      aside={
+        // A draft can be downloaded to check it, but is never sent.
+        draft ? (
+          <PdfLink href={routes.sheetPdf(slug, report.period.key)} />
+        ) : (
+          <PdfChoices href={routes.sheetPdf(slug, report.period.key)} send={sendSheetAction.bind(null, slug, report.period.key)} />
+        )
+      }
     >
       {PDF_FAILED in (await searchParams) && <Warning title="PDF belum bisa dibuat">Coba unduh lagi sebentar lagi.</Warning>}
       <Papers>
         <ReportSheet sheet={sheet} figures={report.figures} draft={draft} />
-        <PhotoPages report={report} draft={draft} />
+        <PhotoPages viewer={viewer} report={report} draft={draft} />
       </Papers>
     </AppShell>
   );

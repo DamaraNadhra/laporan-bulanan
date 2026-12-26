@@ -14,6 +14,7 @@ import { getSettings } from "@/lib/settings";
 import { formatDateTime, SYDNEY } from "@/lib/time";
 import { getWhatsApp } from "@/lib/whatsapp/client";
 import { FILTER_LABEL, KIND_LABEL, MESSAGE_STATE, NOTE_TEXT } from "@/lib/whatsapp/labels";
+import { hasPdf } from "@/lib/whatsapp/messages";
 import { countMessages, FILTERS, listMessages, listWithoutPhone, type LogFilter } from "@/lib/whatsapp/log";
 import { hasAppUrl } from "@/lib/whatsapp/notices";
 import type { ConnectionState } from "@/lib/whatsapp/types";
@@ -58,7 +59,7 @@ export default async function WhatsAppPage({ searchParams }: PageProps<"/admin/w
       title={heading(connection.state, whatsappSending)}
       lead={
         whatsappSending
-          ? "Tautan periksa, hasil persetujuan, dan pengingat dikirim ke nomor HP di akun."
+          ? "Tautan periksa, PDF laporan yang disetujui, dan pengingat dikirim ke nomor HP di akun."
           : "Selama pengiriman mati, pesan hanya dicatat. Yang sudah tercatat tidak dikirim belakangan."
       }
     >
@@ -127,6 +128,7 @@ export default async function WhatsAppPage({ searchParams }: PageProps<"/admin/w
                     <div className={styles.body}>
                       {m.note && <p>{NOTE_TEXT[m.note]}</p>}
                       <p className={styles.bubble}>{m.body}</p>
+                      {hasPdf(m.kind) && <p className={styles.detail}>Dengan PDF laporannya. PDF dibuat saat dikirim dan tidak disimpan.</p>}
                       <p className={styles.detail}>Nomor tujuan: +{m.phone}</p>
                       {(m.state === "failed" || m.state === "unknown") && <SendAgainButton id={m.id} uncertain={m.state === "unknown"} />}
                     </div>

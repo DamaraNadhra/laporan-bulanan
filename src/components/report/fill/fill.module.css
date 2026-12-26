@@ -1,21 +1,3 @@
-.bars {
-  display: flex;
-  gap: 6px;
-  margin-top: -10px;
-  margin-bottom: 6px;
-}
-
-.barStep {
-  flex: 1;
-  height: 5px;
-  border-radius: 3px;
-  background: rgb(255 255 255 / 0.25);
-}
-
-.barDone {
-  background: var(--mid);
-}
-
 .total {
   display: flex;
   align-items: center;
@@ -57,22 +39,12 @@
 
 .sum {
   display: flex;
-  justify-content: space-between;
-  gap: 12px;
-  margin-bottom: 8px;
-  font-size: var(--text-strong);
+  align-items: center;
+  gap: 8px;
 }
 
-.sumTrack {
-  height: 14px;
-  overflow: hidden;
-  border-radius: 7px;
-  background: rgb(255 255 255 / 0.25);
-}
-
-.sumFill {
-  height: 100%;
-  background: var(--mid);
+.sumOff {
+  color: var(--warn-tint);
 }
 
 .panel {
@@ -85,12 +57,20 @@
 }
 
 .row {
+  padding: 10px 0;
+  border-bottom: 1px solid var(--line);
+}
+
+.rowLine {
   display: flex;
   align-items: center;
   gap: 10px;
-  min-height: 74px;
-  padding: 8px 0;
-  border-bottom: 1px solid var(--line);
+  min-height: 54px;
+}
+
+/* A phone keyboard leaves little room: the whole row comes into view with its field, not the field alone. */
+.row input {
+  scroll-margin-block: 16px 32px;
 }
 
 .rowLabel {
@@ -106,15 +86,74 @@
 
 .rowNote {
   display: block;
+  text-wrap: balance;
   color: var(--muted);
   font-size: var(--text-small);
   line-height: 1.3;
 }
 
+.rowMissing {
+  color: var(--danger);
+  font-weight: 600;
+}
+
+.rowConflict {
+  color: var(--warn);
+  font-weight: 600;
+}
+
 .rowPeople {
   min-width: 74px;
+  font-weight: 700;
   text-align: right;
   white-space: nowrap;
+}
+
+.compare {
+  position: relative;
+  height: 8px;
+  margin-top: 8px;
+  border-radius: 4px;
+  background: var(--tint);
+}
+
+.compare span {
+  position: absolute;
+  inset: 0 auto 0 0;
+  border-radius: 4px;
+  background: var(--mid);
+}
+
+/* Last month. */
+.compare i,
+.legend i {
+  width: 3px;
+  border-radius: 2px;
+  background: var(--ink);
+}
+
+.compare i {
+  position: absolute;
+  inset-block: -4px;
+  margin-left: -1.5px;
+}
+
+.legend {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 8px;
+  margin-top: -8px;
+  color: var(--muted);
+  font-size: var(--text-small);
+}
+
+.legend i {
+  height: 16px;
+}
+
+.legend + .rows {
+  margin-top: 0;
 }
 
 .result {
@@ -362,17 +401,54 @@
   gap: 8px;
 }
 
+/* The smallest phones: last month's figure gets its own line, or it would take three. */
 @media (max-width: 359px) {
-  .row {
+  .rowLine {
+    display: grid;
+    grid-template-columns: 1fr auto auto;
+    gap: 4px 6px;
+  }
+
+  .rowLine > span {
     gap: 6px;
   }
 
+  .rowLabel {
+    display: contents;
+  }
+
+  .rowNote {
+    grid-column: 1 / -1;
+  }
+
+  .rowLabel strong {
+    grid-area: 1 / 1;
+  }
+
+  .rowLabel + * {
+    grid-area: 1 / 2;
+  }
+
+  .rowLabel + * + * {
+    grid-area: 1 / 3;
+  }
+
   .rowPeople {
-    min-width: 66px;
+    min-width: 68px;
+    font-size: var(--text-small);
+  }
+
+  .row input {
+    width: 4.5rem;
+    scroll-margin-bottom: 52px;
   }
 }
 
 @media (min-width: 800px) {
+  .total {
+    flex: none;
+  }
+
   .status {
     justify-content: flex-start;
   }

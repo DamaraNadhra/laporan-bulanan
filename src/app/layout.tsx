@@ -14,6 +14,8 @@ export const metadata: Metadata = {
   title: { default: "Laporan Bulanan", template: "%s · Laporan Bulanan" },
   description: "Laporan bulanan kelompok",
   robots: { index: false, follow: false },
+  // On a phone set to English, Chrome's offer to translate covers the field someone is typing in.
+  other: { google: "notranslate" },
 };
 
 export const viewport: Viewport = {

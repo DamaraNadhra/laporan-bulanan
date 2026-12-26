@@ -26,6 +26,16 @@ done
 [ "$code" = 200 ] || fail "WAHA answered $code"
 [ "$(curl -s -o /dev/null -w '%{http_code}' "$waha/api/sessions")" = 401 ] || fail "WAHA answers without its key"
 [ "$(curl -s -H "X-Api-Key: $WAHA_API_KEY" "$waha/api/server/version" | grep -o '"engine":"[A-Z]*"')" = '"engine":"GOWS"' ] || fail "Not the GOWS engine"
+curl -s -H "X-Api-Key: $WAHA_API_KEY" "$waha/api/server/version"; echo
+# Sending a file is part of the free version. Without a session WAHA cannot send, but it says so only after accepting the
+# request: a licence or a file that is too large (this one is 30 MB as sent) would be refused with another answer.
+file=$(mktemp)
+{ printf '{"session":"default","chatId":"61491570006@c.us","caption":"Percobaan","file":{"mimetype":"application/pdf","filename":"percobaan.pdf","data":"'; head -c 22500000 /dev/zero | base64 -w0; printf '"}}'; } >"$file"
+answer=$(curl -s -w ' %{http_code}' -H "X-Api-Key: $WAHA_API_KEY" -H 'content-type: application/json' --data-binary @"$file" "$waha/api/sendFile")
+rm "$file"
+echo "$answer"
+grep -qi 'plus' <<<"$answer" && fail "Sending files needs WAHA Plus"
+grep -qi 'session.*not exist' <<<"$answer" || fail "WAHA refuses the file for another reason"
 docker compose --profile whatsapp port waha 3000 | grep -q '^127.0.0.1:' || fail "WAHA is reachable from outside"
 
 # The app was recreated with the key, so wait for it.

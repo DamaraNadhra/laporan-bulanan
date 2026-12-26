@@ -12,8 +12,8 @@ import type { Earlier } from "@/lib/report/compare";
 import { FIELD_ITEM, type Field } from "@/lib/report/edit";
 import { isItemDone } from "@/lib/report/progress";
 import { isEditable } from "@/lib/report/state";
-import { figuresOf, nextItem, parseStep, stepOf, stepQuery, type Step } from "@/lib/report/steps";
-import { MAX_BULLETS } from "@/lib/report/types";
+import { figuresOf, nextItem, parseStep, stepOf, stepQuery } from "@/lib/report/steps";
+import { MAX_BULLETS, type ItemKey } from "@/lib/report/types";
 import { warnings } from "@/lib/report/warnings";
 import { routes } from "@/lib/routes";
 import type { SaveView, ServerReport } from "../save-queue";
@@ -21,7 +21,7 @@ import { SaveProblem } from "../unsaved";
 import { useSaveQueue, type ReportName } from "../use-save-queue";
 import { Conflict } from "./conflict";
 import type { FormProps } from "./form";
-import { BigPercent, HadirPanel, InfaqPanel, RestHero, RestPanel, SensusHero, SensusPanel, TotalField } from "./number-steps";
+import { AbsensiPanel, AbsensiSum, BigPercent, InfaqPanel, SensusHero, SensusPanel, TotalField } from "./number-steps";
 import { PointsPanel } from "./points-panel";
 import styles from "./fill.module.css";
 
@@ -59,8 +59,8 @@ function SaveStatus({ view }: { view: SaveView }) {
 }
 
 /**
- * The whole form. All steps run in the browser and only the address changes between them, so filling in goes on
- * without a connection. Every change goes through the save queue.
+ * The whole form, one screen per item. All of them run in the browser and only the address changes between them, so
+ * filling in goes on without a connection. Every change goes through the save queue.
  */
 export function FillWizard({
   name,
@@ -79,43 +79,46 @@ export function FillWizard({
   const params = useSearchParams();
   const { view, queue } = useSaveQueue(name, report, { poll: true });
   const [atStart] = useState(report.figures);
-  const step = parseStep(params.get("bagian"), params.get("langkah"), atStart);
-  const key = stepQuery(step);
-  const { item, part } = step;
+  const item = parseStep(params.get("bagian"), atStart);
   const { figures } = view;
   const overview = routes.report(name.kelompok, name.month);
 
   const settled = useSettled(figures, 700);
-  const [askedOn, setAskedOn] = useState<string | null>(null);
+  const [askedOn, setAskedOn] = useState<ItemKey | null>(null);
   const [leaving, setLeaving] = useState<"busy" | "stuck" | null>(null);
   const form = useRef<HTMLFormElement>(null);
 
-  const shown = useRef(key);
+  const shown = useRef(item);
   useEffect(() => {
-    if (shown.current === key) return;
-    shown.current = key;
+    if (shown.current === item) return;
+    shown.current = item;
     window.scrollTo(0, 0);
     // A phone keyboard that opens by itself hides the question, so only desktop starts in the first field.
     const typing = window.matchMedia("(hover: hover) and (pointer: fine)").matches;
     form.current?.querySelector<HTMLElement>(typing ? "input, textarea" : "h1")?.focus({ preventScroll: true });
-  }, [key]);
+  }, [item]);
 
   const asksPoints = item in POINTS;
-  const empty: Field[] = asksPoints ? (isItemDone(figures, item) ? [] : [item as Field]) : figuresOf(step).filter((f) => figures[f] === null);
-  const asking = askedOn === key && empty.length > 0;
+  const empty: Field[] = asksPoints ? (isItemDone(figures, item) ? [] : [item as Field]) : figuresOf(item).filter((f) => figures[f] === null);
+  const asking = askedOn === item && empty.length > 0;
   const checksOf = (f: typeof figures) =>
-    warnings(f, previous && { figures: previous.figures, monthName: previous.name }).filter((c) => stepQuery(stepOf(c.field)) === key);
-  const props: FormProps = {
+    warnings(f, previous && { figures: previous.figures, monthName: previous.name }).filter((c) => c.item === item);
+  const found = checksOf(figures);
+  const here = view.conflicts.filter((f) => stepOf(f) === item);
+  const elsewhere = view.conflicts.find((f) => !here.includes(f));
+  const props: Omit<FormProps, "notices"> = {
     figures,
     set: (field, value) => queue?.set(field, value),
     previous,
     lastYear,
-    checks: checksOf(settled),
-    calm: checksOf(figures).length === 0,
+    // Appears only after a pause, but follows every key from then on, so it is gone the moment a number is right.
+    checks: found.filter((c) => checksOf(settled).some((s) => s.field === c.field)),
+    calm: found.length === 0,
     missing: asking ? empty : [],
+    conflicts: here,
   };
 
-  const go = (to: Step) => {
+  const go = (to: ItemKey) => {
     void queue?.flush();
     setLeaving(null);
     window.history.pushState(null, "", stepQuery(to));
@@ -127,27 +130,24 @@ export function FillWizard({
     router.push(overview);
   };
   const next = nextItem(figures, item);
-  const onFirstPart = item === "absensi" && part === 1;
-  const forward = () => {
-    if (onFirstPart) go({ item, part: 2 });
-    else if (next) go({ item: next, part: 1 });
-    else void leave();
-  };
-  const back = () => (part === 2 ? go({ item, part: 1 }) : void leave());
+  const forward = () => (next ? go(next) : void leave());
   const submit = () => {
     if (!empty.length) return forward();
-    setAskedOn(key);
-    const at = asksPoints ? 0 : figuresOf(step).findIndex((f) => figures[f] === null);
+    setAskedOn(item);
+    const at = asksPoints ? 0 : figuresOf(item).findIndex((f) => figures[f] === null);
     form.current?.querySelectorAll<HTMLElement>("input, textarea")[at]?.focus();
   };
-  /** Enter in a number goes to the next one, and from the last one on. */
+  /** Enter in a number goes to the next one, and from the last one on, or to what needs a second look. */
   const onKeyDown = (e: KeyboardEvent<HTMLFormElement>) => {
     if (e.key !== "Enter" || !(e.target instanceof HTMLInputElement)) return;
     e.preventDefault();
     const inputs = [...e.currentTarget.querySelectorAll("input")];
     const following = inputs[inputs.indexOf(e.target) + 1];
+    const remarks = e.currentTarget.querySelector("textarea");
     if (following) following.focus();
-    else submit();
+    else if (empty.length || props.calm) submit();
+    else if (remarks) remarks.focus();
+    else e.target.blur();
   };
 
   if (!isEditable(view.state)) {
@@ -166,9 +166,35 @@ export function FillWizard({
     );
   }
 
-  const here = view.conflicts.filter((f) => FIELD_ITEM[f] === item && (f.endsWith("Remarks") || stepQuery(stepOf(f)) === key));
-  const elsewhere = view.conflicts.find((f) => !here.includes(f));
-  const { hero, panel, ...text } = content(step, props, monthLabel);
+  const notices = (
+    <>
+      {queue && here.map((field) => <Conflict key={field} field={field} view={view} queue={queue} />)}
+      {elsewhere && (
+        <Button tone="outline" icon="triangle-alert" onClick={() => go(stepOf(elsewhere))}>
+          Pilih isian {ITEM_LABEL[FIELD_ITEM[elsewhere]].toLowerCase()} yang dipakai
+        </Button>
+      )}
+      {(leaving === "stuck" || view.status === "refused" || view.status === "signed_out") && (
+        <SaveProblem name={name} view={view} queue={queue} />
+      )}
+      {asking && (
+        <>
+          <Warning title="Belum lengkap" tone="danger">
+            {asksPoints
+              ? "Tulis minimal satu poin, atau pilih “Tidak ada”."
+              : `Belum diisi: ${figuresOf(item)
+                  .filter((f) => empty.includes(f))
+                  .map((f) => FIGURE_LABEL[f].toLowerCase())
+                  .join(", ")}.`}
+          </Warning>
+          <Button tone="outline" onClick={forward}>
+            Lewati dulu, isi nanti
+          </Button>
+        </>
+      )}
+    </>
+  );
+  const { panel, ...shell } = content(item, { ...props, notices }, monthLabel);
   return (
     <form
       ref={form}
@@ -182,101 +208,43 @@ export function FillWizard({
       <AppShell
         left={ITEM_LABEL[item]}
         leftIcon={ITEM_ICON[item]}
-        onBack={back}
+        onBack={() => void leave()}
         titleSize="question"
-        {...text}
-        hero={hero}
+        {...shell}
         footer={
           <>
             <SaveStatus view={view} />
             <Button type="submit" disabled={leaving === "busy"} aria-busy={leaving === "busy"}>
-              {leaving === "busy"
-                ? "Menyimpan"
-                : onFirstPart
-                  ? "Lanjut"
-                  : next
-                    ? `Simpan, lanjut ke ${ITEM_LABEL[next].toLowerCase()}`
-                    : "Simpan"}
+              {leaving === "busy" ? "Menyimpan" : next ? `Simpan, lanjut ke ${ITEM_LABEL[next].toLowerCase()}` : "Simpan"}
             </Button>
           </>
         }
       >
-        <div className={styles.panel}>
-          {queue && here.map((field) => <Conflict key={field} field={field} view={view} queue={queue} />)}
-          {elsewhere && (
-            <Button tone="outline" icon="triangle-alert" onClick={() => go(stepOf(elsewhere))}>
-              Pilih isian {ITEM_LABEL[FIELD_ITEM[elsewhere]].toLowerCase()} yang dipakai
-            </Button>
-          )}
-          {(leaving === "stuck" || view.status === "refused" || view.status === "signed_out") && (
-            <SaveProblem name={name} view={view} queue={queue} />
-          )}
-          {asking && (
-            <>
-              <Warning title="Belum lengkap" tone="danger">
-                {asksPoints
-                  ? "Tulis minimal satu poin, atau pilih “Tidak ada”."
-                  : `Belum diisi: ${figuresOf(step)
-                      .filter((f) => empty.includes(f))
-                      .map((f) => FIGURE_LABEL[f].toLowerCase())
-                      .join(", ")}.`}
-              </Warning>
-              <Button tone="outline" onClick={forward}>
-                Lewati dulu, isi nanti
-              </Button>
-            </>
-          )}
-          {panel}
-        </div>
+        {panel}
       </AppShell>
     </form>
   );
 }
 
-function StepBars({ part }: { part: 1 | 2 }) {
-  return (
-    <div className={styles.bars} aria-hidden>
-      <span className={clsx(styles.barStep, styles.barDone)} />
-      <span className={clsx(styles.barStep, part === 2 && styles.barDone)} />
-    </div>
-  );
-}
-
-/** The words and fields of one step. */
-function content({ item, part }: Step, form: FormProps, monthLabel: string) {
+/** The words and fields of one item. */
+function content(item: ItemKey, form: FormProps, monthLabel: string) {
   const { figures } = form;
   switch (item) {
-    case "absensi": {
-      if (part === 2) {
-        return {
-          right: "2 dari 2",
-          top: <StepBars part={2} />,
-          title: "Bagaimana dengan sisanya?",
-          hero: <RestHero figures={figures} />,
-          panel: <RestPanel form={form} />,
-        };
-      }
-      const title = "Berapa persen yang hadir?";
+    case "absensi":
       return {
-        right: "1 dari 2",
-        top: (
-          <>
-            <StepBars part={1} />
-            <TotalField form={form} field="totalJamaah" />
-          </>
-        ),
-        title,
-        hero: <BigPercent form={form} total="totalJamaah" percent="hadirPct" question={title} />,
-        panel: <HadirPanel form={form} />,
+        right: <AbsensiSum form={form} />,
+        pinned: true,
+        title: `Bagaimana kehadiran ${monthLabel}?`,
+        aside: <TotalField form={form} field="totalJamaah" />,
+        panel: <AbsensiPanel form={form} />,
       };
-    }
     case "infaq": {
       const title = "Berapa persen yang infaq?";
       return {
         right: monthLabel,
         top: <TotalField form={form} field="wajibInfaq" />,
         title,
-        hero: <BigPercent form={form} total="wajibInfaq" percent="infaqPct" question={title} />,
+        hero: <BigPercent form={form} question={title} />,
         panel: <InfaqPanel form={form} />,
       };
     }
@@ -293,7 +261,12 @@ function content({ item, part }: Step, form: FormProps, monthLabel: string) {
         right: value.none ? "Tidak ada" : `${value.points.length} dari ${MAX_BULLETS} poin`,
         title: POINTS[item].title,
         lead: "Satu kalimat per poin. Tekan Enter untuk poin baru.",
-        panel: <PointsPanel key={item} value={value} onChange={(v) => form.set(item, v)} noneLabel={POINTS[item].none} />,
+        panel: (
+          <div className={styles.panel}>
+            {form.notices}
+            <PointsPanel key={item} value={value} onChange={(v) => form.set(item, v)} noneLabel={POINTS[item].none} />
+          </div>
+        ),
       };
     }
   }

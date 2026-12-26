@@ -53,7 +53,7 @@ const submit = async (at = now) => {
 };
 
 describe("messages about a report", () => {
-  it("go to the KI when it is sent, and to the penerobos when it is returned, approved and reopened", async () => {
+  it("go to the KI when it is sent, to the penerobos when it is returned or reopened, and to both when it is approved", async () => {
     const sent = await submit();
     await changeReport(w.db, w.ki, ref, { type: "return", revision: sent.revision, note: "Cek jumlah balita." }, { now });
     const again = await submit(hours(1));
@@ -66,14 +66,15 @@ describe("messages about a report", () => {
       ["returned", PHONES.penerobos],
       ["submitted", PHONES.ki],
       ["approved", PHONES.penerobos],
+      ["approved", PHONES.ki],
       ["reopened", PHONES.penerobos],
     ]);
     for (const r of rows) expect(r.body).toContain("https://laporan.example/laporan/satu/2027-03");
     expect(rows[1]?.body).toContain("Cek jumlah balita.");
     expect(rows[3]?.body).toContain("pukul 14.00 waktu setempat");
-    expect(rows[4]?.body).toContain("Diminta KI.");
+    expect(rows[5]?.body).toContain("Diminta KI.");
     // Status and a link, never figures.
-    expect(rows[0]?.body).not.toContain(String(COMPLETE.totalJamaah));
+    for (const r of rows) expect(r.body).not.toContain(String(COMPLETE.totalJamaah));
   });
 
   it("wait until 08:00 when it is night for that kelompok, and leave out a time that will have passed", async () => {
@@ -312,7 +313,8 @@ describe("reminders", () => {
       "2027-04-05T21:00:00.000Z",
       "2027-04-06T21:00:00.000Z",
     ]);
-    expect(waha.sent).toHaveLength(6);
+    // And to both KI, once each: see whatsapp-pdf.test.ts.
+    expect(waha.sent).toHaveLength(8);
   }, 60_000);
 
   it("stop once the report is with the KI, and are queued once by several copies", async () => {
