@@ -28,6 +28,11 @@ export async function openDesa(params: Params, search: Search, page: DesaRoute) 
   return { viewer, month, desa, chosen, link };
 }
 
+/** The search of a request, for the PDF routes. */
+export async function desaIn(request: Request) {
+  return { desa: new URL(request.url).searchParams.get("desa") ?? undefined };
+}
+
 /** The same with every kelompok's figures. */
 export async function loadDesaMonth(params: Params, search: Search, page: DesaRoute, now: Date) {
   const { viewer, month, desa, chosen, link } = await openDesa(params, search, page);

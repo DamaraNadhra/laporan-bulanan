@@ -7,7 +7,7 @@ import { NotFoundError } from "@/lib/errors";
 import { routes } from "@/lib/routes";
 import { openDesa } from "../load";
 
-export const metadata: Metadata = { title: "Status desa" };
+export const metadata: Metadata = { title: "Papan desa" };
 
 export default async function DesaStatusPage({ params, searchParams }: PageProps<"/desa/[bulan]">) {
   const { viewer, month, desa, chosen } = await openDesa(params, searchParams, routes.desaStatus);

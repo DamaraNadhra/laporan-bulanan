@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it } from "vitest";
-import { getDesaMonth } from "@/lib/data/desa";
+import { getDesa, getDesaMonth } from "@/lib/data/desa";
 import { changeReport, listReports, saveReport, type ReportPatch } from "@/lib/data/reports";
 import { getSheet } from "@/lib/data/sheet";
 import { ForbiddenError, NotFoundError } from "@/lib/errors";
@@ -7,8 +7,9 @@ import type { Viewer } from "@/lib/permissions";
 import { boardStatus, boardSteps } from "@/lib/report/board";
 import { comparisonNotes, counted, earlierLines, ownTotals, pointCount, rowSource, totalSource } from "@/lib/report/desa-cells";
 import { desaSummary, sheetSummary, unrecordedText } from "@/lib/report/sheet-text";
-import { absensi } from "@/lib/report/calc";
+import { absensi, desaTotals, kelancaran } from "@/lib/report/calc";
 import { earlierLine } from "@/lib/report/compare";
+import { mergePoints } from "@/lib/report/merged-points";
 import { setSetting } from "@/lib/settings";
 import { formatMoment, type Month } from "@/lib/time";
 import { COMPLETE, figures, testWorld } from "./helpers";
@@ -94,6 +95,55 @@ describe("desa figures", () => {
     const total = totalSource(await getDesaMonth(w.db, w.desa, march, now));
     expect(pointCount(total, "pembangunan")).toBe(3);
     expect(pointCount(total, "kendala")).toBe("Tidak ada");
+  });
+});
+
+describe("the desa report on one page", () => {
+  it("knows its desa and kelompok, for desa and admin only", async () => {
+    for (const viewer of [w.desa, w.admin]) {
+      const desa = await getDesa(w.db, viewer);
+      expect(desa).toMatchObject({ name: "Desa Timur", kelompok: [{ name: "Satu" }, { name: "Dua" }] });
+      expect((await getDesaMonth(w.db, viewer, march, now)).name).toBe(desa.name);
+    }
+    await expect(getDesa(w.db, w.ki)).rejects.toThrow(ForbiddenError);
+  });
+
+  it("counts hadir and terlambat as kelancaran, over approved kelompok only", async () => {
+    await send(w.penerobos, w.ki, march);
+    await send(w.penerobosDua, null, march, { totalJamaah: 50, hadirPct: 40, terlambatPct: 20, wajibInfaq: 30, infaqPct: 50 });
+    let { totals } = await getDesaMonth(w.db, w.desa, march, now);
+    expect(kelancaran(totals)).toEqual({ absensi: { people: 170, total: 200, percent: 85 }, infaq: { people: 135, total: 150, percent: 90 } });
+
+    const [, dua] = await listReports(w.db, w.desa, march, now);
+    await changeReport(w.db, w.kiDua, { kelompokId: w.dua.id, month: march }, { type: "approve", revision: dua?.revision ?? 0 }, { now });
+    totals = (await getDesaMonth(w.db, w.desa, march, now)).totals;
+    // The people of both, not the average of 85% and 60%.
+    expect(kelancaran(totals)).toEqual({ absensi: { people: 200, total: 250, percent: 80 }, infaq: { people: 150, total: 180, percent: 83 } });
+    expect(totals.absensi).toMatchObject({ hadir: 180, terlambat: 20 });
+  });
+
+  it("works out one kelompok the same way", () => {
+    const of = (part: object) => kelancaran(desaTotals([figures({ ...COMPLETE, ...part })]));
+    expect(of({ totalJamaah: 125, hadirPct: 48, terlambatPct: 11, wajibInfaq: 105, infaqPct: 88 })).toEqual({
+      absensi: { people: 74, total: 125, percent: 59 },
+      infaq: { people: 92, total: 105, percent: 88 },
+    });
+    expect(of({ totalJamaah: 0, wajibInfaq: 0 })).toMatchObject({ absensi: { percent: null }, infaq: { percent: null } });
+    expect(of({ hadirPct: null, infaqPct: null })).toEqual({ absensi: null, infaq: null });
+  });
+
+  it("puts all points in one list with where they are from", () => {
+    const item = (...points: string[]) => ({ none: points.length === 0, points });
+    const sources = [
+      { label: "Auckland", figures: figures({ pembangunan: item("Lampu parkir", "Gate") }) },
+      { label: "Cairns - Desa Timur", figures: figures({ pembangunan: item("Atap") }) },
+    ];
+    expect(mergePoints(sources, "pembangunan")).toEqual([
+      { text: "Lampu parkir", label: "Auckland" },
+      { text: "Gate", label: "Auckland" },
+      { text: "Atap", label: "Cairns - Desa Timur" },
+    ]);
+    expect(mergePoints(sources, "kendala")).toEqual([]);
   });
 });
 

@@ -162,7 +162,7 @@ export async function AdminHome({ viewer }: { viewer: Viewer }) {
                   href={routes.desaStatus(period.key, several ? d.slug : undefined)}
                   icon="chart-column"
                   name={several ? `Papan ${d.name}` : "Papan desa"}
-                  detail="Status, angka, dan laporan desa dalam PDF"
+                  detail="Semua kelompok dalam satu lembar, dan laporan desa"
                 />
               ))}
             </Rows>

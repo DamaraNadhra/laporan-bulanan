@@ -45,7 +45,7 @@ export async function addUser(db: Db, username: string, who: Who): Promise<Viewe
 /** One desa with two kelompok, everyone who works in the first, a penerobos in the second, desa and admin. */
 export async function testWorld() {
   const db = await testDb();
-  const [place] = await db.insert(schema.desa).values({ slug: "desa", name: "Desa" }).returning();
+  const [place] = await db.insert(schema.desa).values({ slug: "desa", name: "Desa Timur" }).returning();
   if (!place) throw new Error("no desa");
   const rows = await db
     .insert(schema.kelompok)

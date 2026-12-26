@@ -10,7 +10,7 @@ import { readSession } from "@/lib/auth/session";
 import { hashPassword } from "@/lib/auth/password";
 import { getAccount } from "@/lib/data/account";
 import { createAccounts, getAccountRow, setAccountActive, setAccountBlocked } from "@/lib/data/accounts";
-import { getDesaMonth } from "@/lib/data/desa";
+import { getDesa, getDesaMonth } from "@/lib/data/desa";
 import { createDesa, deleteDesa, listDesa, openDesa, updateDesa } from "@/lib/data/desa-list";
 import { createKelompok, listKelompok, moveKelompok, updateKelompok } from "@/lib/data/kelompok";
 import { deleteNotulen, listNotulen, listNotulenYears, openNotulen, uploadNotulen } from "@/lib/data/notulen";
@@ -74,12 +74,20 @@ describe("several desa", () => {
 
     const total = async (viewer: Viewer, desaId?: number) => {
       const data = await getDesaMonth(w.db, viewer, month, now, desaId);
-      return [data.desa.name, data.rows.length, data.totals.absensi?.total];
+      return [data.name, data.rows.length, data.totals.absensi?.total];
     };
-    expect(await total(w.desa)).toEqual(["Desa", 2, 200]);
+    expect(await total(w.desa)).toEqual(["Desa Timur", 2, 200]);
     expect(await total(w.desaBarat)).toEqual(["Desa Barat", 1, 30]);
-    expect(await total(w.admin)).toEqual(["Desa", 2, 200]);
+    expect(await total(w.admin)).toEqual(["Desa Timur", 2, 200]);
     expect(await total(w.admin, w.barat.id)).toEqual(["Desa Barat", 1, 30]);
+
+    const members = async (viewer: Viewer, desaId?: number) => {
+      const { name, kelompok } = await getDesa(w.db, viewer, desaId);
+      return [name, ...kelompok.map((k) => k.name)];
+    };
+    expect(await members(w.desa)).toEqual(["Desa Timur", "Satu", "Dua"]);
+    expect(await members(w.desaBarat)).toEqual(["Desa Barat", "Perth"]);
+    expect(await members(w.admin, w.barat.id)).toEqual(["Desa Barat", "Perth"]);
   });
 
   it("do not exist for each other, not even an approved report", async () => {
@@ -88,6 +96,7 @@ describe("several desa", () => {
     await expect(getReport(w.db, w.desa, perth, now)).rejects.toThrow(NotFoundError);
     await expect(saveReport(w.db, w.desa, perth, {}, now)).rejects.toThrow(NotFoundError);
     await expect(getDesaMonth(w.db, w.desa, month, now, w.barat.id)).rejects.toThrow(NotFoundError);
+    await expect(getDesa(w.db, w.desa, w.barat.id)).rejects.toThrow(NotFoundError);
     await expect(openDesa(w.db, w.desa, { slug: "desa-barat" })).rejects.toThrow(NotFoundError);
     await expect(openDesa(w.db, w.penerobos, null)).rejects.toThrow(ForbiddenError);
     expect((await getReport(w.db, w.desaBarat, perth, now)).figures?.totalJamaah).toBe(30);

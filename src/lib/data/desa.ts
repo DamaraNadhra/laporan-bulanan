@@ -1,13 +1,20 @@
-import type { Desa } from "@/lib/db/schema";
 import type { Db } from "@/lib/db/types";
+import type { Desa, Kelompok } from "@/lib/db/schema";
 import { assertAllowed, canViewDesa, type Viewer } from "@/lib/permissions";
 import { desaTotals, type DesaTotals } from "@/lib/report/calc";
 import type { ReportFigures } from "@/lib/report/types";
 import { getSettings } from "@/lib/settings";
 import { addMonths, compareMonths, monthLabel, monthName, parseMonthKey, type Month } from "@/lib/time";
 import { openDesa } from "./desa-list";
+import { listKelompok } from "./kelompok";
 import { getPeriod, type PeriodInfo } from "./periods";
 import { listReports, type ReportView } from "./reports";
+
+/** One desa with its kelompok in display order. `desaId` is for admin, who otherwise gets the first desa. NotFoundError for another desa. */
+export async function getDesa(db: Db, viewer: Viewer, desaId?: number): Promise<Desa & { kelompok: Kelompok[] }> {
+  const desa = await openDesa(db, viewer, desaId === undefined ? null : { id: desaId });
+  return { ...desa, kelompok: (await listKelompok(db, viewer)).filter((k) => k.desaId === desa.id) };
+}
 
 export interface DesaRow {
   report: ReportView;
@@ -28,7 +35,9 @@ export interface EarlierTotals {
 }
 
 export interface DesaMonth {
-  desa: Desa;
+  /** `Desa Timur` */
+  name: string;
+  slug: string;
   period: PeriodInfo;
   rows: DesaRow[];
   /** How many reports the totals cover. */
@@ -49,7 +58,7 @@ const approvedFigures = (r: ReportView | undefined) => (r?.status === "approved"
 /** Every kelompok of one desa side by side for one month, with totals. Desa and admin only. `desaId` is for admin, who otherwise gets the first desa. */
 export async function getDesaMonth(db: Db, viewer: Viewer, month: Month, now = new Date(), desaId?: number): Promise<DesaMonth> {
   assertAllowed(canViewDesa(viewer));
-  const desa = await openDesa(db, viewer, desaId === undefined ? null : { id: desaId });
+  const desa = await getDesa(db, viewer, desaId);
   const reports = await listDesaReports(db, viewer, desa.id, month, now);
   const first = parseMonthKey((await getSettings(db)).firstMonth);
   const earlier = async (back: number) => {
@@ -70,7 +79,8 @@ export async function getDesaMonth(db: Db, viewer: Viewer, month: Month, now = n
     return { label, totals: missing.length ? null : desaTotals(known), missing };
   };
   return {
-    desa,
+    name: desa.name,
+    slug: desa.slug,
     period: await getPeriod(db, month, now),
     rows,
     approved: counted.length,
