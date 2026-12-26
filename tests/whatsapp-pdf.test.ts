@@ -15,6 +15,7 @@ import { dispatch } from "@/lib/whatsapp/dispatch";
 import { listMessages, sendAgain } from "@/lib/whatsapp/log";
 import { queueReminders } from "@/lib/whatsapp/notices";
 import { parseSeveral } from "@/lib/report/range";
+import { routes } from "@/lib/routes";
 import { ASK_AGAIN_AFTER_MS, askForDesa, askForDesaPeriod, askForPeriod, askForReport, ownResult } from "@/lib/whatsapp/own";
 import { WahaClient } from "@/lib/whatsapp/waha";
 import { addUser, COMPLETE, testWorld } from "./helpers";
@@ -683,6 +684,23 @@ describe("with several desa", () => {
     expect(pdfs()).toEqual([]);
     expect(printed).toHaveLength(1);
     expect((await outbox()).map((r) => r.lastError)).toEqual(["obsolete", "obsolete", "obsolete"]);
+  });
+
+  it("prints the page of the desa in the address, and no other with the same pass", async () => {
+    await approve();
+    await approvePerth();
+    const { loadDesaMonth } = await import("@/app/desa/load");
+    const { loadDesaPeriod } = await import("@/app/desa/periode/[rentang]/load");
+    const month = (desa?: string) => loadDesaMonth(Promise.resolve({ bulan: "2027-03" }), Promise.resolve({ desa }), routes.desaReport, now);
+    const several = (desa?: string) => loadDesaPeriod(Promise.resolve({ rentang: "2027-01_2027-03" }), Promise.resolve({ desa }), now);
+    for (const [path, load] of [[routes.desaReport("2027-03", "desa-barat"), month], [routes.desaPeriod("2027-01_2027-03", "desa-barat"), several]] as const) {
+      await withPrintPass(w.admin.id, path, async (token) => {
+        Object.assign(cookie, { name: PRINT_COOKIE, value: token });
+        expect((await load("desa-barat")).data.name).toBe("Desa Barat");
+        await expect(load("desa")).rejects.toThrow("NEXT_REDIRECT");
+        await expect(load()).rejects.toThrow("NEXT_REDIRECT");
+      });
+    }
   });
 
   it("still sends what was asked for before there were several", async () => {
