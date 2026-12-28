@@ -73,7 +73,7 @@ function Columns({
                 {value === null ? "–" : formatFigure(kind, value)}
               </span>
               <span className={styles.room} data-empty={value === null || undefined} aria-hidden>
-                {value !== null && <span data-grow="up" className={clsx(styles.column, m === last && styles.last)} style={{ height: `${(value / top) * 100}%`, "--delay": `${Math.min(n, 11) * 45}ms` } as React.CSSProperties} />}
+                {value !== null && <span data-grow="up" className={clsx(styles.column, m === last && styles.last)} style={{ height: `${(value / top) * 100}%`, "--delay": `${Math.min(n, 11) * 28}ms` } as React.CSSProperties} />}
               </span>
               <span className={styles.month} aria-hidden>
                 {monthName(m.month.month).slice(0, 3)}
