@@ -129,10 +129,55 @@
   column-gap: 2.4em;
 }
 
+/* The KI's signature, above the name and the date. */
+.signed {
+  display: grid;
+  justify-items: start;
+  gap: 0.15em;
+}
+
+.signed strong {
+  color: var(--ink);
+  font-size: 1.15em;
+}
+
+.approval {
+  display: flex;
+  align-items: center;
+  gap: 0.45em;
+}
+
+.signature {
+  width: 15em;
+  height: 5.5em;
+  overflow: visible;
+}
+
+.signature path {
+  fill: none;
+  stroke: var(--ink);
+  stroke-width: 1.6px;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  vector-effect: non-scaling-stroke;
+}
+
 /* The fullest report there can be: three narrow columns take less height. */
 @container paper (min-width: 701px) {
   [data-tight] .ruled {
     padding: 0.5em 0;
+  }
+
+  /* The name and the date beside each other, still below the signature. */
+  [data-tight] .signed {
+    grid-template-columns: auto auto;
+    align-items: baseline;
+    column-gap: 1em;
+  }
+
+  [data-tight] .signature {
+    grid-column: 1 / -1;
+    height: 3.8em;
   }
 
   [data-tight] .lists {
@@ -152,7 +197,7 @@
   }
 
   [data-tight] .figures .bar {
-    padding: 0.4em 0;
+    padding: 0.32em 0;
   }
 }
 

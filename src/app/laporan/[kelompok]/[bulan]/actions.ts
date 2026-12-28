@@ -6,6 +6,7 @@ import { requireViewer } from "@/lib/auth/current";
 import { changeReport } from "@/lib/data/reports";
 import { getDb } from "@/lib/db/client";
 import { messageFor } from "@/lib/errors";
+import { signatureSchema } from "@/lib/report/signature";
 import { routes } from "@/lib/routes";
 import { sendSoon } from "@/lib/whatsapp/scheduler";
 import { refFromPath } from "./load";
@@ -14,7 +15,7 @@ const revision = z.number().int();
 const input = z.discriminatedUnion("type", [
   z.object({ type: z.literal("submit"), revision }),
   z.object({ type: z.literal("pull_back") }),
-  z.object({ type: z.literal("approve"), revision }),
+  z.object({ type: z.literal("approve"), revision, signature: signatureSchema }),
   z.object({ type: z.literal("return"), revision, note: z.string().max(500) }),
 ]);
 

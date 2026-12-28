@@ -22,7 +22,7 @@ import { kelompok } from "@/lib/db/schema";
 import { ForbiddenError, NotFoundError } from "@/lib/errors";
 import { getSettings } from "@/lib/settings";
 import { fromInputs, SYDNEY, toInputs } from "@/lib/time";
-import { COMPLETE, testWorld } from "./helpers";
+import { COMPLETE, SIGNATURE, testWorld } from "./helpers";
 
 const march = { year: 2027, month: 3 };
 const february = { year: 2027, month: 2 };
@@ -153,7 +153,7 @@ describe("reopening one report", () => {
     const ref = { kelompokId: w.satu.id, month: february };
     await saveReport(w.db, w.penerobos, ref, COMPLETE, now);
     const sent = await changeReport(w.db, w.penerobos, ref, { type: "submit" }, { now });
-    await changeReport(w.db, w.ki, ref, { type: "approve", revision: sent.revision }, { now });
+    await changeReport(w.db, w.ki, ref, { type: "approve", revision: sent.revision, signature: SIGNATURE }, { now });
     const later = new Date("2027-06-01T00:00:00Z");
 
     await expect(reopenReport(w.db, w.admin, ref, "  ", later)).rejects.toThrow("alasannya");

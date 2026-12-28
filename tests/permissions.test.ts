@@ -17,7 +17,7 @@ import {
   notulenScope,
 } from "@/lib/permissions";
 import { setSetting } from "@/lib/settings";
-import { COMPLETE, reportRow, testWorld } from "./helpers";
+import { COMPLETE, reportRow, SIGNATURE, testWorld } from "./helpers";
 
 const month = { year: 2027, month: 3 };
 const now = new Date("2027-04-02T00:00:00Z");
@@ -57,7 +57,7 @@ describe("another kelompok's data", () => {
     const before = await reportRow(w.db, w.dua.id);
     await expect(saveReport(w.db, w.penerobos, dua, { totalJamaah: 1 }, now)).rejects.toThrow(NotFoundError);
     await expect(changeReport(w.db, w.penerobos, dua, { type: "submit" }, { now })).rejects.toThrow(NotFoundError);
-    await expect(changeReport(w.db, w.ki, dua, { type: "approve", revision: 2 }, { now })).rejects.toThrow(NotFoundError);
+    await expect(changeReport(w.db, w.ki, dua, { type: "approve", revision: 2, signature: SIGNATURE }, { now })).rejects.toThrow(NotFoundError);
     expect(await reportRow(w.db, w.dua.id)).toEqual(before);
   });
 
@@ -85,7 +85,7 @@ describe("filling in", () => {
 describe("approval", () => {
   it("is only for this kelompok's KI, and desa sees figures only while it is approved", async () => {
     const sent = await changeReport(w.db, w.penerobos, satu, { type: "submit" }, { now });
-    const approve = { type: "approve", revision: sent.revision } as const;
+    const approve = { type: "approve", revision: sent.revision, signature: SIGNATURE } as const;
     for (const viewer of [w.penerobos, w.ku, w.desa, w.admin]) {
       await expect(changeReport(w.db, viewer, satu, approve, { now })).rejects.toThrow(ForbiddenError);
       await expect(

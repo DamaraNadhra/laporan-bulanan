@@ -8,7 +8,7 @@ import type { Viewer } from "@/lib/permissions";
 import { absensiNote, changeFrom, changeText, earlierReports, earlierText, itemHeadline, movedText } from "@/lib/report/compare";
 import { offers, reportLead, reportTitle, reportToShow } from "@/lib/report/overview";
 import { safePath, withReturn } from "@/lib/routes";
-import { COMPLETE, figures, reportRow, testWorld } from "./helpers";
+import { COMPLETE, figures, reportRow, SIGNATURE, testWorld } from "./helpers";
 
 const month = { year: 2027, month: 3 };
 const now = new Date("2027-04-02T00:00:00Z");
@@ -88,7 +88,7 @@ describe("from empty to approved", () => {
 
     await saveReport(w.db, w.penerobos, ref, { hadirPct: 81 }, now);
     const second = await send();
-    await changeReport(w.db, w.ki, ref, { type: "approve", revision: second.revision }, { now });
+    await changeReport(w.db, w.ki, ref, { type: "approve", revision: second.revision, signature: SIGNATURE }, { now });
     expect(await can(w.ki)).toEqual(nothing);
     for (const viewer of [w.penerobos, w.ku, w.desa]) expect(await can(viewer)).toEqual(nothing);
     expect(await can(w.admin)).toEqual({ ...nothing, reopen: true });
@@ -117,7 +117,7 @@ describe("from empty to approved", () => {
     await saveReport(w.db, w.penerobos, ref, { infaqPct: 90 }, now);
     expect((await text(w.ku))[0]).toBe("Semua terisi, tunggu dikirim penerobos");
     const sent = await send();
-    await changeReport(w.db, w.ki, ref, { type: "approve", revision: sent.revision }, { now });
+    await changeReport(w.db, w.ki, ref, { type: "approve", revision: sent.revision, signature: SIGNATURE }, { now });
     expect((await text(w.penerobos))[1]).toContain("terkunci, hanya admin yang bisa membukanya");
   });
 });
@@ -153,7 +153,7 @@ describe("the month a kelompok's home opens on", () => {
       await saveReport(w.db, w.penerobos, at, COMPLETE, june);
       const sent = await changeReport(w.db, w.penerobos, at, { type: "submit" }, { now: june });
       expect(await shown(w.penerobos, june)).toEqual([`2027-0${m}`, "submitted"]);
-      await changeReport(w.db, w.ki, at, { type: "approve", revision: sent.revision }, { now: june });
+      await changeReport(w.db, w.ki, at, { type: "approve", revision: sent.revision, signature: SIGNATURE }, { now: june });
     }
     expect(await shown(w.penerobos, june)).toEqual(["2027-06", "approved"]);
   });
@@ -242,7 +242,7 @@ describe("comparing", () => {
     for (const viewer of [w.penerobos, w.ki, w.admin]) expect(await previous(viewer)).toBeNull();
     const sent = await send();
     for (const viewer of [w.penerobos, w.ki, w.admin]) expect(await previous(viewer)).toBeNull();
-    await changeReport(w.db, w.ki, ref, { type: "approve", revision: sent.revision }, { now });
+    await changeReport(w.db, w.ki, ref, { type: "approve", revision: sent.revision, signature: SIGNATURE }, { now });
     for (const viewer of [w.penerobos, w.ki, w.admin, w.desa]) expect(await previous(viewer)).toMatchObject({ name: "Maret" });
     await reopenReport(w.db, w.admin, ref, "Salah angka", now);
     expect(await previous(w.ki)).toBeNull();
