@@ -68,7 +68,7 @@ Run `pnpm dev:local` to start (no Docker needed) and `pnpm check` before you pus
 
 Other people may be changing these at the same time. Keep edits small, add lines instead of reordering, and merge `main` first.
 
-- `src/lib/db/schema.ts` and `drizzle/`: the schema already covers the whole plan. If you do need a migration, merge `main`, then run `pnpm db:generate`. If `main` gained one meanwhile, delete yours and generate it again; never edit a merged migration. A deploy migrates while the old version still runs, and a failed deploy goes back to it, so a migration must also work with the version before it: add, do not rename or drop.
+- `src/lib/db/schema.ts` and `drizzle/`: the schema already covers the whole plan. If you do need a migration, merge `main`, then run `pnpm db:generate`. If `main` gained one meanwhile, delete yours and generate it again; never edit a merged migration. A deploy migrates while the old version still runs, and a failed deploy goes back to it, so a migration must also work with the version before it: add, do not rename or drop. Start the Server test workflow by hand for a migration that changes existing data or tightens a column; skip it for one that only adds a table or an optional column (docs/deploy.md).
 - `src/lib/permissions.ts`, `src/lib/labels.ts`, `src/lib/routes.ts`, `src/lib/settings.ts`
 - `src/components/ui/`, `src/app/globals.css`, `package.json`
 - `src/components/home/`: the home page of each role
