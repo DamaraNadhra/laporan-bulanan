@@ -1,0 +1,140 @@
+/* Sizes are in em, like the other graphs. */
+.graph {
+  container: graph / inline-size;
+  break-inside: avoid;
+}
+
+.table {
+  width: 100%;
+  table-layout: fixed;
+  border-collapse: collapse;
+}
+
+.table th,
+.table td {
+  padding: 0.55em 0;
+  text-align: left;
+  vertical-align: middle;
+}
+
+.table th:first-child {
+  width: 28%;
+  padding-right: 0.6em;
+  overflow-wrap: anywhere;
+}
+
+.table th + th,
+.table td + td,
+.table th + td {
+  padding-left: 0.5em;
+  padding-right: 0.5em;
+}
+
+.table thead th {
+  color: var(--muted);
+  font-size: 0.94em;
+  font-weight: 400;
+  line-height: 1.2;
+  vertical-align: bottom;
+}
+
+.table tr {
+  border-bottom: 1px solid var(--line);
+  break-inside: avoid;
+}
+
+.table tfoot tr {
+  border-top: 1.5px solid var(--deep);
+  border-bottom: 0;
+}
+
+.table td strong {
+  display: block;
+  line-height: 1.25;
+}
+
+/* With room for it, the bar goes beside its figure. */
+@container graph (min-width: 520px) {
+  .table th,
+  .table td {
+    padding-block: 0.4em;
+  }
+
+  .cell {
+    display: flex;
+    align-items: center;
+  }
+
+  .cell strong {
+    flex: none;
+    width: 3.6em;
+  }
+
+  .cell .track {
+    flex: 1;
+    margin-top: 0;
+  }
+}
+
+/* The total belongs at the end once, not at the foot of every page. */
+@media print {
+  .table tfoot {
+    display: table-row-group;
+  }
+}
+
+.track {
+  position: relative;
+  display: block;
+  height: 0.55em;
+  margin-top: 0.25em;
+  border-radius: 1em;
+}
+
+.track[data-kind="percent"] {
+  background: var(--tint);
+}
+
+.bar,
+.total {
+  display: block;
+  height: 100%;
+  min-width: 2px;
+  border-radius: 1em;
+  background: var(--mid);
+}
+
+.total {
+  background: var(--deep);
+}
+
+/* Where the desa as a whole stands. */
+.track i,
+.note i {
+  width: 3px;
+  border-radius: 2px;
+  background: var(--ink);
+}
+
+.track i {
+  position: absolute;
+  inset-block: -0.2em;
+  margin-left: -1.5px;
+}
+
+.absent {
+  color: var(--muted);
+}
+
+.note {
+  display: flex;
+  align-items: center;
+  gap: 0.5em;
+  margin-top: 0.6em;
+  color: var(--muted);
+  font-size: 0.94em;
+}
+
+.note i {
+  height: 1em;
+}

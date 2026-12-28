@@ -1,3 +1,4 @@
+import { TrendGraphs } from "@/components/graph/trend";
 import { HomeLinks } from "@/components/home/home-links";
 import { AppShell } from "@/components/ui/app-shell";
 import type { Account } from "@/components/ui/account-menu";
@@ -16,6 +17,7 @@ import { earlierReports, itemHeadline, NO_PREVIOUS, type Earlier } from "@/lib/r
 import { offers, reportLead, reportTitle } from "@/lib/report/overview";
 import { isEditable } from "@/lib/report/state";
 import { stepQuery } from "@/lib/report/steps";
+import { recentTrend } from "@/lib/report/trend";
 import { EXTRA_ITEM, ITEMS, type ItemKey, type ReportFigures } from "@/lib/report/types";
 import { warnings } from "@/lib/report/warnings";
 import { routes } from "@/lib/routes";
@@ -82,6 +84,7 @@ export async function ReportPage({
   const review = can.review ? checksTitle(checks.length, previous !== null) : null;
   const otherMonth = isHome && (!can.fill || now >= period.closesAt) ? all.find((r) => r.period.key !== period.key && offers(r, viewer, locked).fill) : undefined;
 
+  const trend = recentTrend(all, period, now);
   let footer = null;
   if (can.review) footer = <ReviewButtons name={name} revision={report.revision} about={`Laporan ${period.label}, ${kelompok.name}`} signer={viewer.name} />;
   else if (can.send && figures) {
@@ -158,6 +161,12 @@ export async function ReportPage({
           )}
           {figures && <ReportPhotos viewer={viewer} report={report} editable={can.fill} />}
           {figures && <SummaryLine icon="file-text" name="Lihat lembar laporan" value={report.status === "approved" ? "PDF" : "Draf"} href={routes.sheet(kelompok.slug, period.key)} />}
+          {trend && (
+            <section>
+              <h2 className={styles.heading}>Perkembangan per bulan</h2>
+              <TrendGraphs trend={trend} />
+            </section>
+          )}
           <ReportHistory events={events} timezone={kelompok.timezone} />
           {isHome && <HomeLinks periods={routes.periods(kelompok.slug)} />}
         </div>

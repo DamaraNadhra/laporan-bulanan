@@ -121,6 +121,7 @@
 }
 
 .heading {
+  break-after: avoid;
   display: flex;
   align-items: center;
   gap: 0.4em;

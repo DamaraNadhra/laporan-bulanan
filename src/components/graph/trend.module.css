@@ -1,0 +1,134 @@
+/* Sizes are in em, so the graphs fit on a page of the app and shrink with the text on paper. */
+.graphs {
+  container: graphs / inline-size;
+}
+
+.figures {
+  display: grid;
+  gap: 1.5em 2em;
+}
+
+.figure {
+  min-width: 0;
+  break-inside: avoid;
+}
+
+.figure figcaption {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0 0.6em;
+  margin-bottom: 0.5em;
+  line-height: 1.3;
+}
+
+.figure figcaption strong {
+  font-size: 1.07em;
+}
+
+.figure figcaption span {
+  color: var(--muted);
+  font-size: 0.94em;
+}
+
+/* Six months in a row on a phone, twelve where there is room. Every row stands on its own line. */
+.columns {
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: 0.9em 0.4em;
+}
+
+.columns li {
+  display: grid;
+  grid-template-rows: auto 5.5em 1fr;
+  gap: 0.3em;
+  justify-items: center;
+  text-align: center;
+}
+
+.value {
+  font-size: 0.94em;
+  font-weight: 700;
+  line-height: 1.2;
+  white-space: nowrap;
+}
+
+.room {
+  position: relative;
+  display: flex;
+  align-items: flex-end;
+  width: 100%;
+  max-width: 3.4em;
+  height: 100%;
+  overflow: hidden;
+  border-radius: 0.4em;
+}
+
+/* A percentage stands in the room that would be 100%. A number of people has no such whole. */
+.columns[data-kind="percent"] .room:not([data-empty]) {
+  background: var(--tint);
+}
+
+.room[data-empty] {
+  border: 1.5px dashed color-mix(in srgb, var(--muted) 55%, var(--paper));
+}
+
+.column {
+  --round: 0.4em;
+  width: 100%;
+  min-height: 2px;
+  border-radius: 0.4em;
+  background: var(--mid);
+}
+
+.last {
+  background: var(--deep);
+}
+
+.month {
+  color: var(--muted);
+  font-size: 0.88em;
+  line-height: 1.2;
+}
+
+.month span {
+  display: block;
+  font-size: 0.94em;
+}
+
+.note {
+  margin-top: 0.8em;
+  color: var(--muted);
+  font-size: 0.94em;
+}
+
+@container graphs (min-width: 520px) {
+  .figures:not(.long) {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+
+  /* What is said above the columns takes the same height in all three, so the columns stand on one line. */
+  .figures:not(.long) .figure {
+    display: grid;
+    grid-row: span 2;
+    grid-template-rows: subgrid;
+    row-gap: 0;
+  }
+
+  .figures:not(.long) figcaption > * {
+    width: 100%;
+  }
+
+  .figures:not(.long) .columns {
+    grid-template-columns: repeat(auto-fit, minmax(0, 1fr));
+    gap: 0.25em;
+  }
+
+  .figures:not(.long) .value {
+    font-size: 0.82em;
+  }
+
+  .long .columns {
+    grid-template-columns: repeat(12, minmax(0, 1fr));
+  }
+}

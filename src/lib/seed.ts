@@ -103,7 +103,7 @@ const pick = (report: ReportPatch, items: readonly RequiredItem[]): ReportPatch 
   Object.fromEntries(items.flatMap((i) => ITEM_FIELDS[i]).map((f) => [f, report[f]]));
 
 /**
- * Fills an empty database with one desa of eight kelompok, an account for every role, three months of reports, and some notulen.
+ * Fills an empty database with one desa of eight kelompok, an account for every role, six months of reports, and some notulen.
  * The reports show how one looks half filled in, with the KI, returned, approved, late, and closed.
  */
 export async function seedIfEmpty(db: Db, now = new Date()): Promise<boolean> {
@@ -148,11 +148,11 @@ export async function seedIfEmpty(db: Db, now = new Date()): Promise<boolean> {
     team.set(k.slug, { id: k.id, penerobos, ki });
   }
 
-  // Start two months back, so there is something to compare with.
-  await setSetting(db, admin, "firstMonth", monthKey(addMonths(currentMonth(now), -3)));
+  // Start five months back, so there is something to compare with and the graphs have a line to follow.
+  await setSetting(db, admin, "firstMonth", monthKey(addMonths(currentMonth(now), -6)));
   const current = await currentPeriod(db, now);
   if (!current) throw new Error("Seed failed");
-  await setSetting(db, admin, "firstMonth", monthKey(addMonths(current, -2)));
+  await setSetting(db, admin, "firstMonth", monthKey(addMonths(current, -5)));
 
   /** Sends a report, then the KI approves it, returns it with a note, or has yet to look. */
   const send = async (slug: string, month: Month, report: ReportPatch, at: Date, ki: "approves" | "waits" | { note: string }) => {
@@ -171,12 +171,15 @@ export async function seedIfEmpty(db: Db, now = new Date()): Promise<boolean> {
 
   const sizes = { "sydney-1": 100, "sydney-2": 80, brisbane: 60, cairns: 40, hobart: 30, wellington: 45, auckland: 50, rarotonga: 25 };
   const settings = await getSettings(db);
-  for (const back of [2, 1]) {
+  // Smaller the longer ago, with one month that stands out in the graphs.
+  for (const [back, hadir] of [[5, 71], [4, 62], [3, 74], [2, 78], [1, 79]] as const) {
     const month = addMonths(current, -back);
     const twoDaysEarly = new Date(defaultDeadline(month, settings).getTime() - 2 * 86_400_000);
     for (const [slug, size] of Object.entries(sizes)) {
-      // Auckland never sent these two: one month has closed, the other is late and can still be sent.
-      if (slug !== "auckland") await send(slug, month, exampleReport(size - back, 80 - back), twoDaysEarly, "approves");
+      // Auckland never sent the last two: one month has closed, the other is late and can still be sent.
+      if (slug === "auckland" && back <= 2) continue;
+      const infaqPct = 90 - 2 * Math.max(0, back - 2);
+      await send(slug, month, { ...exampleReport(size - back, hadir), infaqPct }, twoDaysEarly, "approves");
     }
   }
   await fill("auckland", ["absensi", "infaq", "sensus"], exampleReport(49, 79), addMonths(current, -1));

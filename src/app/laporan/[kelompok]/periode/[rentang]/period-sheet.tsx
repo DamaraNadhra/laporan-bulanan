@@ -1,3 +1,4 @@
+import { TrendGraphs } from "@/components/graph/trend";
 import { KelancaranFigures } from "@/components/paper/kelancaran";
 import { MergedPoints } from "@/components/paper/merged-points";
 import { Missing, Paper, PaperHeading, Remark } from "@/components/paper/paper";
@@ -11,6 +12,7 @@ import { mergePoints } from "@/lib/report/merged-points";
 import { coverageText, monthCoverage, noSensusBefore, summed, sumNote } from "@/lib/report/period";
 import { monthIn, rangeLabel } from "@/lib/report/range";
 import { unrecordedText } from "@/lib/report/sheet-text";
+import { trendOf } from "@/lib/report/trend";
 import { BULLET_SECTIONS, EXTRA_ITEM, SENSUS_FIELDS, type ReportFigures } from "@/lib/report/types";
 import { monthLabel } from "@/lib/time";
 import { AbsensiBars, Line } from "../../[bulan]/lembar/report-sheet";
@@ -24,6 +26,7 @@ export function PeriodSheet({ period }: { period: KelompokPeriod }) {
   const { kelompok, range, months, totals, before } = period;
   const { absensi: a, infaq: i, sensus: s } = totals;
   const last = months.at(-1);
+  const trend = trendOf(range, [period]);
   const gap = a && unrecordedText(a, true);
   const note = sumNote([period], "bulan");
   const sources = months.map(({ month, figures }) => ({ label: monthIn(range, month), figures }));
@@ -57,6 +60,13 @@ export function PeriodSheet({ period }: { period: KelompokPeriod }) {
         <KelancaranFigures totals={totals} />
         {note && <p className={sheet.before}>{note}</p>}
       </div>
+
+      {trend && (
+        <section>
+          <PaperHeading icon="chart-column">Perkembangan per bulan</PaperHeading>
+          <TrendGraphs trend={trend} />
+        </section>
+      )}
 
       <section>
         <PaperHeading icon={ITEM_ICON.absensi}>{a ? `Absensi, ${summed(a.counted)}` : ITEM_LABEL.absensi}</PaperHeading>

@@ -62,10 +62,15 @@ download pengurus-desa-timur "/desa/$month/laporan/per-bagian/pdf" desa-per-bagi
 # Over three months: the last one of the example data and the two before it.
 from=$(date -u -d "$month-01 -2 months" +%Y-%m)
 download penerobos-sydney-2 "/laporan/sydney-2/periode/${from}_$month/pdf" sydney-2-periode.pdf 1 "3 dari 3 bulan disetujui KI"
-download pengurus-desa-timur "/desa/periode/${from}_$month/pdf" desa-periode.pdf 2 "laporan sudah disetujui KI"
+download pengurus-desa-timur "/desa/periode/${from}_$month/pdf" desa-periode.pdf 3 "laporan sudah disetujui KI"
 for file in sydney-2-periode desa-periode; do
   pdftotext "$out/$file.pdf" - | grep -q "Laporan lainnya" || fail "$file.pdf has no Laporan lainnya"
 done
+# The graphs are in the reports over several months, and not on the one-page reports of one month.
+for file in sydney-2-periode desa-periode; do
+  pdftotext "$out/$file.pdf" - | grep -q "Perkembangan per bulan" || fail "$file.pdf has no graphs"
+done
+pdftotext "$out/desa-periode.pdf" - | grep -q "Perbandingan kelompok" || fail "desa-periode.pdf does not compare the kelompok"
 # The same words on every report.
 for file in sydney-2 sydney-2-periode desa desa-per-bagian desa-periode; do
   for text in "Update pembangunan" "Usulan / pertanyaan" "Belum ada."; do

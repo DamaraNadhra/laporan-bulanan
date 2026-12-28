@@ -72,6 +72,15 @@ html[data-nav="none"] {
   }
 }
 
+@keyframes grow-up {
+  from {
+    clip-path: inset(100% 0 0 0 round var(--round, 6px));
+  }
+  to {
+    clip-path: inset(0 0 0 0 round var(--round, 6px));
+  }
+}
+
 @media screen {
   /* `backwards` only: an animation that keeps its end state would hold on to a layer of its own. */
   [data-enter=""],
@@ -129,6 +138,20 @@ html[data-nav="none"] {
   /* Bars draw from where they start. */
   [data-grow] {
     animation: grow 620ms var(--ease-out) calc(var(--delay, 0ms) + 160ms) backwards;
+  }
+
+  [data-grow="up"] {
+    animation-name: grow-up;
+  }
+
+  /* A graph below the screen waits until someone gets there. See `graph/draw.tsx`. */
+  [data-draw="later"] [data-grow] {
+    animation: none;
+    clip-path: inset(0 100% 0 0);
+  }
+
+  [data-draw="later"] [data-grow="up"] {
+    clip-path: inset(100% 0 0 0);
   }
 
   /* What was not there a moment ago: a warning, a result, a new line. */
@@ -291,6 +314,7 @@ html[data-nav="none"] {
 
   [data-grow] {
     animation: none;
+    clip-path: none !important;
   }
 
   [data-icon] {
