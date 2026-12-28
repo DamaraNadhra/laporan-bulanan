@@ -9,17 +9,19 @@ export function KelompokBars({ comparison: { rows, desa } }: { comparison: Kelom
   const most = Math.max(1, ...rows.map((r) => r.values?.jamaah ?? 0));
   const cell = (key: GraphKey, kind: "percent" | "sensus", value: number | null, row: number, total = false) => (
     <td key={key}>
-      <strong>{value === null ? "–" : formatFigure(kind, value)}</strong>
-      {value !== null && !(total && kind === "sensus") && (
-        <span className={styles.track} data-kind={kind} aria-hidden>
-          <span data-grow className={total ? styles.total : styles.bar} style={{ width: `${(value / (kind === "percent" ? 100 : most)) * 100}%`, "--delay": `${row * 40}ms` } as React.CSSProperties} />
-          {!total && kind === "percent" && desa[key] !== null && <i style={{ left: `${desa[key]}%` }} />}
-        </span>
-      )}
+      <div className={styles.cell}>
+        <strong>{value === null ? "–" : formatFigure(kind, value)}</strong>
+        {value !== null && !(total && kind === "sensus") && (
+          <span className={styles.track} data-kind={kind} aria-hidden>
+            <span data-grow className={total ? styles.total : styles.bar} style={{ width: `${(value / (kind === "percent" ? 100 : most)) * 100}%`, "--delay": `${row * 40}ms` } as React.CSSProperties} />
+            {!total && kind === "percent" && desa[key] !== null && <i style={{ left: `${desa[key]}%` }} />}
+          </span>
+        )}
+      </div>
     </td>
   );
   return (
-    <Draw>
+    <Draw className={styles.graph}>
       <table className={styles.table}>
         <thead>
           <tr>

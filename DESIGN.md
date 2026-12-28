@@ -66,6 +66,16 @@ The desa report has two forms. `DesaSheet` is the whole desa on one page: people
 - On a report page the month in the green bar opens `PeriodPicker`: a month, a quarter, a semester, since January, or two months of one's own. Every choice is a link and says how many of its months are approved.
 - A report over several months has absensi, infaq, sensus and three lists of points, in that order. Its header says which months are missing, and every remark and point names its month. Absensi and infaq are sums, so they read `240 dari 400`, never `240 orang`, with a line that says so (`sumNote`). When the text does not fit on one page, the three lists go below each other in two columns. "Laporan lainnya" comes last, only when an approved month has it.
 
+## Graphs (`src/components/graph`)
+
+Presensi, infaq and sensus have two graphs. Both are made from what the page already holds, so they follow its access rules, and only approved reports count.
+
+- `TrendGraphs` shows hadir, infaq and the number of people from month to month, a column each with its figure above it. A percentage stands in the room that would be 100%. A month the KI has not approved keeps its place as a dashed box. It needs two approved months. A kelompok's page shows six months, a report over several months all of its own.
+- `KelompokBars` puts the kelompok of a desa below each other in a table, with a mark where the desa stands. It is below the board and in the desa report over several months. It needs two kelompok.
+- A desa's number of people takes each kelompok's last approved month, as the sensus of a period does: a report that is late must not look like people who left. `3/8` below a month says how many kelompok it covers. The board has no graph over the months, because its own total holds only the reports of that month.
+- Every figure is written out, so nothing has to be read from a length or a colour. A screen reader hears month and figure, or a normal table.
+- They draw when someone gets to them (`Draw`), and stand still in print. The one-page reports of one month have no graphs: they have to fit on one page.
+
 ## Motion
 
 Shared motion is in `src/app/motion.css`, with one attribute per job, so a page asks for it and does not write its own. The app should feel alive, but the form is filled in on a phone every month and must never wait for an animation.

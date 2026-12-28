@@ -67,7 +67,7 @@ function Columns({
             <li key={`${m.month.year}-${m.month.month}`}>
               <span className="unseen">
                 {monthIn(range, m.month)}: {value === null ? "belum disetujui KI" : `${formatFigure(kind, value)}${kind === "sensus" ? " jiwa" : ""}`}
-                {partly && `, dari ${m.counted} dari ${kelompok} kelompok`}
+                {partly && `, ${m.counted} dari ${kelompok} kelompok`}
               </span>
               <span className={styles.value} aria-hidden>
                 {value === null ? "–" : formatFigure(kind, value)}

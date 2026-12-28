@@ -1,4 +1,9 @@
 /* Sizes are in em, like the other graphs. */
+.graph {
+  container: graph / inline-size;
+  break-inside: avoid;
+}
+
 .table {
   width: 100%;
   table-layout: fixed;
@@ -46,6 +51,36 @@
 .table td strong {
   display: block;
   line-height: 1.25;
+}
+
+/* With room for it, the bar goes beside its figure. */
+@container graph (min-width: 520px) {
+  .table th,
+  .table td {
+    padding-block: 0.4em;
+  }
+
+  .cell {
+    display: flex;
+    align-items: center;
+  }
+
+  .cell strong {
+    flex: none;
+    width: 3.6em;
+  }
+
+  .cell .track {
+    flex: 1;
+    margin-top: 0;
+  }
+}
+
+/* The total belongs at the end once, not at the foot of every page. */
+@media print {
+  .table tfoot {
+    display: table-row-group;
+  }
 }
 
 .track {
