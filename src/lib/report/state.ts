@@ -1,8 +1,9 @@
+import { isSigned, type Signature } from "./signature";
 import type { ReportEvent, ReportRow, ReportStatus } from "@/lib/db/schema";
 
 export type ReportTimes = Pick<
   ReportRow,
-  "status" | "revision" | "submittedAt" | "approvedAt" | "graceEndsAt" | "openedAt" | "reopenedAt"
+  "status" | "revision" | "submittedAt" | "approvedAt" | "openedAt" | "reopenedAt"
 >;
 
 /** All moments, so nothing here depends on a timezone. */
@@ -18,8 +19,7 @@ export interface PeriodTimes {
  * - `upcoming`: the month has not started
  * - `draft`, `returned`, `reopened`: can be edited
  * - `submitted`: with the KI, read-only
- * - `approved`: at desa, "Perbaiki" still possible until the grace period ends
- * - `locked`: approved and past the grace period
+ * - `approved`: at desa and locked, only admin can open it again
  * - `closed`: never sent, and the month has closed
  */
 export type ReportState =
@@ -29,7 +29,6 @@ export type ReportState =
   | "reopened"
   | "submitted"
   | "approved"
-  | "locked"
   | "closed";
 
 const EDITABLE: ReadonlySet<ReportState> = new Set(["draft", "returned", "reopened"]);
@@ -41,7 +40,7 @@ function isClosed(r: ReportTimes, p: PeriodTimes, now: Date) {
 
 export function reportState(r: ReportTimes, p: PeriodTimes, now: Date): ReportState {
   if (r.status === "submitted") return "submitted";
-  if (r.status === "approved") return r.graceEndsAt && now < r.graceEndsAt ? "approved" : "locked";
+  if (r.status === "approved") return "approved";
   if (now < p.opensAt) return "upcoming";
   if (isClosed(r, p, now)) return "closed";
   if (r.status === "returned") return "returned";
@@ -63,12 +62,12 @@ export function isLate(r: Pick<ReportTimes, "status" | "submittedAt">, p: Pick<P
 export type ReportAction =
   /** Penerobos sends it to the KI. With `revision`, only if it is still the version on their screen. */
   | { type: "submit"; revision?: number }
-  /** "Perbaiki": penerobos takes it back from the KI, or within the grace period after approval. */
+  /** "Perbaiki": penerobos takes it back while it waits for the KI. */
   | { type: "pull_back" }
-  /** `revision` is the version the KI was looking at. */
-  | { type: "approve"; revision: number }
+  /** `revision` is the version the KI was looking at. Signing it is what approves it. */
+  | { type: "approve"; revision: number; signature: Signature }
   | { type: "return"; revision: number; note: string }
-  /** Admin opens a locked or closed report. */
+  /** Admin opens an approved or closed report. */
   | { type: "reopen"; note?: string };
 
 export type RefusedReason =
@@ -80,7 +79,8 @@ export type RefusedReason =
   | "not_pullable"
   | "not_locked"
   | "changed"
-  | "note_required";
+  | "note_required"
+  | "signature_required";
 
 export type Transition =
   | {
@@ -88,7 +88,7 @@ export type Transition =
       status: ReportStatus;
       /** Columns to write besides `status`. */
       set: Partial<
-        Pick<ReportRow, "submittedAt" | "returnedAt" | "returnNote" | "approvedAt" | "graceEndsAt" | "openedAt" | "reopenedAt">
+        Pick<ReportRow, "submittedAt" | "returnedAt" | "returnNote" | "approvedAt" | "openedAt" | "reopenedAt">
       >;
       event: ReportEvent["type"];
       note: string | null;
@@ -100,7 +100,7 @@ export function transition(
   r: ReportTimes,
   p: PeriodTimes,
   action: ReportAction,
-  ctx: { now: Date; complete: boolean; graceMinutes: number },
+  ctx: { now: Date; complete: boolean },
 ): Transition {
   const { now } = ctx;
   const state = reportState(r, p, now);
@@ -115,17 +115,17 @@ export function transition(
       return {
         ok: true,
         status: "submitted",
-        set: { submittedAt: now, returnNote: null, approvedAt: null, graceEndsAt: null },
+        set: { submittedAt: now, returnNote: null },
         event: "submitted",
         note: null,
       };
 
     case "pull_back":
-      if (state !== "submitted" && state !== "approved") return no("not_pullable");
+      if (state !== "submitted") return no("not_pullable");
       return {
         ok: true,
         status: "draft",
-        set: { openedAt: now, approvedAt: null, graceEndsAt: null },
+        set: { openedAt: now },
         event: "pulled_back",
         note: null,
       };
@@ -134,10 +134,11 @@ export function transition(
       if (state !== "submitted") return no("not_submitted");
       if (action.revision !== r.revision) return no("changed");
       if (!ctx.complete) return no("incomplete");
+      if (!isSigned(action.signature)) return no("signature_required");
       return {
         ok: true,
         status: "approved",
-        set: { approvedAt: now, graceEndsAt: new Date(now.getTime() + ctx.graceMinutes * 60_000) },
+        set: { approvedAt: now },
         event: "approved",
         note: null,
       };
@@ -157,11 +158,11 @@ export function transition(
     }
 
     case "reopen":
-      if (state !== "approved" && state !== "locked" && state !== "closed") return no("not_locked");
+      if (state !== "approved" && state !== "closed") return no("not_locked");
       return {
         ok: true,
         status: "draft",
-        set: { reopenedAt: now, openedAt: now, approvedAt: null, graceEndsAt: null },
+        set: { reopenedAt: now, openedAt: now, approvedAt: null },
         event: "reopened",
         note: action.note?.trim() || null,
       };

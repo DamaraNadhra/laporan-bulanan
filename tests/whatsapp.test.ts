@@ -11,7 +11,7 @@ import { queueReminders } from "@/lib/whatsapp/notices";
 import { reviewLinkSent, reviewLinkWorks } from "@/lib/whatsapp/review-link";
 import { nextSendTime, reminderTime } from "@/lib/whatsapp/schedule";
 import { WahaClient } from "@/lib/whatsapp/waha";
-import { COMPLETE, testWorld } from "./helpers";
+import { COMPLETE, SIGNATURE, testWorld } from "./helpers";
 
 // Numbers from the range Australia keeps free for films and books.
 const PHONES = { penerobos: "61491570006", ki: "61491570156", penerobosDua: "61491570157", kiDua: "61491570158" };
@@ -57,7 +57,7 @@ describe("messages about a report", () => {
     const sent = await submit();
     await changeReport(w.db, w.ki, ref, { type: "return", revision: sent.revision, note: "Cek jumlah balita." }, { now });
     const again = await submit(hours(1));
-    await changeReport(w.db, w.ki, ref, { type: "approve", revision: again.revision }, { now: hours(1) });
+    await changeReport(w.db, w.ki, ref, { type: "approve", revision: again.revision, signature: SIGNATURE }, { now: hours(1) });
     await changeReport(w.db, w.admin, ref, { type: "reopen", note: "Diminta KI." }, { now: hours(5) });
 
     const rows = await outbox();
@@ -71,19 +71,19 @@ describe("messages about a report", () => {
     ]);
     for (const r of rows) expect(r.body).toContain("https://laporan.example/laporan/satu/2027-03");
     expect(rows[1]?.body).toContain("Cek jumlah balita.");
-    expect(rows[3]?.body).toContain("pukul 14.00 waktu setempat");
+    // Approval is final, so nobody is told until when it can still be corrected.
+    for (const r of rows.slice(3, 5)) expect(r.body).not.toMatch(/pukul|memperbaiki/);
     expect(rows[5]?.body).toContain("Diminta KI.");
     // Status and a link, never figures.
     for (const r of rows) expect(r.body).not.toContain(String(COMPLETE.totalJamaah));
   });
 
-  it("wait until 08:00 when it is night for that kelompok, and leave out a time that will have passed", async () => {
+  it("wait until 08:00 when it is night for that kelompok", async () => {
     const night = new Date("2027-04-02T12:00:00Z"); // 23:00 in Sydney
     const sent = await submit(night);
-    await changeReport(w.db, w.ki, ref, { type: "approve", revision: sent.revision }, { now: night });
+    await changeReport(w.db, w.ki, ref, { type: "approve", revision: sent.revision, signature: SIGNATURE }, { now: night });
     const [, approved] = await outbox();
     expect(approved?.sendAfter.toISOString()).toBe("2027-04-02T21:00:00.000Z");
-    expect(approved?.body).not.toContain("salah ketik");
   });
 
   it("are not made for someone without a number, and only once for two accounts with one number", async () => {
@@ -92,6 +92,16 @@ describe("messages about a report", () => {
     expect(await outbox()).toHaveLength(0);
     expect((await listWithoutPhone(w.db, w.admin)).map((p) => p.label)).toEqual(["KI Satu"]);
   });
+});
+
+it("asks nobody for a month before the first one, January 2027 unless admin changed it", async () => {
+  // Three days before December's report would have been due, one day before, and the last day.
+  for (const day of ["04", "06", "07"]) await queueReminders(w.db, new Date(`2027-01-${day}T00:00:00Z`));
+  expect(await outbox()).toEqual([]);
+  await queueReminders(w.db, new Date("2027-02-04T00:00:00Z"));
+  const rows = await outbox();
+  expect(rows.map((r) => r.toPhone)).toContain(PHONES.penerobos);
+  for (const r of rows) expect(r.body.toLowerCase()).toContain("laporan januari 2027");
 });
 
 describe("while the switch is off", () => {

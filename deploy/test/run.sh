@@ -128,6 +128,7 @@ on 'laporan admin-reset admin' | grep -q "New password for admin" || fail "admin
 ok "the login limit sees the real address, and an admin password can be reset"
 
 step "Reports, photos, notulen, PDF, reminder, WhatsApp"
+# The app opens in January 2027. Whatever month this runs in, it is one people can fill in.
 # The version deployed first can be from before there were several desa.
 column='' place='' none=''
 if [ "$(sql "select to_regclass('desa') is not null")" = t ]; then
@@ -139,6 +140,7 @@ insert into users (username, name, level, role, kelompok_id, password_hash, must
   select 'penerobos-' || slug, 'Penerobos ' || name, 'kelompok'::user_level, 'penerobos'::user_role, id, 'x', false, null$none from kelompok
   union all select 'imam-' || slug, 'KI ' || name, 'kelompok', 'ki', id, 'x', false, '61491570006'$none from kelompok where slug = 'uji-3'
   union all select 'pengurus-desa', 'Pengurus desa', 'desa', 'pengurus', null, 'x', false, null$place;
+insert into settings (key, value) values ('firstMonth', '\"$month\"');
 insert into periods (year, month, deadline_at) values (split_part('$month', '-', 1)::int, split_part('$month', '-', 2)::int, now() + interval '10 days') on conflict do nothing;
 insert into reports (kelompok_id, period_id, status, total_jamaah, submitted_at) select k.id, p.id, 'submitted', 100, now() - interval '3 days' from kelompok k, periods p where k.slug = 'uji-3' and p.year || '-' || lpad(p.month::text, 2, '0') = '$month';
 insert into report_events (report_id, type, from_status, to_status, revision, actor_id, created_at)
@@ -234,6 +236,21 @@ grep -q "WhatsApp sending is now off" <<<"$sending" || fail "A restore keeps sen
 [ "$(sql "select value from settings where key = 'whatsappSending'")" = false ] || fail "Sending is still on"
 on "laporan restore $night --yes" >/dev/null
 ok "restored, with every row and file as before"
+
+step "The KI's signature comes back too"
+sql "update reports set status = 'approved', approved_at = now() where kelompok_id = (select id from kelompok where slug = 'uji-3');
+insert into report_signatures (report_id, revision, approved_at, signed_by, signer_name, signature)
+  select r.id, r.revision, r.approved_at, u.id, u.name, '[[100, 250, 900, 260]]' from reports r join kelompok k on k.id = r.kelompok_id, users u where k.slug = 'uji-3' and u.username = 'imam-uji-3'"
+signed() { web -f -H "$(as penerobos-uji-3)" "$site/laporan/uji-3/$month/lembar" | grep -c 'M100 250L900 260'; }
+[ "$(signed)" != 0 ] || fail "The report does not show the signature"
+row=$(sql "select * from report_signatures")
+with=$(on "laporan backup signed")
+sql "delete from report_signatures"
+[ "$(signed || true)" = 0 ] || fail "The signature is still there"
+on "laporan restore $with --yes" >/dev/null
+[ "$(sql "select * from report_signatures")" = "$row" ] && [ "$(signed)" != 0 ] || fail "The signature did not come back"
+on "laporan restore $night --yes" >/dev/null
+ok "a signature is in the backup, and under its report after a restore"
 
 step "Demo accounts"
 hash=$(pnpm exec tsx -e 'import("./src/lib/auth/password").then(async (m) => console.log(await m.hashPassword("contoh-saja")))')

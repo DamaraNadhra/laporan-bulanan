@@ -15,6 +15,7 @@ import {
   unique,
   uniqueIndex,
 } from "drizzle-orm/pg-core";
+import type { Signature } from "@/lib/report/signature";
 
 const at = (name: string) => timestamp(name, { withTimezone: true });
 const pct = (name: string) => numeric(name, { precision: 4, scale: 1, mode: "number" });
@@ -167,7 +168,7 @@ export const reports = pgTable(
       .notNull()
       .references(() => periods.id),
 
-    /** "Locked" is not stored: an approved report is locked once `graceEndsAt` has passed. See lib/report/state.ts. */
+    /** An approved report is locked. See lib/report/state.ts. */
     status: reportStatus("status").notNull().default("draft"),
     /** Goes up on every content change, so the KI can only approve the version they looked at. */
     revision: integer("revision").notNull().default(1),
@@ -189,7 +190,7 @@ export const reports = pgTable(
     balita: integer("balita"),
     sensusRemarks: text("sensus_remarks"),
 
-    /** "Tidak ada" for a bullet item: the item is finished without bullets. */
+    /** "Belum ada" for a bullet item: the item is finished without bullets. */
     pembangunanNone: boolean("pembangunan_none").notNull().default(false),
     kendalaNone: boolean("kendala_none").notNull().default(false),
     usulanNone: boolean("usulan_none").notNull().default(false),
@@ -200,6 +201,7 @@ export const reports = pgTable(
     returnNote: text("return_note"),
     approvedAt: at("approved_at"),
     approvedBy: integer("approved_by").references(() => users.id),
+    /** Not used any more. It stays until no server can go back to a version that still reads it. */
     graceEndsAt: at("grace_ends_at"),
     /** When the report last went back to editing: returned, pulled back or reopened. Lifts an earlier month closing. */
     openedAt: at("opened_at"),
@@ -223,7 +225,7 @@ export const reports = pgTable(
     ),
     check(
       "reports_approved_complete",
-      sql`${t.status} <> 'approved' or (${t.approvedAt} is not null and ${t.graceEndsAt} is not null)`,
+      sql`${t.status} <> 'approved' or ${t.approvedAt} is not null`,
     ),
   ],
 );
@@ -267,6 +269,24 @@ export const reportEvents = pgTable(
   },
   (t) => [index("report_events_report_idx").on(t.reportId, t.createdAt)],
 );
+
+/**
+ * The KI's signature under the approval a report has now. Only shown for that same version and moment, see
+ * lib/data/signatures.ts. Personal: it is part of the report's own page and PDF and goes nowhere else.
+ */
+export const reportSignatures = pgTable("report_signatures", {
+  reportId: integer("report_id")
+    .primaryKey()
+    .references(() => reports.id, { onDelete: "cascade" }),
+  revision: integer("revision").notNull(),
+  approvedAt: at("approved_at").notNull(),
+  signedBy: integer("signed_by")
+    .notNull()
+    .references(() => users.id),
+  /** The name at that moment. An account can get another name later. */
+  signerName: text("signer_name").notNull(),
+  signature: jsonb("signature").$type<Signature>().notNull(),
+});
 
 export const reportPhotos = pgTable(
   "report_photos",

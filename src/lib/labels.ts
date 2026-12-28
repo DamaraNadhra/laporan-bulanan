@@ -6,11 +6,14 @@ export const ITEM_LABEL: Record<ItemKey, string> = {
   absensi: "Absensi",
   infaq: "Infaq",
   sensus: "Sensus",
-  pembangunan: "Pembangunan",
+  pembangunan: "Update pembangunan",
   kendala: "Kendala",
-  usulan: "Usulan",
+  usulan: "Usulan / pertanyaan",
   lainnya: "Laporan lainnya",
 };
+
+/** A bullet item that is finished without points. */
+export const NO_POINTS = "Belum ada";
 
 /** What is still to be typed, shown under an unfinished item. */
 export const ITEM_HINT: Record<ItemKey, string> = {
@@ -29,8 +32,7 @@ export const STATE_LABEL: Record<ReportState, string> = {
   returned: "Dikembalikan KI",
   reopened: "Dibuka lagi oleh admin",
   submitted: "Menunggu persetujuan KI",
-  approved: "Disetujui KI",
-  locked: "Disetujui, terkunci",
+  approved: "Disetujui, terkunci",
   closed: "Ditutup, tidak dikirim",
 };
 
@@ -71,10 +73,11 @@ export const REFUSED_TEXT: Record<RefusedReason, string> = {
   incomplete: "Laporan belum lengkap. Isi semua bagian dulu.",
   not_editable: "Laporan sedang tidak bisa diubah.",
   not_submitted: "Laporan ini tidak sedang menunggu persetujuan.",
-  not_pullable: "Waktu untuk memperbaiki sudah habis. Minta admin membukanya lagi.",
+  not_pullable: "Laporan ini sudah tidak menunggu KI. Kalau sudah disetujui, hanya admin yang bisa membukanya lagi.",
   not_locked: "Laporan ini tidak terkunci.",
   changed: "Laporan berubah sejak Anda membukanya. Periksa lagi isinya, lalu ulangi.",
   note_required: "Tulis dulu apa yang perlu diperbaiki.",
+  signature_required: "Tanda tangani dulu laporannya. Titik saja belum cukup.",
 };
 
 export const NOTULEN_LABEL: Record<NotulenType, string> = {

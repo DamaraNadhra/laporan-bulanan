@@ -1,4 +1,5 @@
 import type { DesaMonth, DesaRow } from "@/lib/data/desa";
+import { NO_POINTS } from "@/lib/labels";
 import { desaTotals, type DesaTotals } from "./calc";
 import { earlierFigure, earlierLine, NO_PREVIOUS, type FigureKind } from "./compare";
 import type { BulletSection } from "@/lib/db/schema";
@@ -45,9 +46,9 @@ export function earlierLines(source: CellSource, kind: FigureKind, pick: (t: Des
   });
 }
 
-/** How many points an item has, or "Tidak ada" when every report says so. */
-export function pointCount(source: CellSource, section: BulletSection): number | "Tidak ada" {
-  if (source.reports.every((r) => r[section].none)) return "Tidak ada";
+/** How many points an item has, or "Belum ada" when every report says so. */
+export function pointCount(source: CellSource, section: BulletSection): number | typeof NO_POINTS {
+  if (source.reports.every((r) => r[section].none)) return NO_POINTS;
   return source.reports.reduce((n, r) => n + r[section].points.length, 0);
 }
 

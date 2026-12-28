@@ -7,13 +7,6 @@ import { assertAllowed, canManageSettings, type Viewer } from "@/lib/permissions
 import { getSettings, setSetting } from "@/lib/settings";
 import { record } from "./history";
 
-export async function setGraceMinutes(db: Db, viewer: Viewer, minutes: number) {
-  await db.transaction(async (tx) => {
-    await setSetting(tx, viewer, "graceMinutes", minutes);
-    await record(tx, viewer, "mengubah waktu untuk memperbaiki setelah disetujui KI", `Menjadi ${minutes} menit.`);
-  });
-}
-
 export async function setWhatsappSending(db: Db, viewer: Viewer, on: boolean) {
   assertAllowed(canManageSettings(viewer));
   await db.transaction(async (tx) => {

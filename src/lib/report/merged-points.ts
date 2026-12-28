@@ -12,7 +12,7 @@ export interface LabelledPoint {
   label: string;
 }
 
-/** The points of every report in one list, in the order of the reports. Empty when all of them say "Tidak ada". */
+/** The points of every report in one list, in the order of the reports. Empty when all of them say "Belum ada". */
 export function mergePoints(sources: PointSource[], section: BulletSection): LabelledPoint[] {
   return sources.flatMap(({ label, figures }) => figures[section].points.map((text) => ({ text, label })));
 }

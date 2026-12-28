@@ -6,6 +6,7 @@ import {
   closeMonth,
   closingTime,
   currentPeriod,
+  firstMonthText,
   getAdminPeriod,
   getPeriod,
   listAdminPeriods,
@@ -16,12 +17,12 @@ import {
   setFirstMonth,
 } from "@/lib/data/periods";
 import { changeReport, getReport, listReportEvents, saveReport } from "@/lib/data/reports";
-import { setGraceMinutes, setWhatsappSending } from "@/lib/data/settings";
+import { setWhatsappSending } from "@/lib/data/settings";
 import { kelompok } from "@/lib/db/schema";
 import { ForbiddenError, NotFoundError } from "@/lib/errors";
 import { getSettings } from "@/lib/settings";
 import { fromInputs, SYDNEY, toInputs } from "@/lib/time";
-import { COMPLETE, testWorld } from "./helpers";
+import { COMPLETE, SIGNATURE, testWorld } from "./helpers";
 
 const march = { year: 2027, month: 3 };
 const february = { year: 2027, month: 2 };
@@ -52,7 +53,6 @@ it("only admin changes months", async () => {
     await expect(setDefaultDeadline(w.db, viewer, { deadlineDay: 5, deadlineTime: "20:00" }, now)).rejects.toThrow(ForbiddenError);
     await expect(listAdminPeriods(w.db, viewer, now)).rejects.toThrow(ForbiddenError);
     await expect(listAttention(w.db, viewer, now)).rejects.toThrow(ForbiddenError);
-    await expect(setGraceMinutes(w.db, viewer, 60)).rejects.toThrow(ForbiddenError);
     await expect(setWhatsappSending(w.db, viewer, true)).rejects.toThrow(ForbiddenError);
   }
   expect((await getSettings(w.db)).whatsappSending).toBe(false);
@@ -113,6 +113,7 @@ describe("closing and reopening a month", () => {
 
   it("lists a reopened month older than the usual three", async () => {
     const late = new Date("2027-06-20T00:00:00Z");
+    await setFirstMonth(w.db, w.admin, { year: 2026, month: 12 }, late);
     await reopenMonth(w.db, w.admin, { year: 2026, month: 12 }, at("2027-06-30"), late);
     expect((await listOpenPeriods(w.db, late)).map((p) => p.key)).toEqual(["2026-12", "2027-05", "2027-06"]);
   });
@@ -127,6 +128,19 @@ describe("closing and reopening a month", () => {
   });
 });
 
+it("starts with January 2027 on a new server, and says so before then", async () => {
+  const december = new Date("2026-12-28T00:00:00Z");
+  expect(await listOpenPeriods(w.db, december)).toEqual([]);
+  expect(await currentPeriod(w.db, december)).toBeNull();
+  expect(await listAttention(w.db, w.admin, december)).toEqual([expect.objectContaining({ kind: "no_phone" })]);
+  expect(await firstMonthText(w.db, december)).toBe("Januari 2027 bisa diisi mulai Jumat 1 Januari, 00.00 waktu Sydney.");
+  const january = new Date("2026-12-31T13:00:00Z");
+  expect((await listOpenPeriods(w.db, january)).map((p) => p.key)).toEqual(["2027-01"]);
+  expect(await firstMonthText(w.db, january)).toBeNull();
+  const months = await listAdminPeriods(w.db, w.admin, december);
+  expect(months.map((p) => [p.key, p.isFirst])).toEqual([["2027-02", false], ["2027-01", true]]);
+});
+
 it("hides months before the first one", async () => {
   await setFirstMonth(w.db, w.admin, march, now);
   await expect(getPeriod(w.db, february, now)).rejects.toThrow(NotFoundError);
@@ -139,7 +153,7 @@ describe("reopening one report", () => {
     const ref = { kelompokId: w.satu.id, month: february };
     await saveReport(w.db, w.penerobos, ref, COMPLETE, now);
     const sent = await changeReport(w.db, w.penerobos, ref, { type: "submit" }, { now });
-    await changeReport(w.db, w.ki, ref, { type: "approve", revision: sent.revision }, { now });
+    await changeReport(w.db, w.ki, ref, { type: "approve", revision: sent.revision, signature: SIGNATURE }, { now });
     const later = new Date("2027-06-01T00:00:00Z");
 
     await expect(reopenReport(w.db, w.admin, ref, "  ", later)).rejects.toThrow("alasannya");

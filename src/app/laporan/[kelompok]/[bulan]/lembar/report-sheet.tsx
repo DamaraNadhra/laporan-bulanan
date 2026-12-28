@@ -8,12 +8,10 @@ import { absensi, desaTotals, infaq, sensusTotal } from "@/lib/report/calc";
 import { earlierLine, NO_PREVIOUS } from "@/lib/report/compare";
 import { sheetSummary, unrecordedText } from "@/lib/report/sheet-text";
 import { formatNumber, formatPercent } from "@/lib/report/format";
-import { ABSENSI_FIELDS, EXTRA_ITEM, type AbsensiField, type ReportFigures } from "@/lib/report/types";
+import { ABSENSI_FIELDS, BULLET_SECTIONS, EXTRA_ITEM, type AbsensiField, type ReportFigures } from "@/lib/report/types";
+import { signatureView, strokePath, type Signature } from "@/lib/report/signature";
 import { formatDate } from "@/lib/time";
 import styles from "./report-sheet.module.css";
-
-/** The client's own words for an item with nothing to report. */
-const NONE = "Belum ada.";
 
 type AbsensiPercent = Record<AbsensiField, number | null>;
 
@@ -55,9 +53,20 @@ export function AbsensiBars({ people, percent, before, unit = "orang" }: { peopl
   );
 }
 
+/** The KI's own lines, drawn from numbers only. */
+function SignatureDrawing({ signature }: { signature: Signature }) {
+  return (
+    <svg className={styles.signature} viewBox={signatureView(signature)} preserveAspectRatio="xMinYMax meet" role="img" aria-label="Tanda tangan KI">
+      {signature.map((stroke, i) => (
+        <path key={i} d={strokePath(stroke)} />
+      ))}
+    </svg>
+  );
+}
+
 /** Everything one kelompok reported, on one page. It opens the way the client drew his own report, like the desa sheet. */
 export function ReportSheet({ sheet, figures, draft }: { sheet: SheetView; figures: ReportFigures; draft: boolean }) {
-  const { report, lastMonth, lastYear } = sheet;
+  const { report, signed, lastMonth, lastYear } = sheet;
   const a = absensi(figures);
   const i = infaq(figures);
   const totals = desaTotals([figures]);
@@ -65,6 +74,12 @@ export function ReportSheet({ sheet, figures, draft }: { sheet: SheetView; figur
   const earlierPeople = earlier.map((c) => earlierLine("sensus", totals.sensus?.total ?? null, sensusTotal(c.figures) ?? 0, c.label));
   const people = a && [a.hadir, a.terlambat, a.izin, a.tanpaKeterangan];
   const gap = a && unrecordedText(a);
+  const approval = (
+    <span className={styles.approval}>
+      <Icon name="stamp" size="1.25em" />
+      {report.approvedAt ? `Disetujui KI, ${formatDate(report.approvedAt, report.kelompok.timezone)}` : "Belum disetujui KI"}
+    </span>
+  );
   return (
     <Paper
       large
@@ -74,10 +89,17 @@ export function ReportSheet({ sheet, figures, draft }: { sheet: SheetView; figur
       draft={draft}
       footer={
         <>
-          <span>
-            <Icon name="stamp" size="1.25em" />
-            {report.approvedAt ? `Disetujui KI, ${formatDate(report.approvedAt, report.kelompok.timezone)}` : "Belum disetujui KI"}
-          </span>
+          {signed ? (
+            <div>
+              <div className={styles.signed}>
+                <SignatureDrawing signature={signed.signature} />
+                <strong>{signed.name}</strong>
+                {approval}
+              </div>
+            </div>
+          ) : (
+            approval
+          )}
           <span>Jumlah orang dihitung dari persentase</span>
         </>
       }
@@ -141,18 +163,12 @@ export function ReportSheet({ sheet, figures, draft }: { sheet: SheetView; figur
       </section>
 
       <div className={styles.lists}>
-        <section>
-          <PaperHeading icon={ITEM_ICON.pembangunan}>Update pembangunan</PaperHeading>
-          <Points item={figures.pembangunan} none={NONE} />
-        </section>
-        <section>
-          <PaperHeading icon={ITEM_ICON.kendala}>{ITEM_LABEL.kendala}</PaperHeading>
-          <Points item={figures.kendala} none={NONE} />
-        </section>
-        <section>
-          <PaperHeading icon={ITEM_ICON.usulan}>Usulan / pertanyaan</PaperHeading>
-          <Points item={figures.usulan} none={NONE} />
-        </section>
+        {BULLET_SECTIONS.map((section) => (
+          <section key={section}>
+            <PaperHeading icon={ITEM_ICON[section]}>{ITEM_LABEL[section]}</PaperHeading>
+            <Points item={figures[section]} />
+          </section>
+        ))}
       </div>
 
       {figures[EXTRA_ITEM].points.length > 0 && (

@@ -19,6 +19,59 @@
   gap: 10px;
 }
 
+.sign {
+  display: grid;
+  gap: 8px;
+}
+
+.signer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.signer strong {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.signer .clear {
+  flex: none;
+  width: auto;
+  min-height: 44px;
+  margin-right: -12px;
+  padding: 8px 12px;
+  font-size: var(--text-body);
+}
+
+/* A phone on its side: the box and the buttons beside each other, so all of it is in view. */
+@media (max-height: 500px) and (orientation: landscape) {
+  .sign {
+    grid-template-columns: 3fr 2fr;
+    grid-template-rows: auto 1fr;
+    column-gap: 20px;
+  }
+
+  .sign > :first-child {
+    grid-row: 1 / -1;
+  }
+
+  .sign .signer {
+    flex-wrap: wrap;
+    align-content: start;
+    gap: 0;
+  }
+
+  .sign .clear {
+    margin-left: -12px;
+  }
+
+  .sign .choices {
+    grid-template-columns: 1fr;
+  }
+}
+
 /* The smallest phones have room for the words only. */
 @media (max-width: 359px) {
   .choices svg {
@@ -60,17 +113,6 @@
   gap: 8px;
   color: var(--muted);
   font-size: var(--text-small);
-}
-
-.timeLeft {
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  padding: 6px 14px 6px 10px;
-  border-radius: 999px;
-  background: var(--mid);
-  color: var(--ink);
-  font-weight: 700;
 }
 
 /* One item of a finished report: a line that opens to show everything in it. */

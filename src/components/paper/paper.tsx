@@ -1,6 +1,6 @@
 import clsx from "clsx";
 import type { ReactNode } from "react";
-import { DRAFT_MARK } from "@/lib/labels";
+import { DRAFT_MARK, NO_POINTS } from "@/lib/labels";
 import { Icon, type IconName } from "@/components/ui/icons";
 import { Logo } from "@/components/ui/logo";
 import { FitPage } from "./fit-page";
@@ -82,9 +82,9 @@ export function Remark({ children }: { children: ReactNode }) {
   );
 }
 
-/** A bullet item: its points, `none` when there are none, or "Belum diisi". */
-export function Points({ item, none = "Tidak ada" }: { item: { none: boolean; points: string[] }; none?: string }) {
-  if (item.none) return <p>{none}</p>;
+/** A bullet item: its points, "Belum ada." when there are none, or "Belum diisi". */
+export function Points({ item }: { item: { none: boolean; points: string[] } }) {
+  if (item.none) return <p>{NO_POINTS}.</p>;
   if (item.points.length === 0) return <Missing />;
   return (
     <ul className={styles.points}>

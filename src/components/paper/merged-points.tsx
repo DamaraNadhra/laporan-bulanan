@@ -1,13 +1,14 @@
 import clsx from "clsx";
+import { NO_POINTS } from "@/lib/labels";
 import type { LabelledPoint } from "@/lib/report/merged-points";
 import styles from "./merged-points.module.css";
 
 /** From this many points a full-width list goes in two columns. */
 const TWO_COLUMNS_FROM = 6;
 
-/** Every point ends with who or when it is from: `Pemasangan lampu di area parkir (Auckland)`. */
+/** Every point ends with who or when it is from: `Rak sepatu sudah dipasang (Auckland)`. */
 export function MergedPoints({ points, wide = false }: { points: LabelledPoint[]; wide?: boolean }) {
-  if (points.length === 0) return <p>Tidak ada</p>;
+  if (points.length === 0) return <p>{NO_POINTS}.</p>;
   return (
     <ul className={clsx(styles.points, wide && points.length >= TWO_COLUMNS_FROM && styles.columns)}>
       {points.map((p, i) => (

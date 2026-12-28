@@ -16,6 +16,9 @@ export async function testDb(): Promise<Db> {
   return db as unknown as Db;
 }
 
+/** What a KI draws: a line and a cross stroke. */
+export const SIGNATURE = [[100, 300, 300, 120, 500, 320, 800, 200], [150, 400, 850, 380]];
+
 const NO_LOGIN = "not-a-hash";
 
 type Who = Pick<Viewer, "level" | "role"> & { kelompokId?: number; desaId?: number; phone?: string; passwordHash?: string; mustChangePassword?: boolean };

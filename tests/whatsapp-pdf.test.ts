@@ -18,7 +18,7 @@ import { parseSeveral } from "@/lib/report/range";
 import { routes } from "@/lib/routes";
 import { ASK_AGAIN_AFTER_MS, askForDesa, askForDesaPeriod, askForPeriod, askForReport, ownResult } from "@/lib/whatsapp/own";
 import { WahaClient } from "@/lib/whatsapp/waha";
-import { addUser, COMPLETE, testWorld } from "./helpers";
+import { addUser, COMPLETE, SIGNATURE, testWorld } from "./helpers";
 
 const cookie = vi.hoisted(() => ({ name: "", value: "" }));
 vi.mock("next/headers", () => ({
@@ -82,9 +82,9 @@ const submit = async (at = now, of: ReportRef = ref, by: Viewer = w.penerobos) =
 };
 const approve = async (at = now) => {
   const { revision } = await submit(at);
-  await changeReport(w.db, w.ki, ref, { type: "approve", revision }, { now: at });
+  await changeReport(w.db, w.ki, ref, { type: "approve", revision, signature: SIGNATURE }, { now: at });
 };
-const pullBack = (at: Date) => changeReport(w.db, w.penerobos, ref, { type: "pull_back" }, { now: at });
+const reopen = (at: Date) => changeReport(w.db, w.admin, ref, { type: "reopen" }, { now: at });
 const pdfs = () => waha.sent.filter((m) => m.file);
 const to = (phone: string) => `${phone}@c.us`;
 
@@ -119,7 +119,7 @@ describe("the PDF of an approved report", () => {
     expect(printed).toHaveLength(2);
   });
 
-  it("is never sent for a report that is only sent, returned or taken back", async () => {
+  it("is never sent for a report that is only sent, returned or opened again", async () => {
     const { revision } = await submit();
     await run(now);
     await changeReport(w.db, w.ki, ref, { type: "return", revision, note: "Cek balita." }, { now: minutes(5) });
@@ -127,7 +127,7 @@ describe("the PDF of an approved report", () => {
     waha.status = "STOPPED";
     await approve(minutes(10));
     await run(minutes(10));
-    await pullBack(minutes(20));
+    await reopen(minutes(20));
     waha.status = "WORKING";
     await run(minutes(20));
     expect(pdfs()).toEqual([]);
@@ -137,7 +137,7 @@ describe("the PDF of an approved report", () => {
   it("goes out again after a correction, and says that it replaces the earlier one", async () => {
     await approve();
     await run(now);
-    await pullBack(minutes(30));
+    await reopen(minutes(30));
     await approve(minutes(40));
     await run(minutes(40));
     expect(pdfs().map((m) => [m.chatId, m.text.includes("menggantikan")])).toEqual([
@@ -152,18 +152,18 @@ describe("the PDF of an approved report", () => {
     waha.status = "STOPPED";
     await approve();
     await run(now);
-    await pullBack(minutes(30));
+    await reopen(minutes(30));
     await approve(minutes(40));
     waha.status = "WORKING";
     await run(minutes(40));
     expect(pdfs().map((m) => m.text.includes("menggantikan"))).toEqual([false, false]);
   });
 
-  it("is not sent when the report is taken back while the PDF is being made", async () => {
+  it("is not sent when the report is opened again while the PDF is being made", async () => {
     await approve();
     duringPrint = async () => {
       duringPrint = async () => {};
-      await pullBack(minutes(1));
+      await reopen(minutes(1));
     };
     await run(now);
     await run(minutes(5));
@@ -226,7 +226,7 @@ describe("the PDF of an approved report", () => {
       await run(minutes(60));
       expect((await outbox()).map((r) => [r.id, r.status])).toEqual([[id, "unknown"]]);
       expect(pdfs()).toHaveLength(mode === "error" ? 0 : 1);
-      await pullBack(minutes(1));
+      await reopen(minutes(1));
     }
   });
 
@@ -243,7 +243,7 @@ describe("the PDF of an approved report", () => {
     await sendAgain(w.db, w.admin, failed[0]?.id ?? 0, minutes(30));
     await run(minutes(30));
     expect(pdfs().map((m) => m.chatId)).toEqual([to(PHONES.penerobos)]);
-    await pullBack(minutes(40));
+    await reopen(minutes(40));
     await expect(sendAgain(w.db, w.admin, failed[1]?.id ?? 0, minutes(41))).rejects.toMatchObject({ code: "obsolete" });
   });
 
@@ -334,7 +334,7 @@ describe("asking for a PDF", () => {
     await approved();
     await askForReport(w.db, w.ki, ref, now);
     await run(now);
-    await pullBack(minutes(10));
+    await reopen(minutes(10));
     await approve(minutes(20));
     await run(minutes(20));
     const last = pdfs().slice(1);
@@ -355,22 +355,22 @@ describe("asking for a PDF", () => {
     expect(printed[0]).toEqual({ userId: w.desa.id, path: "/desa/2027-03/laporan" });
   });
 
-  it("makes the desa report again when a report in it is taken back meanwhile", async () => {
+  it("makes the desa report again when a report in it is opened again meanwhile", async () => {
     await approve();
     const other = { kelompokId: w.dua.id, month };
     const { revision } = await submit(now, other, w.penerobosDua);
-    await changeReport(w.db, w.kiDua, other, { type: "approve", revision }, { now });
+    await changeReport(w.db, w.kiDua, other, { type: "approve", revision, signature: SIGNATURE }, { now });
     await w.db.delete(messageOutbox);
     await askForDesa(w.db, w.desa, month, now);
     duringPrint = async () => {
       duringPrint = async () => {};
-      await pullBack(minutes(1));
+      await reopen(minutes(1));
     };
     await run(now);
     expect(pdfs().map((m) => m.file?.bytes.toString())).toEqual(["%PDF-/desa/2027-03/laporan#2"]);
 
     await askForDesa(w.db, w.admin, month, minutes(2));
-    duringPrint = () => changeReport(w.db, w.penerobosDua, other, { type: "pull_back" }, { now: minutes(2) }).catch(() => null);
+    duringPrint = () => changeReport(w.db, w.admin, other, { type: "reopen" }, { now: minutes(2) }).catch(() => null);
     await run(minutes(2));
     expect(pdfs()).toHaveLength(1);
   });
@@ -416,7 +416,7 @@ describe("asking for a PDF over several months", () => {
       await expect(askForPeriod(w.db, w[who], satu(), now)).rejects.toMatchObject({ code: "not_approved" });
     }
     await expect(askForDesaPeriod(w.db, w.admin, range, now)).rejects.toMatchObject({ code: "not_approved" });
-    await pullBack(now);
+    await changeReport(w.db, w.penerobos, ref, { type: "pull_back" }, { now });
     await approved();
     for (const who of ["penerobosDua", "kiDua"] as const) await expect(askForPeriod(w.db, w[who], satu(), now)).rejects.toThrow(NotFoundError);
     // Approved, but in the month before the period: that one is only compared with.
@@ -437,13 +437,13 @@ describe("asking for a PDF over several months", () => {
     expect(printed[0]).toEqual({ userId: w.desa.id, path: "/desa/periode/2027-01_2027-03" });
   });
 
-  it("is not sent once the last approved month is taken back, or the person has moved away, also while it is being made", async () => {
+  it("is not sent once the last approved month is opened again, or the person has moved away, also while it is being made", async () => {
     await approved();
     await askForPeriod(w.db, w.ku, satu(), now);
     await askForDesaPeriod(w.db, w.desa, range, now);
     duringPrint = async () => {
       duringPrint = async () => {};
-      await pullBack(minutes(1));
+      await reopen(minutes(1));
     };
     await run(minutes(1));
     expect(pdfs()).toEqual([]);
@@ -462,12 +462,12 @@ describe("asking for a PDF over several months", () => {
     await approve();
     const other = { kelompokId: w.dua.id, month };
     const { revision } = await submit(now, other, w.penerobosDua);
-    await changeReport(w.db, w.kiDua, other, { type: "approve", revision }, { now });
+    await changeReport(w.db, w.kiDua, other, { type: "approve", revision, signature: SIGNATURE }, { now });
     await w.db.delete(messageOutbox);
     await askForDesaPeriod(w.db, w.desa, range, now);
     duringPrint = async () => {
       duringPrint = async () => {};
-      await pullBack(minutes(1));
+      await reopen(minutes(1));
     };
     await run(now);
     expect(pdfs().map((m) => m.file?.bytes.toString())).toEqual(["%PDF-/desa/periode/2027-01_2027-03#2"]);
@@ -608,7 +608,7 @@ describe("with several desa", () => {
   let barat: { id: number };
   let desaBarat: Viewer;
   let approvePerth: (at?: Date) => Promise<void>;
-  let pullBackPerth: (at: Date) => Promise<unknown>;
+  let reopenPerth: (at: Date) => Promise<unknown>;
 
   beforeEach(async () => {
     await turnOn();
@@ -621,10 +621,10 @@ describe("with several desa", () => {
     const of = { kelompokId: perth.id, month };
     approvePerth = async (at = now) => {
       const { revision } = await submit(at, of, penerobos);
-      await changeReport(w.db, ki, of, { type: "approve", revision }, { now: at });
+      await changeReport(w.db, ki, of, { type: "approve", revision, signature: SIGNATURE }, { now: at });
       await w.db.delete(messageOutbox);
     };
-    pullBackPerth = (at) => changeReport(w.db, penerobos, of, { type: "pull_back" }, { now: at });
+    reopenPerth = (at) => changeReport(w.db, w.admin, of, { type: "reopen" }, { now: at });
   });
 
   it("sends the desa of the person asking, and to admin the one that was chosen", async () => {
@@ -667,7 +667,7 @@ describe("with several desa", () => {
     await approve();
     await approvePerth();
     await askForDesa(w.db, w.desa, month, now);
-    duringPrint = () => pullBackPerth(minutes(1)).catch(() => null);
+    duringPrint = () => reopenPerth(minutes(1));
     await run(minutes(1));
     expect(printed).toHaveLength(1);
     expect(pdfs()).toHaveLength(1);

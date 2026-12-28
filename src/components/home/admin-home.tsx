@@ -7,7 +7,7 @@ import { countAccounts, getAccount } from "@/lib/data/account";
 import { listAttention, type Attention } from "@/lib/data/admin-home";
 import { listDesa } from "@/lib/data/desa-list";
 import { listKelompok } from "@/lib/data/kelompok";
-import { currentPeriod } from "@/lib/data/periods";
+import { currentPeriod, firstMonthText } from "@/lib/data/periods";
 import { listReports } from "@/lib/data/reports";
 import { countHeldPhotos } from "@/lib/data/photos";
 import { getDb } from "@/lib/db/client";
@@ -106,7 +106,7 @@ export async function AdminHome({ viewer }: { viewer: Viewer }) {
       right={period?.label}
       account={await getAccount(db, viewer)}
       title={title}
-      lead={period && deadlineText(period.deadlineAt, now)}
+      lead={period ? deadlineText(period.deadlineAt, now) : await firstMonthText(db, now)}
       leadIcon="calendar-clock"
       wide
     >

@@ -12,7 +12,7 @@ import { absensi } from "@/lib/report/calc";
 import { comparisonNotes, counted, coverage, hasExtra, pointCount, totalSource } from "@/lib/report/desa-cells";
 import { formatNumber } from "@/lib/report/format";
 import { desaSummary, unrecordedText } from "@/lib/report/sheet-text";
-import { EXTRA_ITEM, type ItemKey, type ReportFigures } from "@/lib/report/types";
+import { BULLET_SECTIONS, EXTRA_ITEM, type ItemKey, type ReportFigures } from "@/lib/report/types";
 import styles from "./desa-report.module.css";
 
 interface Page {
@@ -44,9 +44,7 @@ const PAGES: Page[] = [
     title: "Sensus",
     content: figures([...COLUMNS.sensusParts, COLUMNS.sensusTotal], (f) => [f.sensusRemarks]),
   },
-  { item: "pembangunan", title: "Update pembangunan", content: points("pembangunan") },
-  { item: "kendala", title: "Kendala / permasalahan", content: points("kendala") },
-  { item: "usulan", title: "Usulan / pertanyaan", content: points("usulan") },
+  ...BULLET_SECTIONS.map((item): Page => ({ item, title: ITEM_LABEL[item], content: points(item) })),
 ];
 /** Only when a kelompok wrote something there, and then with those kelompok only. */
 const EXTRA_PAGE: Page = { item: EXTRA_ITEM, title: ITEM_LABEL[EXTRA_ITEM], content: points(EXTRA_ITEM) };

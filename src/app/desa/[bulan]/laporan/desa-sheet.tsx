@@ -80,16 +80,16 @@ export function DesaPaper({ content }: { content: DesaSheetContent }) {
           </section>
         )}
         <section>
-          <PaperHeading icon={ITEM_ICON.pembangunan}>Update pembangunan</PaperHeading>
+          <PaperHeading icon={ITEM_ICON.pembangunan}>{ITEM_LABEL.pembangunan}</PaperHeading>
           <MergedPoints wide points={points.pembangunan} />
         </section>
         <div className={styles.two}>
           <section>
-            <PaperHeading icon={ITEM_ICON.kendala}>Kendala</PaperHeading>
+            <PaperHeading icon={ITEM_ICON.kendala}>{ITEM_LABEL.kendala}</PaperHeading>
             <MergedPoints points={points.kendala} />
           </section>
           <section>
-            <PaperHeading icon={ITEM_ICON.usulan}>Usulan / pertanyaan</PaperHeading>
+            <PaperHeading icon={ITEM_ICON.usulan}>{ITEM_LABEL.usulan}</PaperHeading>
             <MergedPoints points={points.usulan} />
           </section>
         </div>

@@ -8,9 +8,7 @@ import { assertAllowed, canChangeWhileLocked, canManageSettings, type Viewer } f
 /** Every setting with its type and default. Add a line here for a new one; no migration needed. */
 const schema = {
   /** First month that has a report, as `YYYY-MM`. */
-  firstMonth: z.string().regex(/^20\d\d-(0[1-9]|1[0-2])$/).default("2026-12"),
-  /** How long "Perbaiki" stays possible after the KI approves. */
-  graceMinutes: z.number().int().min(0).max(1440).default(120),
+  firstMonth: z.string().regex(/^20\d\d-(0[1-9]|1[0-2])$/).default("2027-01"),
   /** Prefilled deadline: this day of the following month, Sydney time. */
   deadlineDay: z.number().int().min(1).max(28).default(7),
   deadlineTime: z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/).default("23:59"),
