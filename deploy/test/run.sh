@@ -205,6 +205,21 @@ grep -q "WhatsApp sending is now off" <<<"$sending" || fail "A restore keeps sen
 on "laporan restore $night --yes" >/dev/null
 ok "restored, with every row and file as before"
 
+step "The KI's signature comes back too"
+sql "update reports set status = 'approved', approved_at = now() where kelompok_id = (select id from kelompok where slug = 'uji-3');
+insert into report_signatures (report_id, revision, approved_at, signed_by, signer_name, signature)
+  select r.id, r.revision, r.approved_at, u.id, u.name, '[[100, 250, 900, 260]]' from reports r join kelompok k on k.id = r.kelompok_id, users u where k.slug = 'uji-3' and u.username = 'imam-uji-3'"
+signed() { web -f -H "$(as penerobos-uji-3)" "$site/laporan/uji-3/$month/lembar" | grep -c 'M100 250L900 260'; }
+[ "$(signed)" != 0 ] || fail "The report does not show the signature"
+row=$(sql "select * from report_signatures")
+with=$(on "laporan backup signed")
+sql "delete from report_signatures"
+[ "$(signed || true)" = 0 ] || fail "The signature is still there"
+on "laporan restore $with --yes" >/dev/null
+[ "$(sql "select * from report_signatures")" = "$row" ] && [ "$(signed)" != 0 ] || fail "The signature did not come back"
+on "laporan restore $night --yes" >/dev/null
+ok "a signature is in the backup, and under its report after a restore"
+
 step "Demo accounts"
 hash=$(pnpm exec tsx -e 'import("./src/lib/auth/password").then(async (m) => console.log(await m.hashPassword("contoh-saja")))')
 sql "insert into users (username, name, level, password_hash) values ('demo', 'Contoh Admin', 'admin', '$hash')"
