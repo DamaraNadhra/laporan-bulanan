@@ -1,27 +1,15 @@
 # Sets up a virtual machine like the server we would rent and runs the real thing on it: setup, deploys, a restore, a reboot.
-# Only for changes that can break that, because it takes a while. By hand: Actions, Server test, Run workflow.
+# It takes 25 minutes of the GitHub allowance, so it starts by itself only for changes to the server setup. By hand: Actions,
+# Server test, Run workflow, for example for a migration that changes existing data.
 name: Server test
 
 on:
   pull_request:
     paths:
       - .github/workflows/server-test.yml
-      - .github/workflows/deploy.yml
       - deploy/**
       - docker-compose.prod.yml
       - Dockerfile
-      - drizzle/**
-      - package.json
-      - pnpm-lock.yaml
-      - next.config.ts
-      - scripts/migrate.ts
-      - scripts/user-create.ts
-      - src/start.ts
-      - src/instrumentation.ts
-      - src/lib/seed.ts
-      - src/lib/storage.ts
-      - src/lib/db/**
-      - workers/**
   workflow_dispatch:
     inputs:
       memory:

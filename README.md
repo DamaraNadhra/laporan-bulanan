@@ -72,7 +72,7 @@ While `pnpm dev:local` runs, http://localhost:3100/komponen shows every base com
 - **Deploys:** merging to `main` goes live once CI has passed, but only after someone sets `DEPLOY_HOST`. Until then the Deploy workflow does nothing.
 - **Demo data:** production sets `SEED_DEMO_DATA=never`. The app then does not start with a demo account in the database.
 - **Backups:** the database and the uploaded files, every night and before every deploy.
-- **The Server test workflow** does all of it on a virtual machine: setup, first start, an update, two failed updates, a restore and a reboot. It runs when files that matter for this change.
+- **The Server test workflow** does all of it on a virtual machine: setup, first start, an update, two failed updates, a restore and a reboot. It starts by itself only for changes to the server setup; for a risky migration, start it by hand.
 
 Never put real passwords, the default password pattern, names or phone numbers in this repo. Admin fills in the pattern under Pengaturan, and it stays in the database.
 
