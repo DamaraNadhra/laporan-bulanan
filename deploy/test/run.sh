@@ -34,6 +34,34 @@ fingerprint() {
   root "cd /var/lib/docker/volumes/laporan_files/_data && find . -type f -print0 | sort -z | xargs -0 sha256sum"
 }
 
+# measure <name>: notes twice a second how much memory is free, until "measured". Also what is in swap, how much came back
+# from it, and how long everything stood still because of it.
+measure() {
+  measuring=$1
+  lost_before=$(lost)
+  timeout 60 ssh server 'cat >measure.sh' <<'EOF'
+rm -f measure.stop
+while [ ! -e measure.stop ]; do
+  echo "machine $(free -m | awk '/^Mem/ {m = $7} /^Swap/ {print m, $3}') $(awk '$1 == "pswpin" {print $2}' /proc/vmstat) $(sed -n 's/^full.*total=//p' /proc/pressure/memory)"
+  sleep 0.5
+done &
+while [ ! -e measure.stop ]; do docker stats --no-stream --format '{{.Name}} {{.MemUsage}}'; sleep 1; done
+wait
+EOF
+  ssh -n server "timeout 1200 bash measure.sh" >"$out/$1.log" 2>&1 &
+  sampler=$!
+  sleep 3
+}
+measured() {
+  on "touch measure.stop"
+  wait $sampler || true
+  echo $(($(lost) - lost_before)) >"$out/$measuring.killed"
+}
+# How often something was killed for lack of memory, or a container started again by itself.
+lost() {
+  root "journalctl -q --no-pager _TRANSPORT=kernel | grep -ci 'out of memory' || true; docker inspect -f '{{.RestartCount}}' \$(docker ps -aq)" | awk '{n += $1} END {print n + 0}'
+}
+
 # release <folder with a commit>: exactly what the Deploy workflow does, with the key it uses.
 release() { (cd "$1" && timeout 900 deploy/ship.sh server-actions </dev/null); }
 # change <from> <to> <message>: a copy of a version, to change and commit.
@@ -161,7 +189,9 @@ migration "$new" 'create table "uji_deploy" ("id" integer primary key);'
 version=$(commit "$new" "An update with a migration")
 while true; do web -o /dev/null -w '%{http_code} %{time_total}\n' $site/api/health || echo "000 0"; sleep 0.3; done >"$out/during.log" 2>&1 &
 visitor=$!
+measure update
 release "$new"
+measured
 kill $visitor
 [ "$(running)" = "$version" ] || fail "The new version does not run"
 [ "$(sql "select to_regclass('uji_deploy') is not null")" = t ] || fail "The migration did not run"
@@ -245,51 +275,111 @@ ok "everything comes back by itself"
 
 step "Memory and speed under load"
 pnpm exec tsx deploy/test/photos.ts "$out"
+heif-enc -q 50 "$out/biasa.jpg" -o "$out/biasa.heic" >/dev/null
 for quality in 60 50 40 30 20; do
   heif-enc -q $quality "$out/besar.jpg" -o "$out/besar.heic" >/dev/null
   [ "$(stat -c %s "$out/besar.heic")" -gt 10000000 ] || break
 done
-ls -la "$out"/besar.*
-idle=$(on "free -m" | awk '/^Mem/ {print $7}')
-ssh server 'cat >load.sh' <<'EOF'
-while [ ! -e load.stop ]; do free -m | awk '/^Mem/ {m = $7} /^Swap/ {print "machine", m, $3}'; sleep 0.5; done &
-while [ ! -e load.stop ]; do docker stats --no-stream --format '{{.Name}} {{.MemUsage}}'; done
-wait
-EOF
-ssh -n server "timeout 600 bash load.sh" >"$out/load.log" 2>&1 &
-sampler=$!
-sleep 5
-pdfs() { for _ in 1 2 3 4; do web -fo /dev/null -w 'pdf %{time_total}\n' -H "$(as penerobos-uji-1)" "$site/laporan/uji-1/$month/lembar/pdf"; done; }
-{
-  for _ in 1 2 3; do echo "jpeg $(photo uji-1 "$out/besar.jpg")"; done >"$out/t1" & a=$!
-  for _ in 1 2 3; do echo "heic $(photo uji-2 "$out/besar.heic")"; done >"$out/t2" & b=$!
-  pdfs >"$out/t3" & c=$!
-  pdfs >"$out/t4" & d=$!
-  notulen "Uji beban" >/dev/null & f=$!
-  for p in $a $b $c $d $f; do wait "$p" || true; done
+ls -la "$out"/{biasa,besar}.*
+# A minute after the reboot, with nobody there.
+measure idle
+sleep 60
+measured
+
+pdf() { web -o /dev/null -w 'pdf %{http_code} %{time_total}\n' -H "$1" "$site/laporan/uji-1/$month/lembar/pdf" || true; }
+photos() { for _ in 1 2 3; do echo "$1 $(photo "$2" "$3")"; done; }
+# load <name> <work>: does the work while someone else opens the report every second.
+load() {
+  local cookie visitor
+  cookie=$(as penerobos-uji-1)
+  measure "$1"
+  while true; do web -m 60 -o /dev/null -w 'page %{http_code} %{time_total}\n' -H "$cookie" "$site/laporan/uji-1/$month" || true; sleep 1; done >"$out/$1.pages" 2>/dev/null &
+  visitor=$!
+  "$2" >"$out/$1.txt"
+  kill $visitor
+  measured
+  cat "$out/$1.pages" >>"$out/$1.txt"
+  grep -v '^page' "$out/$1.txt" || true
 }
-on "touch load.stop"
-wait $sampler
-cat "$out"/t[1-4]
-# Told at the very end, so the last step still runs.
-heavy=$(grep -hEv '^(jpeg|heic) 200 |^pdf ' "$out"/t[1-4] || true)
-heavy+=$(root "dmesg" | grep -i "out of memory" || true)
+# Two people with three photos from their phone each, while someone downloads the PDF twice.
+ordinary() {
+  photos jpeg uji-1 "$out/biasa.jpg" & local a=$!
+  photos heic uji-2 "$out/biasa.heic" & local b=$!
+  { sleep 3; pdf "$(as penerobos-uji-1)"; pdf "$(as penerobos-uji-1)"; } & local c=$!
+  wait $a $b $c || true
+}
+# Far more than a normal month, in one minute.
+extreme() {
+  photos jpeg uji-1 "$out/besar.jpg" & local a=$!
+  photos heic uji-2 "$out/besar.heic" & local b=$!
+  for _ in 1 2 3 4; do pdf "$(as penerobos-uji-1)"; done & local c=$!
+  for _ in 1 2 3 4; do pdf "$(as penerobos-uji-1)"; done & local d=$!
+  echo "notulen $(notulen "Uji beban")" & local e=$!
+  wait $a $b $c $d $e || true
+}
+load ordinary ordinary
+# A linked WhatsApp number cannot be tested here. This takes the memory it might need, and keeps using it.
+ssh -n server "rm -f number.stop; timeout 900 python3 -c '
+import os, time
+size = 400 << 20
+held = bytearray(size)
+for i in range(0, size, 1 << 20): held[i:i + (1 << 20)] = os.urandom(1 << 20)
+while not os.path.exists(\"number.stop\"):
+    held[::4096] = os.urandom(size // 4096)
+    time.sleep(1)
+'" >"$out/held.log" 2>&1 &
+number=$!
+sleep 15
+load number ordinary
+on "touch number.stop"
+wait $number || true
+sql "delete from report_photos where original_name like 'biasa%'"
+load extreme extreme
+
+# highest <file> <first word> <column>, lowest likewise, and the times of one kind of request.
+highest() { awk -v n="$2" -v c="$3" '$1 == n && $c > max {max = $c} END {printf "%d", max}' "$out/$1.log"; }
+lowest() { awk -v n="$2" -v c="$3" '$1 == n && (min == "" || $c < min) {min = $c} END {printf "%d", min}' "$out/$1.log"; }
+grown() { awk -v c="$2" '$1 == "machine" {if (first == "") first = $c; last = $c} END {printf "%d", last - first}' "$out/$1.log"; }
+used() { awk -v n="laporan-$2-1" '$1 == n {v = $2 + 0; if ($2 ~ /GiB/) v *= 1024; if (v > max) max = v} END {printf "%d", max}' "$out/$1.log"; }
+times() { [ ! -e "$out/$1.txt" ] || awk -v n="$2" '$1 == n {printf "%.0f ", $3}' "$out/$1.txt"; }
+pages() { [ ! -e "$out/$1.txt" ] || awk '$1 == "page" {print $3}' "$out/$1.txt" | sort -n | awk '{v[NR] = $1} END {if (NR) printf "%.1f, at most %.1f", v[int((NR + 1) / 2)], v[NR]}'; }
+row() { local name=$1; shift; printf '| %s |' "$name"; for when in update idle ordinary number extreme; do printf ' %s |' "$("$@" $when)"; done; echo; }
+free_() { lowest "$1" machine 2; }
+swap() { highest "$1" machine 3; }
+back() { echo $(($(grown "$1" 4) * 4 / 1024)); }
+stalled() { echo $(($(grown "$1" 5) / 1000000)); }
+app() { used "$1" app; }
+waha() { used "$1" waha; }
+postgres() { used "$1" postgres; }
+caddy() { used "$1" caddy; }
+jpegs() { times "$1" jpeg; }
+heics() { times "$1" heic; }
+pdfs() { times "$1" pdf; }
+killed() { cat "$out/$1.killed"; }
 {
-  echo "### Memory on a server with $(root "free -m" | awk '/^Mem/ {print $2}') MB and 2 processors"
+  echo "### A server with $(root "free -m" | awk '/^Mem/ {print $2}') MB and $(root nproc) processor(s), $(root "lscpu" | sed -n 's/^Model name: *//p')"
   echo
-  echo "| | |"
-  echo "| --- | --- |"
-  echo "| Free when idle | $idle MB |"
-  echo "| Least free under load | $(awk '$1 == "machine" && (min == "" || $2 < min) {min = $2} END {print min}' "$out/load.log") MB |"
-  echo "| Most swap used | $(awk '$1 == "machine" && $3 > max {max = $3} END {print max + 0}' "$out/load.log") MB |"
-  for name in app waha postgres caddy; do
-    echo "| Most used by $name | $(awk -v n="laporan-$name-1" '$1 == n {v = $2 + 0; if ($2 ~ /GiB/) v *= 1024; if (v > max) max = v} END {printf "%d", max}' "$out/load.log") MB |"
-  done
-  echo "| Seconds for a 48 megapixel JPEG | $(awk '$1 == "jpeg" {printf "%.0f ", $3}' "$out/t1") |"
-  echo "| Seconds for a 48 megapixel HEIC | $(awk '$1 == "heic" {printf "%.0f ", $3}' "$out/t2") |"
-  echo "| Seconds for a PDF | $(awk '{printf "%.0f ", $2}' "$out/t3" "$out/t4") |"
-  echo "| Disk used | $(root "df -h --output=used /" | tail -n 1 | xargs) |"
+  echo "| | Update | Idle | Ordinary use | The same and 400 MB for a linked number | Extreme |"
+  echo "| --- | --- | --- | --- | --- | --- |"
+  row "Least memory free, MB" free_
+  row "Most swap used, MB" swap
+  row "Read back from swap, MB" back
+  row "Everything waited for memory, seconds" stalled
+  row "Most used by app, MB" app
+  row "Most used by waha, MB" waha
+  row "Most used by postgres, MB" postgres
+  row "Most used by caddy, MB" caddy
+  row "Seconds for a JPEG" jpegs
+  row "Seconds for a HEIC" heics
+  row "Seconds for a PDF" pdfs
+  row "Seconds to open a report meanwhile" pages
+  row "Killed or restarted" killed
+  echo
+  echo "Disk used: $(root "df -h --output=used /" | tail -n 1 | xargs)"
 } | tee "$out/memory.md"
+# Told at the very end, so the last step still runs.
+heavy=$(grep -hEv '^(jpeg|heic|pdf|page) 200 |^notulen 201$' "$out"/{ordinary,number,extreme}.txt || true)
+heavy+=$(cat "$out"/{update,idle,ordinary,number,extreme}.killed | grep -v '^0$' || true)
 
 step "Going back by hand"
 before=$(fingerprint)

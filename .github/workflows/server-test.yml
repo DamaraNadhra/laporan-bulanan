@@ -1,32 +1,23 @@
 # Sets up a virtual machine like the server we would rent and runs the real thing on it: setup, deploys, a restore, a reboot.
-# Only for changes that can break that, because it takes a while. By hand: Actions, Server test, Run workflow.
+# It takes 25 minutes of the GitHub allowance, so it starts by itself only for changes to the server setup. By hand: Actions,
+# Server test, Run workflow, for example for a migration that changes existing data.
 name: Server test
 
 on:
   pull_request:
     paths:
       - .github/workflows/server-test.yml
-      - .github/workflows/deploy.yml
       - deploy/**
       - docker-compose.prod.yml
       - Dockerfile
-      - drizzle/**
-      - package.json
-      - pnpm-lock.yaml
-      - next.config.ts
-      - scripts/migrate.ts
-      - scripts/user-create.ts
-      - src/start.ts
-      - src/instrumentation.ts
-      - src/lib/seed.ts
-      - src/lib/storage.ts
-      - src/lib/db/**
-      - workers/**
   workflow_dispatch:
     inputs:
       memory:
         description: Memory of the machine in MB
-        default: "4096"
+        default: "2048"
+      processors:
+        description: Processors of the machine
+        default: "1"
       old:
         description: Version to deploy first (empty for main before this change)
         default: ""
@@ -43,7 +34,8 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 50
     env:
-      VM_MEMORY: ${{ inputs.memory || '4096' }}
+      VM_MEMORY: ${{ inputs.memory || '2048' }}
+      VM_PROCESSORS: ${{ inputs.processors || '1' }}
       OLD: ${{ inputs.old }}
     steps:
       - uses: actions/checkout@v4
@@ -78,5 +70,6 @@ jobs:
             tmp/server-test/*.pdf
             tmp/server-test/*.md
             tmp/server-test/*.log
+            tmp/server-test/*.txt
           if-no-files-found: ignore
           retention-days: 7

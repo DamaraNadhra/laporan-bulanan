@@ -8,30 +8,53 @@ The server runs four programs: the app, its database (Postgres), our own WhatsAp
 
 | What | Which | Price |
 | --- | --- | --- |
-| Server | DigitalOcean, Basic Droplet, Regular, **4 GB memory, 2 vCPU, 80 GB**, region Sydney, Ubuntu 26.04 LTS | US$24.00 a month |
-| Copies of the whole server | DigitalOcean's weekly backups, 20% of the server's price | US$4.80 a month |
+| Server | DigitalOcean, Basic Droplet, Regular, **2 GB memory, 1 vCPU, 50 GB**, region Sydney, Ubuntu 26.04 LTS | US$12.00 a month |
+| Copies of the whole server | DigitalOcean's weekly backups, 20% of the server's price | US$2.40 a month |
 | Domain | Any `.com`, for example from Cloudflare or Porkbun | US$11 to 12 a year |
 
-**About US$30 a month in total, plus tax** (DigitalOcean adds 12% VAT for a customer in Indonesia, or 10% GST in Australia). Prices read on 26 December 2026: [servers](https://www.digitalocean.com/pricing/droplets), [backups](https://www.digitalocean.com/pricing/backups), [Cloudflare domains](https://pricing.registrar.cloudflare.com/), [Porkbun domains](https://porkbun.com/tld/com), [tax](https://docs.digitalocean.com/platform/billing/taxes/). A `.com.au` needs an Australian business behind it, such as an ABN.
+**About US$15 a month in total, plus tax** (DigitalOcean adds 12% VAT for a customer in Indonesia, or 10% GST in Australia). Prices read on 26 and 28 December 2026: [servers](https://www.digitalocean.com/pricing/droplets), [backups](https://www.digitalocean.com/pricing/backups), [Cloudflare domains](https://pricing.registrar.cloudflare.com/), [Porkbun domains](https://porkbun.com/tld/com), [tax](https://docs.digitalocean.com/platform/billing/taxes/). A `.com.au` needs an Australian business behind it, such as an ABN.
 
 - **A server of its own.** Never the wa-leads server: the setup script refuses to run there.
 - **Any provider works** that rents out Ubuntu 26.04 on an ordinary (x86) processor and lets you in as `root` with an SSH key.
 - **DigitalOcean** is what wa-leads already runs on. Sydney is close to the people who use the app.
 
-### Why 4 GB
+### Why 2 GB is enough
 
-Checking a photo loads two models, and every PDF starts a browser. Both need memory for a short while. Measured on 26 December 2026 in a virtual machine with 4 GB (3.9 GB usable) and 2 processors, with six 48 megapixel photos, eight PDFs and a 24 MB upload within the same minute. That is far busier than a normal month.
+Checking a photo loads two models, and every PDF starts a browser. Both need memory for a short while. Measured on 28 December 2026 with the server test, on a virtual machine with 2 GB (1.9 GB usable), 1 processor and a 50 GB disk:
 
-| | |
-| --- | --- |
-| In use when nothing happens | 1.0 GB |
-| In use at the busiest moment | 2.4 GB |
-| Most by the app, and by WhatsApp without a number | 2.1 GB and 0.7 GB |
-| One 48 megapixel photo, with everything else going on | 11 to 28 seconds |
-| One PDF, with everything else going on | 3 to 7 seconds |
-| Disk after setup and two versions of the app | 11 GB |
+- **Ordinary use:** two people send three ordinary phone photos each (12 megapixels), while someone downloads two PDFs and someone else opens the report every second. With about eight kelompok and one report a month each, that is a busy moment.
+- **Extreme:** six 48 megapixel photos, eight PDFs and a 24 MB upload within the same minute.
 
-A 2 GB server would run out at such a moment. 4 GB leaves 1.5 GB to spare, also for a linked WhatsApp number, which was not measured.
+| | Nobody there | Ordinary use | The same, with 400 MB held for a linked number | Extreme |
+| --- | --- | --- | --- | --- |
+| Least memory available | 1.1 GB | 0.6 GB | 0.4 GB | 0.4 GB |
+| Most swap used, of 2 GB | 0 | 0.7 GB | 1.0 GB | 1.2 GB |
+| One photo | | 11 to 31 seconds | 10 to 30 seconds | 15 to 48 seconds |
+| One PDF | | 4 and 16 seconds | 5 and 15 seconds | 6 to 12 seconds |
+| Opening a report meanwhile | | 0.2 seconds, at most 2.8 | 0.2 seconds, at most 2.4 | 0.3 seconds, at most 2.2 |
+
+Nothing was killed for lack of memory and no request failed. Deploys, going back, a restore and a reboot work at this size too. Setup and two versions of the app take 11 GB of disk.
+
+- **The 2 GB of swap is part of it.** `setup-server.sh` makes it. At busy moments, memory that WhatsApp is not using goes there.
+- **A linked WhatsApp number was not measured.** The test held 400 MB for it and kept using it. That fits during ordinary use; it was not tried together with the extreme load. [WAHA's makers](https://waha.devlike.pro/docs/overview/faq/) recommend 4 GB and 2 processors even for one number.
+- **Photos and PDFs are slower than on 4 GB with 2 processors,** where a 48 megapixel photo took 11 to 25 seconds and a PDF 3 to 7. A rented processor can be slower than the one in the test.
+
+### Moving up to 4 GB
+
+Worth it when a program is killed for lack of memory, when WhatsApp keeps losing its connection while people send photos, or when people find it too slow. Look with:
+
+```bash
+ssh root@<ip> "free -m; journalctl -q --no-pager _TRANSPORT=kernel | grep -i 'out of memory'"   # no line about "out of memory" is good
+```
+
+The next size is 4 GB, 2 vCPU for US$24.00 a month. The data, the address and all settings stay. The app is offline while DigitalOcean moves the server: they say to allow a minute for every GB of disk in use, and that it is usually faster.
+
+1. `ssh deploy@<ip> laporan backup`, and take a snapshot in DigitalOcean's control panel, as they advise.
+2. `ssh root@<ip> shutdown -h now`.
+3. In the control panel, open the server, choose **Resize**, and tick **Downscale anytime by keeping the storage size fixed**, so that only CPU and memory change. A disk that has grown cannot shrink, and then the server can never go back to the small plan.
+4. Pick the 4 GB, 2 vCPU plan, resize, and switch the server on. Everything starts by itself. `ssh deploy@<ip> laporan check` should say "All good."
+
+Going back down works the same way. [DigitalOcean's explanation](https://docs.digitalocean.com/products/droplets/how-to/resize/)
 
 ## Who does what
 
@@ -141,6 +164,6 @@ Log in with `ssh deploy@<ip>`. `laporan` alone lists every command.
 
 ## How this was tested
 
-The Server test workflow starts a virtual machine with this size and Ubuntu version and does all of the above on it. It sets the server up, deploys, and logs in as the first admin in a real browser. It then deploys a newer version over it, one that does not start and one whose migration fails. It deletes everything and restores it from the backup, tries to start with a demo account, and reboots. It runs when files that matter for this change, or by hand under Actions.
+The Server test workflow starts a virtual machine with this size and Ubuntu version and does all of the above on it. It sets the server up, deploys, and logs in as the first admin in a real browser. It then deploys a newer version over it, one that does not start and one whose migration fails. It deletes everything and restores it from the backup, tries to start with a demo account, and reboots. It starts by itself when `deploy/`, the `Dockerfile`, `docker-compose.prod.yml` or the test itself changes. Start it by hand, under Actions, for a migration that changes existing data or tightens a column. Skip it for one that only adds a table or an optional column. Each run takes about 25 minutes of the GitHub allowance.
 
 Not tested, because it needs the real thing: a certificate from Let's Encrypt, the DNS record, the Deploy workflow reaching a server over the internet, moving to a second server, and a linked WhatsApp number.
