@@ -1,5 +1,6 @@
 import { KelancaranFigures } from "@/components/paper/kelancaran";
 import { Missing, Paper, PaperHeading, Points, Remark } from "@/components/paper/paper";
+import { People } from "@/components/paper/people";
 import { Icon, ITEM_ICON } from "@/components/ui/icons";
 import type { SheetView } from "@/lib/data/sheet";
 import { FIGURE_LABEL, ITEM_LABEL } from "@/lib/labels";
@@ -7,9 +8,12 @@ import { absensi, desaTotals, infaq, sensusTotal } from "@/lib/report/calc";
 import { earlierLine, NO_PREVIOUS } from "@/lib/report/compare";
 import { sheetSummary, unrecordedText } from "@/lib/report/sheet-text";
 import { formatNumber, formatPercent } from "@/lib/report/format";
-import { ABSENSI_FIELDS, BULLET_SECTIONS, EXTRA_ITEM, SENSUS_FIELDS, type AbsensiField, type ReportFigures } from "@/lib/report/types";
+import { ABSENSI_FIELDS, EXTRA_ITEM, type AbsensiField, type ReportFigures } from "@/lib/report/types";
 import { formatDate } from "@/lib/time";
 import styles from "./report-sheet.module.css";
+
+/** The client's own words for an item with nothing to report. */
+const NONE = "Belum ada.";
 
 type AbsensiPercent = Record<AbsensiField, number | null>;
 
@@ -51,13 +55,14 @@ export function AbsensiBars({ people, percent, before, unit = "orang" }: { peopl
   );
 }
 
-/** Design A's "Lembar A4": everything one kelompok reported, on one page. */
+/** Everything one kelompok reported, on one page. It opens the way the client drew his own report, like the desa sheet. */
 export function ReportSheet({ sheet, figures, draft }: { sheet: SheetView; figures: ReportFigures; draft: boolean }) {
   const { report, lastMonth, lastYear } = sheet;
   const a = absensi(figures);
   const i = infaq(figures);
-  const s = sensusTotal(figures);
+  const totals = desaTotals([figures]);
   const earlier = [lastMonth, lastYear].filter((c) => c !== null);
+  const earlierPeople = earlier.map((c) => earlierLine("sensus", totals.sensus?.total ?? null, sensusTotal(c.figures) ?? 0, c.label));
   const people = a && [a.hadir, a.terlambat, a.izin, a.tanpaKeterangan];
   const gap = a && unrecordedText(a);
   return (
@@ -77,9 +82,17 @@ export function ReportSheet({ sheet, figures, draft }: { sheet: SheetView; figur
         </>
       }
     >
-      <KelancaranFigures totals={desaTotals([figures])} />
+      <section className={styles.figures}>
+        <PaperHeading icon={ITEM_ICON.sensus}>Jumlah jamaah</PaperHeading>
+        {totals.sensus ? <People split sensus={totals.sensus} changes={earlierPeople} /> : <Missing />}
+        {figures.sensusRemarks && <Remark>{figures.sensusRemarks}</Remark>}
+      </section>
 
-      <section>
+      <div className={styles.ruled}>
+        <KelancaranFigures totals={totals} />
+      </div>
+
+      <section className={styles.figures}>
         <div className={styles.headingRow}>
           <PaperHeading icon={ITEM_ICON.absensi}>
             {a ? `Absensi, total ${formatNumber(a.total)} jamaah` : ITEM_LABEL.absensi}
@@ -109,52 +122,37 @@ export function ReportSheet({ sheet, figures, draft }: { sheet: SheetView; figur
         )}
       </section>
 
-      <div className={styles.two}>
-        <section>
-          <PaperHeading icon={ITEM_ICON.infaq}>{ITEM_LABEL.infaq}</PaperHeading>
-          {i ? (
-            <>
-              <Line name="Wajib infaq" value={`${formatNumber(i.wajib)} orang`} />
-              <Line name={`Infaq, ${formatNumber(i.infaq)} orang`} value={formatPercent(i.infaqPct)} />
-              <Line name={`Tidak infaq, ${formatNumber(i.tidakInfaq)} orang`} value={formatPercent(i.tidakInfaqPct)} />
-              {earlier.map((c) => (
-                <p key={c.label} className={styles.before}>
-                  {c.label}: infaq {formatPercent(c.figures.infaqPct ?? 0)} dari {formatNumber(c.figures.wajibInfaq ?? 0)} orang
-                </p>
-              ))}
-            </>
-          ) : (
-            <Missing />
-          )}
-          {figures.infaqRemarks && <Remark>{figures.infaqRemarks}</Remark>}
-        </section>
-        <section>
-          <PaperHeading icon={ITEM_ICON.sensus}>{s === null ? ITEM_LABEL.sensus : `Sensus, total ${formatNumber(s)} jiwa`}</PaperHeading>
-          {s === null ? (
-            <Missing />
-          ) : (
-            <>
-              {SENSUS_FIELDS.map((field) => (
-                <Line key={field} name={FIGURE_LABEL[field]} value={formatNumber(figures[field] ?? 0)} />
-              ))}
-              {earlier.map((c) => (
-                <p key={c.label} className={styles.before}>
-                  {earlierLine("sensus", s, sensusTotal(c.figures) ?? 0, c.label)}
-                </p>
-              ))}
-            </>
-          )}
-          {figures.sensusRemarks && <Remark>{figures.sensusRemarks}</Remark>}
-        </section>
-      </div>
+      <section className={styles.figures}>
+        <PaperHeading icon={ITEM_ICON.infaq}>{i ? `Infaq, ${formatNumber(i.wajib)} orang wajib infaq` : ITEM_LABEL.infaq}</PaperHeading>
+        {i ? (
+          <div className={styles.bars}>
+            <Line name={`Infaq, ${formatNumber(i.infaq)} orang`} value={formatPercent(i.infaqPct)} />
+            <Line name={`Tidak infaq, ${formatNumber(i.tidakInfaq)} orang`} value={formatPercent(i.tidakInfaqPct)} />
+            {earlier.map((c) => (
+              <p key={c.label} className={styles.before}>
+                {c.label}: infaq {formatPercent(c.figures.infaqPct ?? 0)} dari {formatNumber(c.figures.wajibInfaq ?? 0)} orang
+              </p>
+            ))}
+          </div>
+        ) : (
+          <Missing />
+        )}
+        {figures.infaqRemarks && <Remark>{figures.infaqRemarks}</Remark>}
+      </section>
 
-      <div className={styles.three}>
-        {BULLET_SECTIONS.map((section) => (
-          <section key={section}>
-            <PaperHeading icon={ITEM_ICON[section]}>{ITEM_LABEL[section]}</PaperHeading>
-            <Points item={figures[section]} />
-          </section>
-        ))}
+      <div className={styles.lists}>
+        <section>
+          <PaperHeading icon={ITEM_ICON.pembangunan}>Update pembangunan</PaperHeading>
+          <Points item={figures.pembangunan} none={NONE} />
+        </section>
+        <section>
+          <PaperHeading icon={ITEM_ICON.kendala}>{ITEM_LABEL.kendala}</PaperHeading>
+          <Points item={figures.kendala} none={NONE} />
+        </section>
+        <section>
+          <PaperHeading icon={ITEM_ICON.usulan}>Usulan / pertanyaan</PaperHeading>
+          <Points item={figures.usulan} none={NONE} />
+        </section>
       </div>
 
       {figures[EXTRA_ITEM].points.length > 0 && (

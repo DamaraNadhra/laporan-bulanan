@@ -353,20 +353,21 @@ describe("Rarotonga, 21 hours behind Sydney in summer", () => {
 
   it("reminds the penerobos and the KI there on the last day", async () => {
     const raro = await createKelompok(w.db, w.admin, { name: "Rarotonga", timezone: zoneThere, desaId: w.barat.id });
-    await addUser(w.db, "penerobos-rarotonga", { level: "kelompok", role: "penerobos", kelompokId: raro.id, phone: "68255123" });
+    await addUser(w.db, "penerobos-rarotonga", { level: "kelompok", role: "penerobos", kelompokId: raro.id, phone: "68200123" });
     // 6 April, 09:30 in Rarotonga. The deadline is there on 7 April at 03:59.
     await queueReminders(w.db, new Date("2027-04-06T19:30:00Z"));
     const [message] = await w.db.select().from(messageOutbox);
-    expect(message).toMatchObject({ kind: "remind_penerobos", toPhone: "68255123" });
+    expect(message).toMatchObject({ kind: "remind_penerobos", toPhone: "68200123" });
     expect(message?.key).toContain(":0-days:");
   });
 });
 
+// No number there begins with 0, so this one is nobody's.
 it("reads numbers from the Cook Islands", () => {
-  expect(parsePhone("55 123", "682")).toBe("68255123");
-  expect(parsePhone("+682 55 123", "61")).toBe("68255123");
+  expect(parsePhone("00 123", "682")).toBe("68200123");
+  expect(parsePhone("+682 00 123", "61")).toBe("68200123");
   expect(parsePhone("0400 000 000", "682")).toBeNull();
-  expect(formatPhone("68255123")).toBe("+682 55 123");
+  expect(formatPhone("68200123")).toBe("+682 00 123");
 });
 
 it("the demo data has the eight kelompok of Desa Timur", async () => {

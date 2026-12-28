@@ -74,6 +74,18 @@ describe("desa totals", () => {
     expect(t.absensi).toMatchObject({ total: 400, hadir: 320, hadirPct: 80, izin: 80, izinPct: 20, counted: 2 });
   });
 
+  it("weighs the typed percentages, not the rounded people", () => {
+    const sizes = [64, 24, 36].map((wajibInfaq) => figures({ ...COMPLETE, wajibInfaq, infaqPct: 90 }));
+    // 58 + 22 + 32 of 124 people would be 90,3%.
+    expect(desaTotals(sizes).infaq).toMatchObject({ wajib: 124, infaq: 112, infaqPct: 90, tidakInfaq: 12, tidakInfaqPct: 10 });
+  });
+
+  it("misses nobody when every report makes 100%, also when the parts round to less", () => {
+    const thirds = { hadirPct: 33.3, terlambatPct: 33.3, izinPct: 33.4, tanpaKeteranganPct: 0 };
+    const t = desaTotals([figures({ ...COMPLETE, ...thirds, totalJamaah: 7 }), figures({ ...COMPLETE, totalJamaah: 9 })]);
+    expect(t.absensi).toMatchObject({ recordedPct: 100, unrecorded: 0 });
+  });
+
   it("leaves a kelompok out of an item it has not filled in", () => {
     const t = desaTotals([complete, figures({ wajibInfaq: 50, infaqPct: 50 })]);
     expect(t.absensi).toMatchObject({ total: 200, counted: 1 });
