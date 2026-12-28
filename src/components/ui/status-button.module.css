@@ -1,4 +1,5 @@
-.button {
+/* Named twice, so it wins from `Button` whichever of the two style files a page loads last. */
+.button[data-state] {
   display: grid;
 }
 
