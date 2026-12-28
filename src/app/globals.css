@@ -30,7 +30,12 @@
   --text-title: 2.5rem;
 
   --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+  --ease-in-out: cubic-bezier(0.77, 0, 0.175, 1);
   --ease-sheet: cubic-bezier(0.32, 0.72, 0, 1);
+  /* What can be pressed: the press itself, and its colours on hover. */
+  --respond:
+    transform 140ms var(--ease-out), background-color 160ms ease, border-color 160ms ease, color 160ms ease,
+    text-decoration-color 160ms ease;
 }
 
 @media (min-width: 800px) {
@@ -125,14 +130,5 @@ a {
 @media print {
   html {
     background: none;
-  }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  *,
-  *::before,
-  *::after {
-    transition-duration: 1ms !important;
-    animation-duration: 1ms !important;
   }
 }

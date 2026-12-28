@@ -24,6 +24,10 @@
   line-height: 1.3;
 }
 
+.board :is(th, td) {
+  transition: background-color 160ms ease;
+}
+
 .board th,
 .board td {
   padding: 11px 6px 11px 10px;
@@ -192,6 +196,17 @@
 
 .remark + .remark {
   margin-top: 6px;
+}
+
+/* One line across all kelompok is easy to lose halfway. */
+@media (hover: hover) and (pointer: fine) {
+  .board tbody tr:hover > :not([rowspan="4"]) {
+    background: color-mix(in srgb, var(--tint) 55%, var(--paper));
+  }
+
+  .board tbody tr:hover > .arrived {
+    background: var(--tint);
+  }
 }
 
 /* On a phone the names give their room to the columns. */

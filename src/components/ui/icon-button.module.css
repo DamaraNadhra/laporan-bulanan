@@ -6,7 +6,7 @@
   height: 44px;
   border-radius: var(--radius-small);
   color: var(--deep);
-  transition: transform 140ms var(--ease-out);
+  transition: var(--respond);
 }
 
 .button:active:not(:disabled) {

@@ -47,7 +47,7 @@ export default async function PhotosPage() {
       title={held.length ? `${held.length} foto menunggu keputusan Anda` : "Tidak ada foto yang menunggu"}
       lead="Foto yang meragukan ditahan di sini. Sebelum Anda terima, hanya Anda dan pengirimnya yang bisa melihat."
     >
-      <div className={styles.groups}>
+      <div data-enter="each" className={styles.groups}>
         {held.length > 0 && (
           <ul className={styles.cards}>
             {held.map((p) => (

@@ -1,14 +1,17 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { useState, useTransition } from "react";
+import { useEffect, useRef, useState, useTransition } from "react";
 import { changeReportAction, type PageAction } from "@/app/laporan/[kelompok]/[bulan]/actions";
 import { Button } from "@/components/ui/button";
+import { heading } from "@/components/ui/direction";
 import { TextArea } from "@/components/ui/field";
 import { Sheet, SheetClose } from "@/components/ui/sheet";
+import { StatusButton } from "@/components/ui/status-button";
 import { Warning } from "@/components/ui/warning";
 import { routes } from "@/lib/routes";
 import type { ServerReport } from "./save-queue";
+import { growFrom } from "./grow-page";
 import { useSaveQueue, type ReportName } from "./use-save-queue";
 import styles from "./report.module.css";
 
@@ -17,22 +20,43 @@ function useDecision({ kelompok, month }: Pick<ReportName, "kelompok" | "month">
   const router = useRouter();
   const [pending, start] = useTransition();
   const [error, setError] = useState<string | null>(null);
+  const [tries, setTries] = useState(0);
   const run = (action: PageAction, done?: () => void, before?: () => Promise<string | null>) =>
     start(async () => {
       let problem: string | null;
       try {
         problem = (await before?.()) ?? (await changeReportAction(kelompok, month, action)).error;
       } catch {
-        problem = "Sambungan terputus. Cek internet, lalu coba lagi.";
+        // Loading the page again would now lead to the browser's own error page, and this message would be gone.
+        setTries((n) => n + 1);
+        return setError("Sambungan terputus. Cek internet, lalu coba lagi.");
       }
       setError(problem);
+      setTries((n) => n + 1);
       if (problem === null) {
-        window.scrollTo(0, 0);
         if (done) return done();
+        window.scrollTo(0, 0);
       }
+      heading("stay");
       router.refresh();
     });
-  return { run, pending, error, router };
+  return { run, pending, error, tries, router };
+}
+
+/** One thing to do in a moment, unless the person has left by then. */
+function useSoon() {
+  const timer = useRef<ReturnType<typeof setTimeout>>(undefined);
+  const gone = useRef(false);
+  useEffect(() => {
+    gone.current = false;
+    return () => {
+      gone.current = true;
+      clearTimeout(timer.current);
+    };
+  }, []);
+  return (ms: number, act: () => void) => {
+    if (!gone.current) timer.current = setTimeout(act, ms);
+  };
 }
 
 const Problem = ({ children }: { children: string | null }) =>
@@ -42,29 +66,62 @@ const Problem = ({ children }: { children: string | null }) =>
     </Warning>
   );
 
+/** How long "Terkirim" stands in the button before the green page opens from it. */
+const SENT_MS = 550;
+const PULLED_MS = 450;
+
 export function SendButton({ name, report }: { name: ReportName; report: ServerReport }) {
-  const { run, pending, error, router } = useDecision(name);
+  const { run, pending, error, tries, router } = useDecision(name);
   const { queue } = useSaveQueue(name, report);
+  const [sent, setSent] = useState(false);
+  const soon = useSoon();
+  const button = useRef<HTMLDivElement>(null);
   const send = () =>
     run(
       { type: "submit", revision: report.revision },
-      () => router.push(routes.sent(name.kelompok, name.month)),
+      () => {
+        setSent(true);
+        soon(SENT_MS, () => {
+          if (button.current) growFrom(button.current);
+          router.push(routes.sent(name.kelompok, name.month), { transitionTypes: ["grow-page"] });
+        });
+      },
       async () => ((await queue?.flush()) === false ? "Masih ada isian yang belum tersimpan. Selesaikan dulu, lalu kirim." : null),
     );
   return (
     <div className={styles.stack}>
-      <Problem>{error}</Problem>
-      <Button icon="send" onClick={send} disabled={pending} aria-busy={pending}>
-        {pending ? "Sedang mengirim" : "Kirim ke KI"}
-      </Button>
+      {/* The same refusal again comes in again, so it is clear that the second try failed too. */}
+      <Problem key={tries}>{error}</Problem>
+      <div ref={button}>
+        <StatusButton icon="send" state={sent ? "done" : pending ? "pending" : "idle"} pendingLabel="Sedang mengirim" doneLabel="Terkirim" onClick={send}>
+          Kirim ke KI
+        </StatusButton>
+      </div>
     </div>
   );
 }
 
 export function PullBackButton({ name, approved }: { name: Pick<ReportName, "kelompok" | "month">; approved: boolean }) {
-  const { run, pending, error } = useDecision(name);
+  const { run, pending, error, tries, router } = useDecision(name);
+  const [open, setOpen] = useState(false);
+  const [pulled, setPulled] = useState(false);
+  const isOpen = useRef(false);
+  const soon = useSoon();
+  const show = (next: boolean) => {
+    isOpen.current = next;
+    setOpen(next);
+  };
+  // The page changes once the sheet is out of the way.
+  const showChanged = () => {
+    window.scrollTo(0, 0);
+    heading("stay");
+    router.refresh();
+  };
   return (
     <Sheet
+      open={open}
+      onOpenChange={show}
+      onClosed={() => pulled && showChanged()}
       title="Perbaiki laporan ini?"
       description={
         approved
@@ -78,14 +135,26 @@ export function PullBackButton({ name, approved }: { name: Pick<ReportName, "kel
       }
     >
       <div className={styles.stack}>
-        <Problem>{error}</Problem>
+        <Problem key={tries}>{error}</Problem>
         <div className={styles.choices}>
           <SheetClose>
             <Button tone="outline">Batal</Button>
           </SheetClose>
-          <Button onClick={() => run({ type: "pull_back" })} disabled={pending} aria-busy={pending}>
-            {pending ? "Sebentar" : "Ya, perbaiki"}
-          </Button>
+          <StatusButton
+            state={pulled ? "done" : pending ? "pending" : "idle"}
+            pendingLabel="Sebentar"
+            doneLabel="Bisa diperbaiki"
+            onClick={() =>
+              run({ type: "pull_back" }, () => {
+                setPulled(true);
+                // Someone may have closed the sheet while it was still busy.
+                if (isOpen.current) soon(PULLED_MS, () => show(false));
+                else showChanged();
+              })
+            }
+          >
+            Ya, perbaiki
+          </StatusButton>
         </div>
       </div>
     </Sheet>

@@ -2,11 +2,12 @@ import clsx from "clsx";
 import Link from "next/link";
 import type { ReactNode } from "react";
 import { Icon, type IconName } from "./icons";
+import { LinkArrow } from "./link-arrow";
 import styles from "./rows.module.css";
 
 /** A list of things with lines between them. */
 export function Rows({ children }: { children: ReactNode }) {
-  return <ul className={styles.rows}>{children}</ul>;
+  return <ul data-rows className={styles.rows}>{children}</ul>;
 }
 
 /** One line of a `Rows` list. With `href` the whole line is the link. */
@@ -45,13 +46,13 @@ export function Row({
         {detail && <span className={clsx(styles.detail, alert && styles.alert)}>{detail}</span>}
       </span>
       {end && <span className={styles.end}>{end}</span>}
-      {href && !children && <Icon name="chevron-right" size={20} />}
+      {href && !children && <LinkArrow />}
     </>
   );
   return (
     <li className={styles.row}>
       {href ? (
-        <Link className={clsx(styles.main, styles.link)} href={href}>
+        <Link data-wash className={clsx(styles.main, styles.link)} href={href}>
           {inside}
         </Link>
       ) : (

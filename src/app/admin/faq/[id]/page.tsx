@@ -25,7 +25,7 @@ export default async function OneFaqPage({ params }: PageProps<"/admin/faq/[id]"
       title={f.hidden ? "Sedang disembunyikan" : "Tampil untuk semua orang"}
       lead={f.hidden ? "Hanya admin yang melihat tanya jawab ini." : "Perubahan langsung terlihat setelah disimpan."}
     >
-      <div className={styles.groups}>
+      <div data-enter="each" className={styles.groups}>
         <ActionForm action={updateFaqAction.bind(null, f.id)} submit="Simpan perubahan">
           <FaqFields question={f.question} answer={f.answer} />
         </ActionForm>

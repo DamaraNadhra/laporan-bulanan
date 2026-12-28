@@ -1,6 +1,7 @@
 import Link from "next/link";
 import type { ReactNode } from "react";
 import { Icon, type IconName } from "./icons";
+import { LinkArrow } from "./link-arrow";
 import styles from "./item-card.module.css";
 
 /** An unfinished item: red, and a link to where it is filled in. */
@@ -14,7 +15,7 @@ export function ItemCard({ icon, name, hint, href }: { icon: IconName; name: str
         <strong className={styles.name}>{name}</strong>
         {hint}
       </span>
-      <Icon name="chevron-right" />
+      <LinkArrow size={22} />
     </Link>
   );
 }
@@ -42,11 +43,11 @@ export function SummaryLine({
         <strong>{value}</strong>
         {note && <span className={styles.summaryNote}>{note}</span>}
       </span>
-      {href && <Icon name="chevron-right" size={20} />}
+      {href && <LinkArrow />}
     </>
   );
   return href ? (
-    <Link className={styles.summary} href={href}>
+    <Link data-wash className={styles.summary} href={href}>
       {content}
     </Link>
   ) : (

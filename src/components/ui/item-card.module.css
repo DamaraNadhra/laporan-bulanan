@@ -3,13 +3,14 @@
   align-items: center;
   gap: 14px;
   min-height: 62px;
-  padding: 10px 16px;
+  padding: 8.5px 14.5px;
+  border: 1.5px solid transparent;
   border-radius: var(--radius-control);
   background: var(--danger-tint);
   color: var(--danger);
   text-decoration: none;
   -webkit-touch-callout: none;
-  transition: transform 140ms var(--ease-out);
+  transition: var(--respond);
 }
 
 .card:active {
@@ -52,6 +53,9 @@
 }
 
 .summaryName {
+  text-decoration: underline 2px transparent;
+  text-underline-offset: 4px;
+  transition: text-decoration-color 160ms ease;
   flex: 1;
 }
 
@@ -73,10 +77,11 @@ a.summary {
 }
 
 @media (hover: hover) and (pointer: fine) {
+  .card:hover {
+    border-color: var(--danger);
+  }
+
   a.summary:hover .summaryName {
-    text-decoration: underline;
     text-decoration-color: var(--mid);
-    text-decoration-thickness: 2px;
-    text-underline-offset: 4px;
   }
 }

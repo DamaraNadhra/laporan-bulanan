@@ -63,7 +63,7 @@ export default async function WhatsAppPage({ searchParams }: PageProps<"/admin/w
           : "Selama pengiriman mati, pesan hanya dicatat. Yang sudah tercatat tidak dikirim belakangan."
       }
     >
-      <div className={styles.groups}>
+      <div data-enter="each" className={styles.groups}>
         {whatsappSending && !hasAppUrl() && (
           <Warning title="Alamat situs belum diatur" tone="danger">
             Tautan di pesan belum bisa dibuat, jadi pesan hanya dicatat. Isi APP_URL di server.
@@ -114,7 +114,7 @@ export default async function WhatsAppPage({ searchParams }: PageProps<"/admin/w
               {log.messages.map((m) => (
                 <li key={m.id}>
                   <details className={styles.message}>
-                    <summary className={styles.summary}>
+                    <summary data-wash className={styles.summary}>
                       <span className={styles.what}>
                         <strong className={styles.name}>{KIND_LABEL[m.kind]}</strong>
                         <span className={styles.detail}>

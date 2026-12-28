@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { Button } from "./button";
+import { DrawnCheck } from "./drawn-check";
 
 /** Copies `text`, and says so. When the browser refuses, it asks to copy by hand, since the text is on the page anyway. */
 export function CopyButton({ text, children }: { text: string; children: string }) {
@@ -9,7 +10,7 @@ export function CopyButton({ text, children }: { text: string; children: string 
   return (
     <Button
       tone="outline"
-      icon={state === "copied" ? "check" : "copy"}
+      icon={state === "copied" ? undefined : "copy"}
       onClick={() =>
         navigator.clipboard
           ? navigator.clipboard.writeText(text).then(
@@ -19,6 +20,7 @@ export function CopyButton({ text, children }: { text: string; children: string 
           : setState("failed")
       }
     >
+      {state === "copied" && <DrawnCheck />}
       <span aria-live="polite">{state === "copied" ? "Sudah disalin" : state === "failed" ? "Tidak bisa, salin manual" : children}</span>
     </Button>
   );

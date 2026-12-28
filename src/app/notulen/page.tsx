@@ -55,7 +55,7 @@ export default async function NotulenPage({ searchParams }: PageProps<"/notulen"
         )
       }
     >
-      <div className={styles.groups}>
+      <div data-enter="each" className={styles.groups}>
         {years.length > 0 && (
           <NotulenFilter years={years} month={month} year={year} type={type} withType={seesDesa} />
         )}
@@ -65,7 +65,7 @@ export default async function NotulenPage({ searchParams }: PageProps<"/notulen"
             <Rows>
               {list.map((n) => (
                 <li key={n.id} className={row.row}>
-                  <a className={row.open} href={routes.notulenFile(n.id)} target="_blank" rel="noopener">
+                  <a data-wash className={row.open} href={routes.notulenFile(n.id)} target="_blank" rel="noopener">
                     <Icon name="file-text" />
                     <span className={row.text}>
                       <strong className={row.title}>{n.title}</strong>

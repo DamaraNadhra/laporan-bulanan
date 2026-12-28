@@ -45,7 +45,7 @@ export async function DesaHome({ viewer, month, desaId, chosen }: { viewer: View
       leadIcon="calendar-clock"
       aside={<DesaTabs current="papan" month={period.key} desa={chosen} />}
     >
-      <div className={styles.groups}>
+      <div data-enter="each" className={styles.groups}>
         <DesaBoard data={data} now={now} report={routes.desaReport(period.key, chosen)} />
         {viewer.level === "desa" && <HomeLinks periods={routes.desaPeriods()} />}
       </div>

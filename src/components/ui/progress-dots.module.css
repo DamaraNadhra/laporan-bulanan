@@ -35,6 +35,118 @@
   box-shadow: 0 0 0 2px var(--paper);
 }
 
+/* A finished item fills its red ring. */
+@media screen {
+  .fresh {
+    animation: fill 420ms var(--ease-out) var(--delay) backwards;
+  }
+
+  /* The sixth one: all of them answer, one after another. */
+  .all .dot {
+    animation: answer 420ms var(--ease-in-out) calc(var(--after) + var(--wave, 0ms));
+  }
+
+  .all .fresh {
+    animation:
+      fill 420ms var(--ease-out) var(--delay) backwards,
+      answer 420ms var(--ease-in-out) calc(var(--after) + var(--wave, 0ms));
+  }
+
+  /* Every second one is a line. */
+  .dot:nth-of-type(3) {
+    --wave: 50ms;
+  }
+
+  .dot:nth-of-type(5) {
+    --wave: 95ms;
+  }
+
+  .dot:nth-of-type(7) {
+    --wave: 135ms;
+  }
+
+  .dot:nth-of-type(9) {
+    --wave: 170ms;
+  }
+
+  .dot:nth-of-type(11) {
+    --wave: 200ms;
+  }
+
+  .was {
+    animation: leave 260ms var(--ease-out) var(--delay) backwards;
+  }
+
+  .now {
+    animation: arrive 320ms var(--ease-out) var(--delay) backwards;
+  }
+}
+
+@keyframes fill {
+  from {
+    transform: scale(0.72);
+    background: var(--paper);
+    box-shadow:
+      inset 0 0 0 3px var(--danger),
+      0 0 0 2px var(--paper);
+  }
+  to {
+    box-shadow:
+      inset 0 0 0 0 var(--danger),
+      0 0 0 0 var(--paper);
+  }
+}
+
+@keyframes answer {
+  50% {
+    transform: translateY(-5px);
+  }
+}
+
+@keyframes leave {
+  from {
+    opacity: 1;
+    transform: none;
+  }
+  to {
+    opacity: 0;
+    transform: translateY(-70%);
+  }
+}
+
+@keyframes arrive {
+  from {
+    opacity: 0;
+    transform: translateY(70%);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .fresh,
+  .all .dot,
+  .all .fresh {
+    animation: none;
+  }
+
+  .was,
+  .now {
+    animation-duration: 1ms;
+  }
+}
+
+.number {
+  display: inline-grid;
+}
+
+.number > * {
+  grid-area: 1 / 1;
+  display: inline-block;
+}
+
+.was {
+  opacity: 0;
+}
+
 .count {
   font-size: var(--text-strong);
   white-space: nowrap;

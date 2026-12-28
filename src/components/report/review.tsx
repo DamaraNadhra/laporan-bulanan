@@ -27,12 +27,12 @@ function Moved({ item, field, figures, previous, monthName }: { item: ItemKey; f
       <div className={styles.bars} aria-hidden>
         <span className={styles.barName}>{previous.name}</span>
         <span className={styles.bar}>
-          <span className={styles.barFill} style={{ width: `${(c.from / full) * 100}%` }} />
+          <span data-grow className={styles.barFill} style={{ width: `${(c.from / full) * 100}%` }} />
         </span>
         <strong className={styles.barValue}>{formatFigure(kind, c.from)}</strong>
         <span className={styles.barName}>{monthName}</span>
         <span className={styles.bar}>
-          <span className={clsx(styles.barFill, styles.barNow)} style={{ width: `${(c.to / full) * 100}%` }} />
+          <span data-grow className={clsx(styles.barFill, styles.barNow)} style={{ width: `${(c.to / full) * 100}%` }} />
         </span>
         <strong className={styles.barValue}>{formatFigure(kind, c.to)}</strong>
       </div>

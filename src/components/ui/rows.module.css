@@ -23,12 +23,13 @@
   text-decoration: none;
 }
 
-.link > svg {
+.link > :last-child > svg {
   color: var(--deep);
 }
 
-.link:active {
-  background: var(--tint);
+/* Beside buttons it stops before them. */
+.link:not(:last-child)::before {
+  right: 0;
 }
 
 .icon {
@@ -62,6 +63,9 @@
 }
 
 .name {
+  text-decoration: underline 2px transparent;
+  text-underline-offset: 4px;
+  transition: text-decoration-color 160ms ease;
   display: block;
   font-size: var(--text-row);
   line-height: 1.25;
@@ -90,9 +94,6 @@
 
 @media (hover: hover) and (pointer: fine) {
   .link:hover .name {
-    text-decoration: underline;
     text-decoration-color: var(--mid);
-    text-decoration-thickness: 2px;
-    text-underline-offset: 4px;
   }
 }

@@ -99,6 +99,9 @@
 }
 
 .itemName {
+  text-decoration: underline 2px transparent;
+  text-underline-offset: 4px;
+  transition: text-decoration-color 160ms ease;
   flex: 1;
 }
 
@@ -121,6 +124,7 @@
 .chevron {
   display: flex;
   color: var(--deep);
+  transition: transform 260ms var(--ease-out);
 }
 
 .item[open] .chevron {
@@ -264,14 +268,13 @@
   margin-top: 4px;
 }
 
-/* Full green confirmation after sending. */
+/* Full green confirmation after sending. It opens from the button, so it is as wide as the screen. */
 .sent {
   display: flex;
   flex-direction: column;
   min-height: 100dvh;
-  max-width: 508px;
-  margin-inline: auto;
-  padding: calc(24px + env(safe-area-inset-top, 0px)) 24px calc(24px + env(safe-area-inset-bottom, 0px));
+  padding: calc(24px + env(safe-area-inset-top, 0px)) max(24px, 50% - 230px) calc(24px + env(safe-area-inset-bottom, 0px));
+  background: var(--deep);
   color: var(--paper);
 }
 
@@ -317,11 +320,6 @@
   background: var(--paper);
   color: var(--muted);
   font-size: var(--text-small);
-  transition: opacity 200ms var(--ease-out);
-
-  @starting-style {
-    opacity: 0;
-  }
 }
 
 .sentLink strong {
@@ -338,21 +336,52 @@
   border-radius: 50%;
   background: var(--mid);
   color: var(--ink);
-  transition:
-    transform 400ms var(--ease-out),
-    opacity 200ms var(--ease-out);
+  --delay: 420ms;
+}
 
-  @starting-style {
-    transform: scale(0.8);
+/* First the mark, as the green reaches the edges, then what it means. */
+@media screen {
+  .sentMark {
+    animation: land 460ms var(--ease-out) 220ms backwards;
+  }
+
+  .sentText > :not(.sentMark, .sentLink) {
+    animation: tell 420ms var(--ease-out) 340ms backwards;
+  }
+
+  .sentText > h1 ~ p:not(.sentLink) {
+    animation-delay: 400ms;
+  }
+
+  .sentLink,
+  .sent > a {
+    animation: tell 420ms var(--ease-out) 460ms backwards;
+  }
+}
+
+@keyframes land {
+  from {
     opacity: 0;
+    transform: scale(0.7);
+  }
+}
+
+@keyframes tell {
+  from {
+    opacity: 0;
+    transform: translateY(14px);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sentText > *,
+  .sent > a {
+    animation: none !important;
   }
 }
 
 @media (hover: hover) and (pointer: fine) {
   .item summary:hover .itemName {
-    text-decoration: underline;
     text-decoration-color: var(--mid);
-    text-decoration-thickness: 2px;
-    text-underline-offset: 4px;
   }
 }

@@ -55,7 +55,7 @@ export default async function AdminReportPage({ params }: PageProps<"/admin/bula
       account={await getAccount(db, viewer)}
       title={`Laporan ${report.kelompok.name}`}
       lead={`${report.late && report.state !== "closed" ? "Terlambat. " : ""}${STATE_LABEL[report.state]}.`}
-      hero={<ProgressDots progress={report.progress} />}
+      hero={<ProgressDots id={`${report.kelompok.slug} ${report.period.key}`} progress={report.progress} />}
     >
       <div className={styles.columns}>
         <section>

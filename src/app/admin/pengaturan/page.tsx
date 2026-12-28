@@ -34,7 +34,7 @@ export default async function SettingsPage() {
       title="Aturan untuk semua kelompok"
       lead="Batas kirim dan bulan pertama diatur di halaman Bulan."
     >
-      <div className={styles.groups}>
+      <div data-enter="each" className={styles.groups}>
         <section>
           <h2 className={styles.heading}>Kunci sistem: {settings.systemLocked ? "terkunci" : "terbuka"}</h2>
           <p className={styles.intro}>

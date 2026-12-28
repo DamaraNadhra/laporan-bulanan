@@ -3,6 +3,7 @@
 import clsx from "clsx";
 import { useEffect, useState } from "react";
 import { Icon } from "./icons";
+import { Spinner } from "./spinner";
 import button from "./button.module.css";
 import styles from "./pdf-link.module.css";
 
@@ -24,7 +25,7 @@ export function PdfLink({ href, children = "Unduh PDF" }: { href: string; childr
       aria-disabled={busy || undefined}
       onClick={(event) => (busy ? event.preventDefault() : setBusy(true))}
     >
-      <Icon name="download" />
+      {busy ? <Spinner /> : <Icon name="download" />}
       <span aria-live="polite">{busy ? "Menyiapkan PDF" : children}</span>
     </a>
   );

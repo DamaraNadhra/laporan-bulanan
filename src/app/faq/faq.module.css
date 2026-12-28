@@ -23,6 +23,9 @@
 }
 
 .item h2 {
+  text-decoration: underline 2px transparent;
+  text-underline-offset: 4px;
+  transition: text-decoration-color 160ms ease;
   flex: 1;
   min-width: 0;
   font-size: var(--text-row);
@@ -35,6 +38,7 @@
   display: flex;
   flex: none;
   color: var(--deep);
+  transition: transform 260ms var(--ease-out);
 }
 
 .item[open] .chevron {
@@ -55,9 +59,6 @@
 
 @media (hover: hover) and (pointer: fine) {
   .item summary:hover h2 {
-    text-decoration: underline;
     text-decoration-color: var(--mid);
-    text-decoration-thickness: 2px;
-    text-underline-offset: 4px;
   }
 }

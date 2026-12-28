@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useState } from "react";
 import { Icon } from "@/components/ui/icons";
 import { Sheet } from "@/components/ui/sheet";
+import { Slide } from "@/components/ui/slide";
 import { isEditable, type ReportState } from "@/lib/report/state";
 import { monthLabel, monthName, parseMonthKey } from "@/lib/time";
 import styles from "./month-picker.module.css";
@@ -63,6 +64,7 @@ export function MonthGrid({ year, current, months, onPick }: { year: number; cur
               href={choice.href}
               aria-current={choice.key === current ? "page" : undefined}
               onClick={onPick}
+              data-nav={choice.key < current ? "back" : "forward"}
             >
               {name}
               <span className={clsx(choice.state && isEditable(choice.state) && styles.open)}>{status(choice)}</span>
@@ -99,7 +101,9 @@ export function MonthPicker({ current, months }: { current: string; months: Mont
       }
     >
       <YearTurner year={year} years={years} onTurn={setYear} />
-      <MonthGrid year={year} current={current} months={months} onPick={() => setOpen(false)} />
+      <Slide at={year}>
+        <MonthGrid year={year} current={current} months={months} onPick={() => setOpen(false)} />
+      </Slide>
     </Sheet>
   );
 }

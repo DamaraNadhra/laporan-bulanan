@@ -32,7 +32,7 @@ export default async function HistoryPage({ searchParams }: PageProps<"/admin/ri
       lead="Semua yang dikirim, disetujui, dibuka lagi, dan diatur. Jamnya waktu Sydney."
       leadIcon="history"
     >
-      <div className={styles.groups}>
+      <div data-enter="each" className={styles.groups}>
         {[...days].map(([day, list]) => (
           <section key={day}>
             <h2 className={styles.heading}>{day}</h2>

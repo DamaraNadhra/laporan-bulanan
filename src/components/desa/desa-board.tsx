@@ -121,7 +121,7 @@ function Head({ row, now }: { row: DesaRow; now: Date }) {
     <th scope="col" className={clsx(figures && styles.arrived)}>
       <span className={styles.name}>{kelompok.name}</span>
       <span className={styles.progress}>
-        <span className={styles.dashes} aria-hidden>
+        <span data-grow className={styles.dashes} aria-hidden>
           {progress.items.map((i) => (
             <i key={i.key} className={clsx(!i.done && styles.gap)} />
           ))}

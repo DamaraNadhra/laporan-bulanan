@@ -16,7 +16,7 @@
   text-align: left;
   text-decoration: none;
   -webkit-touch-callout: none;
-  transition: transform 140ms var(--ease-out);
+  transition: var(--respond);
 }
 
 .open:active {
@@ -135,7 +135,7 @@
   color: var(--deep);
   font-size: var(--text-strong);
   font-weight: 700;
-  transition: transform 140ms var(--ease-out);
+  transition: var(--respond);
 }
 
 .add:active {

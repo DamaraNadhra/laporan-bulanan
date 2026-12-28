@@ -36,7 +36,7 @@ export default async function AccountsPage() {
       title={`${active} akun terdaftar`}
       lead="Satu akun untuk satu orang. Ketuk namanya untuk mengubah, memblokir, atau mengeluarkan."
     >
-      <div className={styles.groups}>
+      <div data-enter="each" className={styles.groups}>
         <div className={styles.actions}>
           <ButtonLink href={routes.admin.newAccount} icon="user-plus">
             Daftarkan akun

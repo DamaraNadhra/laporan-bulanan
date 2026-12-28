@@ -102,7 +102,9 @@ export function BigPercent({ form, question }: { form: FormProps; question: stri
 function CompareBar({ value, before }: { value: number | null; before: number | null | undefined }) {
   return (
     <div className={styles.compare} aria-hidden>
-      <span style={{ width: `${value ?? 0}%` }} />
+      <span className={styles.track}>
+        <span style={{ transform: `translateX(${(value ?? 0) - 100}%)` }} />
+      </span>
       {before != null && <i style={{ left: `${before}%` }} />}
     </div>
   );

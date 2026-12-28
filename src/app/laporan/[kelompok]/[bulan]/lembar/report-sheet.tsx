@@ -45,7 +45,7 @@ export function AbsensiBars({ people, percent, before, unit = "orang" }: { peopl
               <strong className={styles.percent}>{formatPercent(percent[field] ?? 0)}</strong>
             </p>
             <div className={styles.track}>
-              <span style={{ width: `${percent[field] ?? 0}%` }} />
+              <span data-grow style={{ width: `${percent[field] ?? 0}%` }} />
               {mark !== null && <i style={{ left: `${mark}%` }} />}
             </div>
           </div>

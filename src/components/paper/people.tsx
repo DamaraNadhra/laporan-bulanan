@@ -29,7 +29,7 @@ export function People({ sensus, changes, split = false }: { sensus: NonNullable
         </span>
       </p>
       <div>
-        <div className={styles.bar} aria-hidden>
+        <div data-grow className={styles.bar} aria-hidden>
           {parts.map((p) => p.people > 0 && <span key={p.name} className={p.look} style={{ flexGrow: p.people }} />)}
         </div>
         <dl className={styles.parts}>

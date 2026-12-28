@@ -31,7 +31,7 @@ export default async function ManageFaqPage() {
         </ButtonLink>
       }
     >
-      <div className={styles.groups}>
+      <div data-enter="each" className={styles.groups}>
         {all.length > 0 && (
           <Rows>
             {all.map((f, i) => (

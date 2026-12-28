@@ -2,6 +2,7 @@ import clsx from "clsx";
 import Link from "next/link";
 import type { ComponentProps } from "react";
 import { Icon, type IconName } from "./icons";
+import { LinkBusy } from "./link-arrow";
 import styles from "./button.module.css";
 
 interface Look {
@@ -24,6 +25,7 @@ export function ButtonLink({ tone = "primary", icon, className, children, ...pro
     <Link className={clsx(styles.button, styles[tone], className)} {...props}>
       {icon && <Icon name={icon} />}
       {children}
+      <LinkBusy />
     </Link>
   );
 }
