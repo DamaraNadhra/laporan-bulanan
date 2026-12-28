@@ -101,8 +101,7 @@ export function SendButton({ name, report }: { name: ReportName; report: ServerR
   );
 }
 
-<<<<<<< HEAD
-export function PullBackButton({ name, approved }: { name: Pick<ReportName, "kelompok" | "month">; approved: boolean }) {
+export function PullBackButton({ name }: { name: Pick<ReportName, "kelompok" | "month"> }) {
   const { run, pending, error, tries, router } = useDecision(name);
   const [open, setOpen] = useState(false);
   const [pulled, setPulled] = useState(false);
@@ -118,10 +117,6 @@ export function PullBackButton({ name, approved }: { name: Pick<ReportName, "kel
     heading("stay");
     router.refresh();
   };
-=======
-export function PullBackButton({ name }: { name: Pick<ReportName, "kelompok" | "month"> }) {
-  const { run, pending, error } = useDecision(name);
->>>>>>> origin/feat/persetujuan-final
   return (
     <Sheet
       open={open}

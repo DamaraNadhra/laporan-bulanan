@@ -115,7 +115,6 @@ export async function ReportPage({
   }
 
   return (
-<<<<<<< HEAD
     <PageBehind>
       <AppShell
         left={isHome ? kelompok.name : "Beranda"}
@@ -124,15 +123,10 @@ export async function ReportPage({
         account={account}
         title={review?.title ?? reportTitle(report, viewer)}
         lead={review?.lead ?? reportLead(report, now)}
-        leadIcon={isEditable(report.state) ? "calendar-clock" : report.state === "locked" ? "lock" : undefined}
+        leadIcon={isEditable(report.state) ? "calendar-clock" : report.state === "approved" ? "lock" : undefined}
         hero={
           isEditable(report.state) ? (
             <ProgressDots id={`${kelompok.slug} ${period.key}`} progress={report.progress} />
-          ) : report.state === "approved" && report.graceEndsAt ? (
-            <span className={styles.timeLeft}>
-              <Icon name="clock" size={20} />
-              <TimeLeft until={report.graceEndsAt} now={now} />
-            </span>
           ) : undefined
         }
         footer={footer}
@@ -169,54 +163,6 @@ export async function ReportPage({
         </div>
       </AppShell>
     </PageBehind>
-=======
-    <AppShell
-      left={isHome ? kelompok.name : "Beranda"}
-      back={isHome ? undefined : routes.home}
-      right={<MonthPicker current={period.key} months={monthChoices(all)} />}
-      account={account}
-      title={review?.title ?? reportTitle(report, viewer)}
-      lead={review?.lead ?? reportLead(report, now)}
-      leadIcon={isEditable(report.state) ? "calendar-clock" : report.state === "approved" ? "lock" : undefined}
-      hero={
-        isEditable(report.state) ? (
-          <ProgressDots progress={report.progress} />
-        ) : undefined
-      }
-      footer={footer}
-    >
-      <div className={styles.groups}>
-        {can.fill && figures && <UnsavedChanges name={name} report={{ figures, revision: report.revision, state: report.state }} />}
-        {report.returnNote && <Warning title="Catatan KI">{report.returnNote}</Warning>}
-        {otherMonth && (
-          <SummaryLine
-            icon="calendar-clock"
-            name={`${otherMonth.period.label} sudah bisa diisi`}
-            value={`${otherMonth.progress.done}/${otherMonth.progress.total}`}
-            href={routes.report(kelompok.slug, otherMonth.period.key)}
-          />
-        )}
-        {can.review && figures && checks.length > 0 && (
-          <ReviewChecks checks={checks} figures={figures} previous={previous} monthName={thisMonth} />
-        )}
-        {figures === null ? (
-          <p>Isi laporan bisa dilihat setelah disetujui KI.</p>
-        ) : can.fill ? (
-          <Items report={report} figures={figures} previous={previous} warned={checks.map((c) => c.item)} />
-        ) : (
-          <section>
-            <h2 className={styles.heading}>Isi laporan {thisMonth}</h2>
-            {!previous && !can.review && <p className={styles.noPrevious}>{NO_PREVIOUS}</p>}
-            <ReportContents figures={figures} {...earliers} />
-          </section>
-        )}
-        {figures && <ReportPhotos viewer={viewer} report={report} editable={can.fill} />}
-        {figures && <SummaryLine icon="file-text" name="Lihat lembar laporan" value={report.status === "approved" ? "PDF" : "Draf"} href={routes.sheet(kelompok.slug, period.key)} />}
-        <ReportHistory events={events} timezone={kelompok.timezone} />
-        {isHome && <HomeLinks periods={routes.periods(kelompok.slug)} />}
-      </div>
-    </AppShell>
->>>>>>> origin/feat/persetujuan-final
   );
 }
 
