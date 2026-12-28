@@ -48,6 +48,11 @@ month=$(sql "select p.year || '-' || lpad(p.month::text, 2, '0') from reports r 
 
 download penerobos-sydney-2 "/laporan/sydney-2/$month/lembar/pdf" sydney-2.pdf 1 "Disetujui KI"
 if pdftotext "$out/sydney-2.pdf" - | grep -q DRAF; then fail "The approved report says DRAF"; fi
+for text in "Jumlah jamaah" "Update pembangunan" "Usulan / pertanyaan" "Belum ada."; do
+  pdftotext "$out/sydney-2.pdf" - | grep -qF "$text" || fail "sydney-2.pdf does not contain: $text"
+done
+# 90% was typed. 58 of 64 people is 91%, which must not show anywhere.
+if pdftotext "$out/sydney-2.pdf" - | grep -q "91%"; then fail "The report works infaq out from rounded people"; fi
 download ku-sydney-1 "/laporan/sydney-1/$month/lembar/pdf" sydney-1-draf.pdf 1 "DRAF - belum disetujui KI"
 download pengurus-desa-timur "/laporan/sydney-2/$month/lembar/pdf" sydney-2-desa.pdf 1 "Disetujui KI"
 download pengurus-desa-timur "/desa/$month/laporan/pdf" desa.pdf 1 "Desa Timur"

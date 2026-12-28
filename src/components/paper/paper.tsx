@@ -82,9 +82,9 @@ export function Remark({ children }: { children: ReactNode }) {
   );
 }
 
-/** A bullet item: its points, "Tidak ada", or "Belum diisi". */
-export function Points({ item }: { item: { none: boolean; points: string[] } }) {
-  if (item.none) return <p>Tidak ada</p>;
+/** A bullet item: its points, `none` when there are none, or "Belum diisi". */
+export function Points({ item, none = "Tidak ada" }: { item: { none: boolean; points: string[] }; none?: string }) {
+  if (item.none) return <p>{none}</p>;
   if (item.points.length === 0) return <Missing />;
   return (
     <ul className={styles.points}>

@@ -8,7 +8,7 @@ import { sensusTotal } from "@/lib/report/calc";
 import { earlierLine } from "@/lib/report/compare";
 import { formatNumber, formatPercent } from "@/lib/report/format";
 import { mergePoints } from "@/lib/report/merged-points";
-import { coverageText, monthCoverage, noSensusBefore, recorded, summed, sumNote } from "@/lib/report/period";
+import { coverageText, monthCoverage, noSensusBefore, summed, sumNote } from "@/lib/report/period";
 import { monthIn, rangeLabel } from "@/lib/report/range";
 import { unrecordedText } from "@/lib/report/sheet-text";
 import { BULLET_SECTIONS, EXTRA_ITEM, SENSUS_FIELDS, type ReportFigures } from "@/lib/report/types";
@@ -24,7 +24,7 @@ export function PeriodSheet({ period }: { period: KelompokPeriod }) {
   const { kelompok, range, months, totals, before } = period;
   const { absensi: a, infaq: i, sensus: s } = totals;
   const last = months.at(-1);
-  const gap = a && unrecordedText(recorded(a), true);
+  const gap = a && unrecordedText(a, true);
   const note = sumNote([period], "bulan");
   const sources = months.map(({ month, figures }) => ({ label: monthIn(range, month), figures }));
   const extra = mergePoints(sources, EXTRA_ITEM);

@@ -82,6 +82,11 @@
   color: var(--muted);
 }
 
+.ruled {
+  padding: 1.1em 0;
+  border-block: 1px solid var(--line);
+}
+
 .two {
   display: grid;
   grid-template-columns: 1fr 1fr;
@@ -108,14 +113,47 @@
   line-height: 1.36;
 }
 
-.extra {
-  font-size: 0.94em;
-  line-height: 1.36;
+/* What is being built has the full width, the other two stand side by side. */
+.lists {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 1.6em 2.4em;
+}
+
+.lists > :first-child {
+  grid-column: 1 / -1;
 }
 
 .extra ul {
   grid-template-columns: 1fr 1fr;
   column-gap: 2.4em;
+}
+
+/* The fullest report there can be: three narrow columns take less height. */
+@container paper (min-width: 701px) {
+  [data-tight] .ruled {
+    padding: 0.5em 0;
+  }
+
+  [data-tight] .lists {
+    grid-template-columns: repeat(3, 1fr);
+    gap: 1.75em;
+  }
+
+  [data-tight] .lists > :first-child {
+    grid-column: auto;
+  }
+
+  [data-tight] .figures,
+  [data-tight] .lists,
+  [data-tight] .extra {
+    font-size: 0.94em;
+    line-height: 1.36;
+  }
+
+  [data-tight] .figures .bar {
+    padding: 0.4em 0;
+  }
 }
 
 /* A phone, where the paper is not A4. */
@@ -136,8 +174,9 @@
     font-size: 1em;
   }
 
-  .extra {
-    font-size: 1em;
+  .lists {
+    grid-template-columns: 1fr;
+    gap: 28px;
   }
 
   .extra ul {

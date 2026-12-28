@@ -37,7 +37,7 @@ Atkinson Hyperlegible Next, self-hosted, with tabular figures. Titles are 800 we
 
 ## A4 pages (`src/components/paper`)
 
-`Paper` is one A4 page with a green header, used by the one-page report and the desa report. Sizes inside are in `em`, because a full page shrinks all its text together until it fits (15px down to 10px). On a phone a page becomes one readable column; parts use `@container paper` for that. `KelancaranFigures` are the two headline figures of both one-page reports, always as whole percentages with their headcounts. When the smallest text is still too much, the page also gives up white space (`data-tight`). A report the KI has not approved gets the draft mark across the page and in the header.
+`Paper` is one A4 page with a green header, used by the one-page report and the desa report. Sizes inside are in `em`, because a full page shrinks all its text together until it fits (15px down to 10px). On a phone a page becomes one readable column; parts use `@container paper` for that. `People` opens the one-page report of a kelompok and of the desa, as in the client's own report: the total large, with a bar of dewasa, generus and balita. A kelompok's also names the men and women among the adults (`split`). `KelancaranFigures` follow, with the same percentages as the rest of the page and their headcounts. When the smallest text is still too much, the page also gives up white space (`data-tight`). A report the KI has not approved gets the draft mark across the page and in the header.
 
 ## Desa pages
 
@@ -64,7 +64,7 @@ The desa report has two forms. `DesaSheet` is the whole desa on one page: people
 ## Choosing a period
 
 - On a report page the month in the green bar opens `PeriodPicker`: a month, a quarter, a semester, since January, or two months of one's own. Every choice is a link and says how many of its months are approved.
-- A report over several months has the layout of one month. Its header says which months are missing, and every remark and point names its month. Absensi and infaq are sums, so they read `240 dari 400`, never `240 orang`, with a line that says so (`sumNote`). When the text does not fit on one page, the three lists go below each other in two columns. "Laporan lainnya" comes last, only when an approved month has it.
+- A report over several months has absensi, infaq, sensus and three lists of points, in that order. Its header says which months are missing, and every remark and point names its month. Absensi and infaq are sums, so they read `240 dari 400`, never `240 orang`, with a line that says so (`sumNote`). When the text does not fit on one page, the three lists go below each other in two columns. "Laporan lainnya" comes last, only when an approved month has it.
 
 ## Motion
 

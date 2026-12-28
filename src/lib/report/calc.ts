@@ -80,21 +80,31 @@ export function sensusTotal(r: SensusInput): number | null {
   return total;
 }
 
+/** Typed percentages of several groups as one, by how many people each is about. Counted in tenths, like `headcount`. */
+function weighed(groups: { people: number; percent: number }[]) {
+  const people = groups.reduce((n, g) => n + g.people, 0);
+  return percentOf(groups.reduce((n, g) => n + g.people * Math.round(g.percent * 10), 0), people * 1000);
+}
+
 export interface DesaTotals {
   /** `counted` is how many reports the total covers. Null when none has the item. */
-  absensi: (Omit<Absensi, "recordedPct"> & Record<AbsensiField, number | null> & { counted: number }) | null;
+  absensi: (Absensi & Record<AbsensiField, number | null> & { counted: number }) | null;
   infaq: { wajib: number; infaq: number; tidakInfaq: number; infaqPct: number | null; tidakInfaqPct: number | null; counted: number } | null;
   sensus: (Record<SensusField, number> & { total: number; counted: number }) | null;
 }
 
 /**
- * Desa totals: headcounts are summed first and percentages come from the sums, so a bigger kelompok counts for more.
- * Pass only reports that may be counted (approved ones). A report without an item is left out of that item.
+ * Totals of several reports: headcounts add up, and percentages are the typed ones weighed by the people they are about, so
+ * a bigger kelompok counts for more. They never come from the headcounts, which are rounded: the total of one report is
+ * exactly what was typed. Pass only reports that may be counted (approved ones). A report without an item is left out of that item.
  */
 export function desaTotals(reports: ReportFigures[]): DesaTotals {
   const sum = <T>(rows: T[], pick: (row: T) => number) => rows.reduce((n, row) => n + pick(row), 0);
 
-  const a = reports.map(absensi).filter((x) => x !== null);
+  const a = reports.flatMap((r) => {
+    const own = absensi(r);
+    return own ? [{ ...own, typed: r }] : [];
+  });
   const i = reports.map(infaq).filter((x) => x !== null);
   const s = reports.filter((r) => sensusTotal(r) !== null);
 
@@ -105,6 +115,8 @@ export function desaTotals(reports: ReportFigures[]): DesaTotals {
   const tanpaKeterangan = sum(a, (x) => x.tanpaKeterangan);
   const wajib = sum(i, (x) => x.wajib);
   const paid = sum(i, (x) => x.infaq);
+  const absensiPct = (pick: (x: (typeof a)[number]) => number | null) => weighed(a.map((x) => ({ people: x.total, percent: pick(x) ?? 0 })));
+  const infaqPct = weighed(i.map((x) => ({ people: x.wajib, percent: x.infaqPct })));
 
   return {
     absensi: a.length
@@ -115,10 +127,11 @@ export function desaTotals(reports: ReportFigures[]): DesaTotals {
           izin,
           tanpaKeterangan,
           unrecorded: sum(a, (x) => x.unrecorded),
-          hadirPct: percentOf(hadir, total),
-          terlambatPct: percentOf(terlambat, total),
-          izinPct: percentOf(izin, total),
-          tanpaKeteranganPct: percentOf(tanpaKeterangan, total),
+          recordedPct: absensiPct((x) => x.recordedPct) ?? 100,
+          hadirPct: absensiPct((x) => x.typed.hadirPct),
+          terlambatPct: absensiPct((x) => x.typed.terlambatPct),
+          izinPct: absensiPct((x) => x.typed.izinPct),
+          tanpaKeteranganPct: absensiPct((x) => x.typed.tanpaKeteranganPct),
           counted: a.length,
         }
       : null,
@@ -127,8 +140,8 @@ export function desaTotals(reports: ReportFigures[]): DesaTotals {
           wajib,
           infaq: paid,
           tidakInfaq: wajib - paid,
-          infaqPct: percentOf(paid, wajib),
-          tidakInfaqPct: percentOf(wajib - paid, wajib),
+          infaqPct,
+          tidakInfaqPct: infaqPct === null ? null : round1(100 - infaqPct),
           counted: i.length,
         }
       : null,
@@ -145,7 +158,7 @@ export function desaTotals(reports: ReportFigures[]): DesaTotals {
   };
 }
 
-/** A headline figure: how many of `total` people, as a whole percentage. */
+/** A headline figure: the percentage, and how many of `total` people that is. */
 export interface Kelancaran {
   people: number;
   total: number;
@@ -154,14 +167,18 @@ export interface Kelancaran {
 }
 
 /**
- * "Kelancaran absensi/sambung" is hadir plus terlambat, "Kelancaran infaq" is infaq. Both come from headcounts, so one
- * kelompok and a whole desa are worked out the same way. Null when no report has the item.
+ * "Kelancaran absensi/sambung" is hadir plus terlambat, "Kelancaran infaq" is infaq. Both use the percentages shown
+ * elsewhere for the same reports, so they always agree with them. Null when no report has the item.
  */
 export function kelancaran(t: DesaTotals): { absensi: Kelancaran | null; infaq: Kelancaran | null } {
-  const of = (people: number, total: number) => ({ people, total, percent: total > 0 ? Math.round((people / total) * 100) : null });
+  const { absensi: a, infaq: i } = t;
   return {
-    absensi: t.absensi && of(t.absensi.hadir + t.absensi.terlambat, t.absensi.total),
-    infaq: t.infaq && of(t.infaq.infaq, t.infaq.wajib),
+    absensi: a && {
+      people: a.hadir + a.terlambat,
+      total: a.total,
+      percent: a.hadirPct === null || a.terlambatPct === null ? null : round1(a.hadirPct + a.terlambatPct),
+    },
+    infaq: i && { people: i.infaq, total: i.wajib, percent: i.infaqPct },
   };
 }
 

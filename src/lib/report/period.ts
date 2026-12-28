@@ -1,6 +1,6 @@
 import type { ReportView } from "@/lib/data/reports";
 import { addMonths, compareMonths, currentMonth, monthLabel, type Month } from "@/lib/time";
-import { desaTotals, percentOf, type Absensi, type DesaTotals } from "./calc";
+import { desaTotals, type DesaTotals } from "./calc";
 import { monthCount, monthIn, monthList, monthsOf, type MonthRange } from "./range";
 import type { ReportFigures } from "./types";
 
@@ -50,7 +50,7 @@ export function periodFigures(range: MonthRange, reports: ReportView[], now: Dat
 }
 
 /**
- * Absensi and infaq add up over the months, and their percentages come from those sums. Sensus does not: the same people
+ * Absensi and infaq add up over the months, each month's percentages weighed by its people. Sensus does not: the same people
  * are counted again every month, so it is the last approved month of each kelompok.
  */
 export function periodTotals(parts: PeriodFigures[]): DesaTotals {
@@ -127,11 +127,6 @@ export function sumNote(parts: PeriodFigures[], what: "bulan" | "laporan bulanan
   if (parts.every((p) => p.months.length < 2)) return null;
   const count = parts.reduce((n, p) => n + p.months.length, 0);
   return `Absensi dan infaq adalah jumlah ${count} ${what}. Orang yang sama dihitung lagi setiap bulan, jadi ini bukan jumlah orang.`;
-}
-
-/** Headcounts added up over months in the shape `unrecordedText` reads. */
-export function recorded(a: NonNullable<DesaTotals["absensi"]>): Pick<Absensi, "total" | "recordedPct" | "unrecorded"> {
-  return { total: a.total, unrecorded: a.unrecorded, recordedPct: percentOf(a.total - a.unrecorded, a.total) ?? 100 };
 }
 
 /** `2 dari 3 bulan` */

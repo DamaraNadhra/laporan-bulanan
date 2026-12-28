@@ -118,8 +118,25 @@ describe("the desa report on one page", () => {
     await changeReport(w.db, w.kiDua, { kelompokId: w.dua.id, month: march }, { type: "approve", revision: dua?.revision ?? 0 }, { now });
     totals = (await getDesaMonth(w.db, w.desa, march, now)).totals;
     // The people of both, not the average of 85% and 60%.
-    expect(kelancaran(totals)).toEqual({ absensi: { people: 200, total: 250, percent: 80 }, infaq: { people: 150, total: 180, percent: 83 } });
+    expect(kelancaran(totals)).toEqual({ absensi: { people: 200, total: 250, percent: 80 }, infaq: { people: 150, total: 180, percent: 83.3 } });
     expect(totals.absensi).toMatchObject({ hadir: 180, terlambat: 20 });
+  });
+
+  it("shows what one kelompok typed, never a percentage of the rounded people", () => {
+    const of = (part: object) => kelancaran(desaTotals([figures({ ...COMPLETE, ...part })]));
+    // 52 of 60 is 86,7% and 58 of 64 is 90,6%, but nobody typed those.
+    expect(of({ totalJamaah: 60, hadirPct: 80, terlambatPct: 6, wajibInfaq: 64, infaqPct: 90 })).toEqual({
+      absensi: { people: 52, total: 60, percent: 86 },
+      infaq: { people: 58, total: 64, percent: 90 },
+    });
+    expect(of({ hadirPct: 70.4, terlambatPct: 5.3, infaqPct: 88.5 })).toMatchObject({ absensi: { percent: 75.7 }, infaq: { percent: 88.5 } });
+    for (const total of [1, 7, 33, 64, 125, 999]) {
+      for (let tenths = 0; tenths <= 1000; tenths += 7) {
+        const pct = tenths / 10;
+        const t = desaTotals([figures({ ...COMPLETE, totalJamaah: total, hadirPct: pct, wajibInfaq: total, infaqPct: pct })]);
+        expect([t.absensi?.hadirPct, t.infaq?.infaqPct]).toEqual([pct, pct]);
+      }
+    }
   });
 
   it("works out one kelompok the same way", () => {

@@ -1,53 +1,18 @@
 import { KelancaranFigures } from "@/components/paper/kelancaran";
 import { MergedPoints } from "@/components/paper/merged-points";
 import { Missing, Paper, PaperHeading, Papers } from "@/components/paper/paper";
+import { People } from "@/components/paper/people";
 import { Icon, ITEM_ICON } from "@/components/ui/icons";
 import type { DesaMonth } from "@/lib/data/desa";
 import type { DesaTotals } from "@/lib/report/calc";
 import { changeFrom } from "@/lib/report/compare";
 import { counted, coverage } from "@/lib/report/desa-cells";
 import { ITEM_LABEL } from "@/lib/labels";
-import { formatNumber } from "@/lib/report/format";
 import { mergePoints, type LabelledPoint, type PointSource } from "@/lib/report/merged-points";
 import styles from "./desa-sheet.module.css";
 
 /** Up to this many points on the page there is room for the large title. */
 const LARGE_UP_TO = 30;
-
-function People({ sensus, change }: { sensus: NonNullable<DesaTotals["sensus"]>; change: string | null }) {
-  const parts = [
-    { name: "Dewasa", people: sensus.dewasaLaki + sensus.dewasaWanita, look: styles.dewasa },
-    { name: "Generus / muda-mudi", people: sensus.generus, look: styles.generus },
-    { name: "Balita", people: sensus.balita, look: styles.balita },
-  ];
-  return (
-    <div className={styles.people}>
-      <p className={styles.total}>
-        <strong>{formatNumber(sensus.total)}</strong>
-        <span>
-          Total jamaah
-          {change && <span className={styles.change}>{change}</span>}
-        </span>
-      </p>
-      <div>
-        <div className={styles.bar} aria-hidden>
-          {parts.map((p) => p.people > 0 && <span key={p.name} className={p.look} style={{ flexGrow: p.people }} />)}
-        </div>
-        <dl className={styles.parts}>
-          {parts.map((p) => (
-            <div key={p.name}>
-              <dt>
-                <i className={p.look} aria-hidden />
-                {p.name}
-              </dt>
-              <dd>{formatNumber(p.people)}</dd>
-            </div>
-          ))}
-        </dl>
-      </div>
-    </div>
-  );
-}
 
 /** What the desa sheet shows, for one month or for several. */
 export interface DesaSheetContent {
@@ -101,7 +66,7 @@ export function DesaPaper({ content }: { content: DesaSheetContent }) {
       >
         <section>
           <PaperHeading icon={ITEM_ICON.sensus}>{content.peopleOf ? `Jumlah jamaah ${content.peopleOf}` : "Jumlah jamaah"}</PaperHeading>
-          {totals.sensus ? <People sensus={totals.sensus} change={content.change} /> : <Missing />}
+          {totals.sensus ? <People sensus={totals.sensus} changes={content.change ? [content.change] : []} /> : <Missing />}
           {peopleNotes.length > 0 && <p className={styles.note}>{peopleNotes.join(" ")}</p>}
         </section>
         <div className={styles.ruled}>
