@@ -11,6 +11,7 @@ import { formatNumber, formatPercent } from "@/lib/report/format";
 import { ABSENSI_FIELDS, BULLET_SECTIONS, EXTRA_ITEM, type AbsensiField, type ReportFigures } from "@/lib/report/types";
 import { formatDate } from "@/lib/time";
 import styles from "./report-sheet.module.css";
+import { SignatureDrawing } from "./signature-drawing";
 
 type AbsensiPercent = Record<AbsensiField, number | null>;
 
@@ -54,7 +55,7 @@ export function AbsensiBars({ people, percent, before, unit = "orang" }: { peopl
 
 /** Everything one kelompok reported, on one page. It opens the way the client drew his own report, like the desa sheet. */
 export function ReportSheet({ sheet, figures, draft }: { sheet: SheetView; figures: ReportFigures; draft: boolean }) {
-  const { report, lastMonth, lastYear } = sheet;
+  const { report, signed, lastMonth, lastYear } = sheet;
   const a = absensi(figures);
   const i = infaq(figures);
   const totals = desaTotals([figures]);
@@ -62,6 +63,12 @@ export function ReportSheet({ sheet, figures, draft }: { sheet: SheetView; figur
   const earlierPeople = earlier.map((c) => earlierLine("sensus", totals.sensus?.total ?? null, sensusTotal(c.figures) ?? 0, c.label));
   const people = a && [a.hadir, a.terlambat, a.izin, a.tanpaKeterangan];
   const gap = a && unrecordedText(a);
+  const approval = (
+    <span className={styles.approval}>
+      <Icon name="stamp" size="1.25em" />
+      {report.approvedAt ? `Disetujui KI, ${formatDate(report.approvedAt, report.kelompok.timezone)}` : "Belum disetujui KI"}
+    </span>
+  );
   return (
     <Paper
       large
@@ -71,10 +78,17 @@ export function ReportSheet({ sheet, figures, draft }: { sheet: SheetView; figur
       draft={draft}
       footer={
         <>
-          <span>
-            <Icon name="stamp" size="1.25em" />
-            {report.approvedAt ? `Disetujui KI, ${formatDate(report.approvedAt, report.kelompok.timezone)}` : "Belum disetujui KI"}
-          </span>
+          {signed ? (
+            <div>
+              <div className={styles.signed}>
+                <SignatureDrawing signature={signed.signature} />
+                <strong>{signed.name}</strong>
+                {approval}
+              </div>
+            </div>
+          ) : (
+            approval
+          )}
           <span>Jumlah orang dihitung dari persentase</span>
         </>
       }

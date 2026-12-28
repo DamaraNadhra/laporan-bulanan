@@ -33,6 +33,11 @@ html[data-nav="stay"] {
   --from-y: 10px;
 }
 
+/* The report the KI just signed. It only fades in, because his signature is on its way to a place on it. */
+html[data-nav="land"] {
+  --from-y: 0px;
+}
+
 /* From a page that is all green: the white panel comes up, and brings what is on it along. */
 html[data-nav="rise"] {
   --from-y: 0px;

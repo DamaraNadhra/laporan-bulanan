@@ -1,0 +1,45 @@
+/* The signature on its way to the report, over everything else. */
+.copy {
+  position: fixed;
+  z-index: 10;
+  overflow: visible;
+  pointer-events: none;
+  transform-origin: 0 0;
+  stroke-width: 2.5px;
+}
+
+.copy path {
+  fill: none;
+  stroke: var(--ink);
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  vector-effect: non-scaling-stroke;
+}
+
+/* The panel it leaves behind, still over the report that is coming in under it. */
+.panel {
+  position: relative;
+  z-index: 10;
+}
+
+/* The dark behind the panel is gone with the page, so this one fades in its place. */
+.panel::before {
+  content: "";
+  position: fixed;
+  inset: 0;
+  background: rgb(10 28 21 / 0.55);
+  animation: lift 280ms var(--ease-sheet) forwards;
+}
+
+@keyframes lift {
+  to {
+    opacity: 0;
+  }
+}
+
+@media print {
+  .copy,
+  .panel {
+    display: none;
+  }
+}

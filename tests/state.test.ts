@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { isLate, reportState, transition, type PeriodTimes, type ReportAction, type ReportTimes } from "@/lib/report/state";
+import { SIGNATURE } from "./helpers";
 
 const at = (iso: string) => new Date(`${iso}Z`);
 const period: PeriodTimes = {
@@ -30,7 +31,7 @@ const refused = (r: ReportTimes, action: ReportAction, now = during, complete = 
 const minutesAfter = (d: Date, m: number) => new Date(d.getTime() + m * 60_000);
 
 const submitted = act(draft, { type: "submit" });
-const approved = act(submitted, { type: "approve", revision: 3 });
+const approved = act(submitted, { type: "approve", revision: 3, signature: SIGNATURE });
 
 describe("the usual way", () => {
   it("goes from draft to the KI to approved", () => {
@@ -56,12 +57,12 @@ describe("KI", () => {
 
   it("must write a note and can only decide on a sent report", () => {
     expect(refused(submitted, { type: "return", revision: 3, note: " " })).toBe("note_required");
-    expect(refused(draft, { type: "approve", revision: 3 })).toBe("not_submitted");
+    expect(refused(draft, { type: "approve", revision: 3, signature: SIGNATURE })).toBe("not_submitted");
     expect(refused(approved, { type: "return", revision: 3, note: "x" })).toBe("not_submitted");
   });
 
   it("cannot approve a version other than the one on the screen", () => {
-    expect(refused(submitted, { type: "approve", revision: 2 })).toBe("changed");
+    expect(refused(submitted, { type: "approve", revision: 2, signature: SIGNATURE })).toBe("changed");
     expect(refused(submitted, { type: "return", revision: 2, note: "x" })).toBe("changed");
   });
 });
@@ -73,7 +74,7 @@ describe('"Perbaiki"', () => {
 
   it("does nothing once the KI has approved, not even at the same moment", () => {
     for (const r of [approved, draft]) expect(refused(r, { type: "pull_back" })).toBe("not_pullable");
-    expect(refused(approved, { type: "approve", revision: 3 })).toBe("not_submitted");
+    expect(refused(approved, { type: "approve", revision: 3, signature: SIGNATURE })).toBe("not_submitted");
   });
 });
 
@@ -84,7 +85,7 @@ describe("closing and reopening", () => {
   });
 
   it("lets the KI finish a report sent before the month closed", () => {
-    expect(act(submitted, { type: "approve", revision: 3 }, afterClose).status).toBe("approved");
+    expect(act(submitted, { type: "approve", revision: 3, signature: SIGNATURE }, afterClose).status).toBe("approved");
     const returned = act(submitted, { type: "return", revision: 3, note: "x" }, afterClose);
     expect(reportState(returned, period, minutesAfter(afterClose, 1))).toBe("returned");
   });

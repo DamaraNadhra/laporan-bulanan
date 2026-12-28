@@ -9,6 +9,7 @@ import { roleLabel } from "@/lib/labels";
 import { textPdf } from "@/lib/notulen/pdf";
 import type { Viewer } from "@/lib/permissions";
 import type { ITEMS } from "@/lib/report/types";
+import type { Signature } from "@/lib/report/signature";
 import { getSettings, setSetting } from "@/lib/settings";
 import { addMonths, currentMonth, monthKey, monthLabel, type Month } from "@/lib/time";
 
@@ -76,6 +77,16 @@ function exampleReport(size: number, hadir: number): Required<Pick<ReportPatch, 
     usulan: { none: true, points: [] },
   };
 }
+/** Loops from left to right, different for every kelompok. */
+function exampleSignature(n: number): Signature {
+  const loops = 3 + (n % 3);
+  const word = Array.from({ length: 60 }, (_, i) => {
+    const turn = (i / 59) * loops * 2 * Math.PI;
+    return [150 + i * 9 + Math.sin(turn) * 45, 260 - Math.cos(turn + n) * (120 - i) + (n % 2 ? i : -i)];
+  });
+  return [word.flat().map(Math.round), [140 + n * 5, 380, 420, 350 + n * 3, 780, 370]];
+}
+
 type ItemPatchKeys = Exclude<keyof ReportPatch, "infaqRemarks" | "sensusRemarks" | "lainnya">;
 type RequiredItem = (typeof ITEMS)[number];
 
@@ -150,7 +161,7 @@ export async function seedIfEmpty(db: Db, now = new Date()): Promise<boolean> {
     const ref = { kelompokId: t.id, month };
     await saveReport(db, t.penerobos, ref, report, at);
     const sent = await changeReport(db, t.penerobos, ref, { type: "submit" }, { now: at });
-    if (ki === "approves") await changeReport(db, t.ki, ref, { type: "approve", revision: sent.revision }, { now: at });
+    if (ki === "approves") await changeReport(db, t.ki, ref, { type: "approve", revision: sent.revision, signature: exampleSignature(t.id) }, { now: at });
     else if (ki !== "waits") await changeReport(db, t.ki, ref, { type: "return", revision: sent.revision, note: ki.note }, { now: at });
   };
   const fill = async (slug: string, items: readonly RequiredItem[], report: ReportPatch, month: Month = current) => {

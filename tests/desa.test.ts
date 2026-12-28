@@ -12,7 +12,7 @@ import { earlierLine } from "@/lib/report/compare";
 import { mergePoints } from "@/lib/report/merged-points";
 import { setSetting } from "@/lib/settings";
 import { formatMoment, type Month } from "@/lib/time";
-import { COMPLETE, figures, testWorld } from "./helpers";
+import { COMPLETE, figures, SIGNATURE, testWorld } from "./helpers";
 
 const march: Month = { year: 2027, month: 3 };
 const february: Month = { year: 2027, month: 2 };
@@ -27,7 +27,7 @@ async function send(penerobos: Viewer, ki: Viewer | null, month: Month, patch: R
   const ref = { kelompokId: penerobos.kelompokId ?? 0, month };
   await saveReport(w.db, penerobos, ref, { ...COMPLETE, ...patch }, at);
   const { revision } = await changeReport(w.db, penerobos, ref, { type: "submit" }, { now: at });
-  if (ki) await changeReport(w.db, ki, ref, { type: "approve", revision }, { now: at });
+  if (ki) await changeReport(w.db, ki, ref, { type: "approve", revision, signature: SIGNATURE }, { now: at });
 }
 
 describe("desa figures", () => {
@@ -115,7 +115,7 @@ describe("the desa report on one page", () => {
     expect(kelancaran(totals)).toEqual({ absensi: { people: 170, total: 200, percent: 85 }, infaq: { people: 135, total: 150, percent: 90 } });
 
     const [, dua] = await listReports(w.db, w.desa, march, now);
-    await changeReport(w.db, w.kiDua, { kelompokId: w.dua.id, month: march }, { type: "approve", revision: dua?.revision ?? 0 }, { now });
+    await changeReport(w.db, w.kiDua, { kelompokId: w.dua.id, month: march }, { type: "approve", revision: dua?.revision ?? 0, signature: SIGNATURE }, { now });
     totals = (await getDesaMonth(w.db, w.desa, march, now)).totals;
     // The people of both, not the average of 85% and 60%.
     expect(kelancaran(totals)).toEqual({ absensi: { people: 200, total: 250, percent: 80 }, infaq: { people: 150, total: 180, percent: 83.3 } });
@@ -168,7 +168,7 @@ describe("the desa report on one page", () => {
     await send(w.penerobosDua, null, march, { lainnya: { none: false, points: ["Khotbah bab tiga"] } });
     expect(hasExtra(await getDesaMonth(w.db, w.desa, march, now))).toBe(false);
     const { revision } = await getReport(w.db, w.kiDua, { kelompokId: w.dua.id, month: march }, now);
-    await changeReport(w.db, w.kiDua, { kelompokId: w.dua.id, month: march }, { type: "approve", revision }, { now });
+    await changeReport(w.db, w.kiDua, { kelompokId: w.dua.id, month: march }, { type: "approve", revision, signature: SIGNATURE }, { now });
     const data = await getDesaMonth(w.db, w.desa, march, now);
     expect(hasExtra(data)).toBe(true);
     expect(pointCount(totalSource(data), "lainnya")).toBe(1);
@@ -214,7 +214,7 @@ describe("the status board", () => {
     expect(r && boardSteps(r).slice(6)).toEqual(["waiting", "ahead"]);
     expect(r && boardStatus(r, now)).toEqual({ text: "Menunggu persetujuan KI", missing: false });
 
-    await changeReport(w.db, w.ki, { kelompokId: w.satu.id, month: march }, { type: "approve", revision: r?.revision ?? 0 }, { now });
+    await changeReport(w.db, w.ki, { kelompokId: w.satu.id, month: march }, { type: "approve", revision: r?.revision ?? 0, signature: SIGNATURE }, { now });
     [r] = await rows();
     expect(r && boardSteps(r).slice(6)).toEqual(["done", "done"]);
     expect(r && boardStatus(r, now)).toEqual({ text: "Masuk hari ini, 11.00", missing: false });

@@ -29,6 +29,7 @@ import { addMonths, compareMonths, parseMonthKey, type Month } from "@/lib/time"
 import { queueReportNotice } from "@/lib/whatsapp/notices";
 import { getKelompok, listKelompok } from "./kelompok";
 import { getPeriod, listPeriods, type PeriodInfo } from "./periods";
+import { removeSignature, storeSignature } from "./signatures";
 
 /** A report is named by its kelompok and month. It exists even before anyone has typed anything. */
 export interface ReportRef {
@@ -311,6 +312,8 @@ export async function changeReport(
   await db.transaction(async (tx) => {
     await assertUnlocked(tx, viewer);
     const row = await lockRow(tx, ref.kelompokId, period.id);
+    // The answer to the same approval got lost and it was sent again, or the button was pressed twice.
+    if (action.type === "approve" && row.status === "approved" && row.approvedBy === viewer.id && row.revision === action.revision) return;
     const { complete } = progress(toFigures(row, await bulletsOf(tx, [row.id])));
     const next = transition(row, period, action, { now, complete });
     if (!next.ok) throw refuse(next.reason);
@@ -327,6 +330,10 @@ export async function changeReport(
         updatedAt: now,
       })
       .where(eq(reports.id, row.id));
+    if (action.type === "approve") {
+      await storeSignature(tx, viewer, { reportId: row.id, revision: row.revision, approvedAt: now, signature: action.signature });
+    }
+    if (action.type === "reopen") await removeSignature(tx, row.id);
     const [event] = await tx
       .insert(reportEvents)
       .values({

@@ -9,9 +9,13 @@ import { TextArea } from "@/components/ui/field";
 import { Sheet, SheetClose } from "@/components/ui/sheet";
 import { StatusButton } from "@/components/ui/status-button";
 import { Warning } from "@/components/ui/warning";
+import { REFUSED_TEXT } from "@/lib/labels";
+import { isSigned, type Signature } from "@/lib/report/signature";
 import { routes } from "@/lib/routes";
 import type { ServerReport } from "./save-queue";
 import { growFrom } from "./grow-page";
+import { expectSignature, panelClosed } from "./signature-flight";
+import { SignaturePad } from "./signature-pad";
 import { useSaveQueue, type ReportName } from "./use-save-queue";
 import styles from "./report.module.css";
 
@@ -27,7 +31,7 @@ function useDecision({ kelompok, month }: Pick<ReportName, "kelompok" | "month">
       try {
         problem = (await before?.()) ?? (await changeReportAction(kelompok, month, action)).error;
       } catch {
-        // Loading the page again would now lead to the browser's own error page, and this message would be gone.
+        // Asking for the page again now could reload it, and lose this message and what is typed or signed.
         setTries((n) => n + 1);
         return setError("Sambungan terputus. Cek internet, lalu coba lagi.");
       }
@@ -69,6 +73,7 @@ const Problem = ({ children }: { children: string | null }) =>
 /** How long "Terkirim" stands in the button before the green page opens from it. */
 const SENT_MS = 550;
 const PULLED_MS = 450;
+const APPROVED_MS = 450;
 
 export function SendButton({ name, report }: { name: ReportName; report: ServerReport }) {
   const { run, pending, error, tries, router } = useDecision(name);
@@ -84,6 +89,7 @@ export function SendButton({ name, report }: { name: ReportName; report: ServerR
         soon(SENT_MS, () => {
           if (button.current) growFrom(button.current);
           router.push(routes.sent(name.kelompok, name.month), { transitionTypes: ["grow-page"] });
+          router.refresh();
         });
       },
       async () => ((await queue?.flush()) === false ? "Masih ada isian yang belum tersimpan. Selesaikan dulu, lalu kirim." : null),
@@ -157,60 +163,118 @@ export function PullBackButton({ name }: { name: Pick<ReportName, "kelompok" | "
   );
 }
 
-/** The KI's two buttons. `revision` is the version on the screen, so a changed report is never approved unseen. */
-export function ReviewButtons({ name, revision }: { name: Pick<ReportName, "kelompok" | "month">; revision: number }) {
+/**
+ * The KI's two buttons. `revision` is the version on the screen, so a changed report is never approved unseen.
+ * `about` is `Laporan Desember 2026, Brisbane`, and `signer` the name that goes under the signature.
+ */
+export function ReviewButtons({
+  name,
+  revision,
+  about,
+  signer,
+}: {
+  name: Pick<ReportName, "kelompok" | "month">;
+  revision: number;
+  about: string;
+  signer: string;
+}) {
   const approve = useDecision(name);
   const giveBack = useDecision(name);
   const [note, setNote] = useState("");
   const [missing, setMissing] = useState(false);
-  const pending = approve.pending || giveBack.pending;
+  const [unsigned, setUnsigned] = useState(false);
+  const [approved, setApproved] = useState(false);
+  const soon = useSoon();
+  // Kept here and not in the panel, so closing the panel by accident loses nothing. A changed report is signed afresh.
+  const [drawn, setDrawn] = useState<{ revision: number; signature: Signature }>({ revision, signature: [] });
+  const signature = drawn.revision === revision ? drawn.signature : [];
+  const draw = (change: (before: Signature) => Signature) => {
+    setUnsigned(false);
+    setDrawn((d) => ({ revision, signature: change(d.revision === revision ? d.signature : []) }));
+  };
+  const pending = approve.pending || giveBack.pending || approved;
 
   const sendBack = () => {
     setMissing(!note.trim());
     if (note.trim()) giveBack.run({ type: "return", revision, note });
   };
+  const sign = () => {
+    setUnsigned(!isSigned(signature));
+    if (!isSigned(signature)) return;
+    approve.run({ type: "approve", revision, signature }, () => {
+      setApproved(true);
+      soon(APPROVED_MS, () => {
+        expectSignature();
+        heading("land");
+        approve.router.push(routes.sheet(name.kelompok, name.month), { scroll: false });
+        approve.router.refresh();
+      });
+    });
+  };
   return (
-    <div className={styles.stack}>
-      <Problem>{approve.error}</Problem>
-      <div className={styles.choices}>
-        <Sheet
-          title="Apa yang perlu diperbaiki?"
-          description="Catatan ini dibaca penerobos."
-          trigger={
-            <Button tone="outline" icon="undo-2" disabled={pending}>
-              Kembalikan
+    <div className={styles.choices}>
+      <Sheet
+        title="Apa yang perlu diperbaiki?"
+        description="Catatan ini dibaca penerobos."
+        trigger={
+          <Button tone="outline" icon="undo-2" disabled={pending}>
+            Kembalikan
+          </Button>
+        }
+      >
+        <div className={styles.stack}>
+          <TextArea
+            label="Catatan"
+            value={note}
+            onChange={(e) => setNote(e.target.value)}
+            maxLength={500}
+            rows={4}
+            error={missing && !note.trim() ? "Tulis dulu apa yang perlu diperbaiki." : null}
+          />
+          <Problem>{giveBack.error}</Problem>
+          <div className={styles.choices}>
+            <SheetClose>
+              <Button tone="outline">Batal</Button>
+            </SheetClose>
+            <Button onClick={sendBack} disabled={pending} aria-busy={giveBack.pending}>
+              {giveBack.pending ? "Sebentar" : "Kembalikan laporan"}
             </Button>
-          }
-        >
+          </div>
+        </div>
+      </Sheet>
+      <Sheet
+        onOpenChange={(open) => !open && panelClosed()}
+        title="Tanda tangani di sini"
+        description={`${about}. Setelah disetujui, laporan terkunci.`}
+        trigger={
+          <Button icon="circle-check" disabled={pending}>
+            Setujui
+          </Button>
+        }
+      >
+        <div className={styles.sign}>
+          <SignaturePad value={signature} onChange={draw} problem={unsigned ? REFUSED_TEXT.signature_required : null} />
+          <div className={styles.signer}>
+            <strong>{signer}</strong>
+            <Button tone="quiet" className={styles.clear} onClick={() => draw(() => [])} disabled={!signature.length || pending}>
+              Hapus, ulangi
+            </Button>
+          </div>
           <div className={styles.stack}>
-            <TextArea
-              label="Catatan"
-              value={note}
-              onChange={(e) => setNote(e.target.value)}
-              maxLength={500}
-              rows={4}
-              error={missing && !note.trim() ? "Tulis dulu apa yang perlu diperbaiki." : null}
-            />
-            <Problem>{giveBack.error}</Problem>
+            <Problem key={approve.tries}>{approve.error}</Problem>
             <div className={styles.choices}>
               <SheetClose>
-                <Button tone="outline">Batal</Button>
+                <Button tone="outline" disabled={approved}>
+                  Batal
+                </Button>
               </SheetClose>
-              <Button onClick={sendBack} disabled={pending} aria-busy={giveBack.pending}>
-                {giveBack.pending ? "Sebentar" : "Kembalikan laporan"}
-              </Button>
+              <StatusButton state={approved ? "done" : approve.pending ? "pending" : "idle"} pendingLabel="Sebentar" doneLabel="Disetujui" onClick={sign}>
+                Setujui
+              </StatusButton>
             </div>
           </div>
-        </Sheet>
-        <Button
-          icon="circle-check"
-          disabled={pending}
-          aria-busy={approve.pending}
-          onClick={() => approve.run({ type: "approve", revision })}
-        >
-          {approve.pending ? "Sebentar" : "Setujui"}
-        </Button>
-      </div>
+        </div>
+      </Sheet>
     </div>
   );
 }

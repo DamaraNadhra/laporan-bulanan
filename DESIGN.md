@@ -37,7 +37,7 @@ Atkinson Hyperlegible Next, self-hosted, with tabular figures. Titles are 800 we
 
 ## A4 pages (`src/components/paper`)
 
-`Paper` is one A4 page with a green header, used by the one-page report and the desa report. Sizes inside are in `em`, because a full page shrinks all its text together until it fits (15px down to 10px). On a phone a page becomes one readable column; parts use `@container paper` for that. `People` opens the one-page report of a kelompok and of the desa, as in the client's own report: the total large, with a bar of dewasa, generus and balita. A kelompok's also names the men and women among the adults (`split`). `KelancaranFigures` follow, with the same percentages as the rest of the page and their headcounts. When the smallest text is still too much, the page also gives up white space (`data-tight`). A report the KI has not approved gets the draft mark across the page and in the header.
+`Paper` is one A4 page with a green header, used by the one-page report and the desa report. Sizes inside are in `em`, because a full page shrinks all its text together until it fits (15px down to 10px). On a phone a page becomes one readable column; parts use `@container paper` for that. `People` opens the one-page report of a kelompok and of the desa, as in the client's own report: the total large, with a bar of dewasa, generus and balita. A kelompok's also names the men and women among the adults (`split`). `KelancaranFigures` follow, with the same percentages as the rest of the page and their headcounts. When the smallest text is still too much, the page also gives up white space (`data-tight`). A report the KI has not approved gets the draft mark across the page and in the header. An approved monthly report of a kelompok ends with his signature above his name and the date; on a full page the name and date share a line. Desa reports and reports over several months have none, and neither does a report approved before there were signatures.
 
 ## Desa pages
 
@@ -59,6 +59,7 @@ The desa report has two forms. `DesaSheet` is the whole desa on one page: people
 - "Laporan lainnya" is optional. It stands below the six under "Kalau ada", never in red, and the form never leads to it by itself.
 - When two people changed the same field, both values are shown and someone chooses.
 - A finished report is a list of lines that open in place. Bullets start open, figures closed.
+- The KI signs in the panel behind "Setujui" (`SignaturePad`): a box twice as wide as it is high, with his name below it. A line or a cross counts, a dot does not. Arrow keys draw, Shift and an arrow moves the pen. The box keeps its drawing when the panel closes, the phone turns or the connection drops.
 - The month in the green bar opens the month choice (`MonthPicker`): one year of twelve months, each with its state in words.
 
 ## Choosing a period
@@ -85,7 +86,7 @@ Shared motion is in `src/app/motion.css`, with one attribute per job, so a page 
 - **Press** scales to 0.97 in 140ms.
 - **Bars** draw from where they start (`data-grow`), and follow what is typed. A step mark in `ProgressDots` draws only when that item was finished since the person last looked.
 - **Work on its way** shows in the button itself (`StatusButton`), or on the link after 200ms (`LinkArrow`, `LinkBusy`). "Terkirim" and its tick are only for what the server has confirmed. A refusal comes in above the button and leaves it ready to press again.
-- **Sending to the KI** is the one big moment: the plane leaves, the button says "Terkirim", and opens up to the green page (`GrowPage`).
+- **Two big moments.** Sending to the KI: the plane leaves, the button says "Terkirim", and opens up to the green page (`GrowPage`). Approving: the button says "Disetujui", and the KI's own signature travels from the box to its place on the report, where the stamp follows (`signature-flight.ts`). Anything else stays small.
 - **Sheets** take 450ms on a phone and 260ms on desktop, and leave sooner. What opens and closes is a transition, so it turns around from where it is. Keyframes are for what comes in once.
 - Move `transform`, `translate`, `scale` and `opacity`. `clip-path` is for bars and the green page, height only for a line that opens in place.
 - With `prefers-reduced-motion` nothing travels or grows; it only fades. In print nothing moves at all: a PDF must never catch an animation halfway, so entrances belong inside `@media screen`.

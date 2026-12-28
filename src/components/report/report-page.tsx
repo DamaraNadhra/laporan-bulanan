@@ -86,7 +86,7 @@ export async function ReportPage({
 
   const trend = recentTrend(all, period, now);
   let footer = null;
-  if (can.review) footer = <ReviewButtons name={name} revision={report.revision} />;
+  if (can.review) footer = <ReviewButtons name={name} revision={report.revision} about={`Laporan ${period.label}, ${kelompok.name}`} signer={viewer.name} />;
   else if (can.send && figures) {
     const byWhatsApp = await reviewLinkWorks(getDb(), getWhatsApp(), viewer, kelompok.id);
     footer = (
