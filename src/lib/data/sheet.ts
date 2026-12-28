@@ -3,10 +3,13 @@ import type { Viewer } from "@/lib/permissions";
 import type { Comparison } from "@/lib/report/sheet-text";
 import { monthLabel, monthName, type Month } from "@/lib/time";
 import { getEarlierReport, getReport, type ReportRef, type ReportView } from "./reports";
+import { signatureOf, type SignedBy } from "./signatures";
 
 /** What the one-page report shows. */
 export interface SheetView {
   report: ReportView;
+  /** Null while it is not approved, and for a report from before the KI signed. */
+  signed: SignedBy | null;
   lastMonth: Comparison | null;
   lastYear: Comparison | null;
 }
@@ -23,6 +26,7 @@ export async function getSheet(db: Db, viewer: Viewer, ref: ReportRef, now = new
   };
   return {
     report,
+    signed: await signatureOf(db, report),
     lastMonth: await earlier(1, (m) => monthName(m.month)),
     lastYear: await earlier(12, monthLabel),
   };

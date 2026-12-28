@@ -10,7 +10,7 @@ import { nextItem, stepOf } from "@/lib/report/steps";
 import { ITEMS } from "@/lib/report/types";
 import { currentMonth } from "@/lib/time";
 import { setSetting } from "@/lib/settings";
-import { COMPLETE, figures, testWorld } from "./helpers";
+import { COMPLETE, figures, SIGNATURE, testWorld } from "./helpers";
 
 const points = (...text: string[]) => ({ none: false, points: text });
 
@@ -64,7 +64,7 @@ describe("saving it", () => {
     const sent = await changeReport(w.db, w.penerobos, ref, { type: "submit" }, { now });
     expect((await getReport(w.db, w.ki, ref, now)).figures?.lainnya).toEqual(points("Dari KU"));
     expect((await getReport(w.db, w.desa, ref, now)).figures).toBeNull();
-    await changeReport(w.db, w.ki, ref, { type: "approve", revision: sent.revision }, { now });
+    await changeReport(w.db, w.ki, ref, { type: "approve", revision: sent.revision, signature: SIGNATURE }, { now });
     expect((await getReport(w.db, w.desa, ref, now)).figures?.lainnya).toEqual(points("Dari KU"));
   });
 });
@@ -78,7 +78,7 @@ it("is in both reports over several months, with its month, only when an approve
     const ref = { kelompokId: w.satu.id, month: { year: 2027, month } };
     await saveReport(w.db, w.penerobos, ref, { ...COMPLETE, lainnya: points(...text) }, at);
     const { revision } = await changeReport(w.db, w.penerobos, ref, { type: "submit" }, { now: at });
-    if (approve) await changeReport(w.db, w.ki, ref, { type: "approve", revision }, { now: at });
+    if (approve) await changeReport(w.db, w.ki, ref, { type: "approve", revision, signature: SIGNATURE }, { now: at });
   };
   const pages = async () => [
     renderToStaticMarkup(createElement(PeriodSheet, { period: await getKelompokPeriod(w.db, w.penerobos, { kelompokId: w.satu.id, range }, now) })),

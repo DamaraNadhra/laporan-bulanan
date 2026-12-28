@@ -18,7 +18,7 @@ import { parseSeveral } from "@/lib/report/range";
 import { routes } from "@/lib/routes";
 import { ASK_AGAIN_AFTER_MS, askForDesa, askForDesaPeriod, askForPeriod, askForReport, ownResult } from "@/lib/whatsapp/own";
 import { WahaClient } from "@/lib/whatsapp/waha";
-import { addUser, COMPLETE, testWorld } from "./helpers";
+import { addUser, COMPLETE, SIGNATURE, testWorld } from "./helpers";
 
 const cookie = vi.hoisted(() => ({ name: "", value: "" }));
 vi.mock("next/headers", () => ({
@@ -82,7 +82,7 @@ const submit = async (at = now, of: ReportRef = ref, by: Viewer = w.penerobos) =
 };
 const approve = async (at = now) => {
   const { revision } = await submit(at);
-  await changeReport(w.db, w.ki, ref, { type: "approve", revision }, { now: at });
+  await changeReport(w.db, w.ki, ref, { type: "approve", revision, signature: SIGNATURE }, { now: at });
 };
 const reopen = (at: Date) => changeReport(w.db, w.admin, ref, { type: "reopen" }, { now: at });
 const pdfs = () => waha.sent.filter((m) => m.file);
@@ -359,7 +359,7 @@ describe("asking for a PDF", () => {
     await approve();
     const other = { kelompokId: w.dua.id, month };
     const { revision } = await submit(now, other, w.penerobosDua);
-    await changeReport(w.db, w.kiDua, other, { type: "approve", revision }, { now });
+    await changeReport(w.db, w.kiDua, other, { type: "approve", revision, signature: SIGNATURE }, { now });
     await w.db.delete(messageOutbox);
     await askForDesa(w.db, w.desa, month, now);
     duringPrint = async () => {
@@ -462,7 +462,7 @@ describe("asking for a PDF over several months", () => {
     await approve();
     const other = { kelompokId: w.dua.id, month };
     const { revision } = await submit(now, other, w.penerobosDua);
-    await changeReport(w.db, w.kiDua, other, { type: "approve", revision }, { now });
+    await changeReport(w.db, w.kiDua, other, { type: "approve", revision, signature: SIGNATURE }, { now });
     await w.db.delete(messageOutbox);
     await askForDesaPeriod(w.db, w.desa, range, now);
     duringPrint = async () => {
@@ -621,7 +621,7 @@ describe("with several desa", () => {
     const of = { kelompokId: perth.id, month };
     approvePerth = async (at = now) => {
       const { revision } = await submit(at, of, penerobos);
-      await changeReport(w.db, ki, of, { type: "approve", revision }, { now: at });
+      await changeReport(w.db, ki, of, { type: "approve", revision, signature: SIGNATURE }, { now: at });
       await w.db.delete(messageOutbox);
     };
     reopenPerth = (at) => changeReport(w.db, w.admin, of, { type: "reopen" }, { now: at });

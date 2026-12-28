@@ -1,3 +1,4 @@
+import { isSigned, type Signature } from "./signature";
 import type { ReportEvent, ReportRow, ReportStatus } from "@/lib/db/schema";
 
 export type ReportTimes = Pick<
@@ -63,8 +64,8 @@ export type ReportAction =
   | { type: "submit"; revision?: number }
   /** "Perbaiki": penerobos takes it back while it waits for the KI. */
   | { type: "pull_back" }
-  /** `revision` is the version the KI was looking at. */
-  | { type: "approve"; revision: number }
+  /** `revision` is the version the KI was looking at. Signing it is what approves it. */
+  | { type: "approve"; revision: number; signature: Signature }
   | { type: "return"; revision: number; note: string }
   /** Admin opens an approved or closed report. */
   | { type: "reopen"; note?: string };
@@ -78,7 +79,8 @@ export type RefusedReason =
   | "not_pullable"
   | "not_locked"
   | "changed"
-  | "note_required";
+  | "note_required"
+  | "signature_required";
 
 export type Transition =
   | {
@@ -132,6 +134,7 @@ export function transition(
       if (state !== "submitted") return no("not_submitted");
       if (action.revision !== r.revision) return no("changed");
       if (!ctx.complete) return no("incomplete");
+      if (!isSigned(action.signature)) return no("signature_required");
       return {
         ok: true,
         status: "approved",

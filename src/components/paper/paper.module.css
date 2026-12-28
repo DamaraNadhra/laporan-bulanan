@@ -100,6 +100,7 @@
 
 .footer {
   display: flex;
+  align-items: end;
   justify-content: space-between;
   gap: 2em;
   margin: 0 56px;
@@ -170,7 +171,7 @@
 /* A page whose smallest text is still too much. Only while it has its A4 width: on a phone nothing has to fit. */
 @container paper (min-width: 701px) {
   .page[data-tight] .header {
-    padding: 1.3em 40px 1.1em;
+    padding: 1em 40px 0.9em;
   }
 
   .page[data-tight] .titleLarge {
@@ -183,13 +184,13 @@
   }
 
   .page[data-tight] .body {
-    gap: 1.1em;
-    padding: 1.2em 40px 0.8em;
+    gap: 0.75em;
+    padding: 1em 40px 0.6em;
   }
 
   .page[data-tight] .footer {
     margin-inline: 40px;
-    padding-bottom: 1em;
+    padding-block: 0.5em 1em;
   }
 }
 

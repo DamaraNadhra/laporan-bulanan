@@ -14,7 +14,7 @@ import { checkWithModel, decide, LIMITS, type PhotoCheck } from "@/lib/photos/ch
 import { cleanPhoto, photoFormat } from "@/lib/photos/image";
 import { MAX_PHOTO_BYTES, MAX_PHOTOS } from "@/lib/photos/limits";
 import { modelFolder } from "@/lib/photos/worker";
-import { COMPLETE, reportRow, testWorld } from "./helpers";
+import { COMPLETE, reportRow, SIGNATURE, testWorld } from "./helpers";
 
 const month = { year: 2027, month: 3 };
 const now = new Date("2027-04-02T00:00:00Z");
@@ -68,7 +68,7 @@ const canOpen = (viewer: Viewer, id: number) =>
 const approveReport = async () => {
   await saveReport(w.db, w.penerobos, ref, COMPLETE, now);
   const sent = await changeReport(w.db, w.penerobos, ref, { type: "submit" }, { now });
-  await changeReport(w.db, w.ki, ref, { type: "approve", revision: sent.revision }, { now });
+  await changeReport(w.db, w.ki, ref, { type: "approve", revision: sent.revision, signature: SIGNATURE }, { now });
 };
 
 describe("cleaning a photo", () => {
@@ -204,7 +204,7 @@ describe("adding and removing", () => {
     const photo = await add(unsure);
     const sent = await changeReport(w.db, w.penerobos, ref, { type: "submit" }, { now });
     await reviewPhoto(w.db, w.admin, photo.id, true, now);
-    await expect(changeReport(w.db, w.ki, ref, { type: "approve", revision: sent.revision }, { now })).rejects.toMatchObject({ code: "changed" });
+    await expect(changeReport(w.db, w.ki, ref, { type: "approve", revision: sent.revision, signature: SIGNATURE }, { now })).rejects.toMatchObject({ code: "changed" });
   });
 
   it("keeps the caption, deletes the files, and stops at the limits", async () => {
@@ -242,7 +242,7 @@ describe("a photo that passes after the KI approved", () => {
     await changeReport(w.db, w.admin, ref, { type: "reopen" }, { now: minutes(20) });
     const sent = await changeReport(w.db, w.penerobos, ref, { type: "submit" }, { now: minutes(21) });
     expect((await listPhotos(w.db, w.ki, ref, minutes(22)))[0]).toMatchObject({ state: "approved", visible: true });
-    await changeReport(w.db, w.ki, ref, { type: "approve", revision: sent.revision }, { now: minutes(23) });
+    await changeReport(w.db, w.ki, ref, { type: "approve", revision: sent.revision, signature: SIGNATURE }, { now: minutes(23) });
     expect(await inReport(w.desa, minutes(24))).toBe(1);
     expect(await canOpen(w.desa, photo.id)).toBe(true);
   });
@@ -263,7 +263,7 @@ describe("a photo that passes after the KI approved", () => {
       sent = await changeReport(w.db, w.penerobos, ref, { type: "submit" }, { now });
       return fine(image);
     });
-    await expect(changeReport(w.db, w.ki, ref, { type: "approve", revision: sent?.revision ?? 0 }, { now })).rejects.toMatchObject({ code: "changed" });
+    await expect(changeReport(w.db, w.ki, ref, { type: "approve", revision: sent?.revision ?? 0, signature: SIGNATURE }, { now })).rejects.toMatchObject({ code: "changed" });
   });
 });
 

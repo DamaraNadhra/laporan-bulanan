@@ -77,6 +77,7 @@ export const REFUSED_TEXT: Record<RefusedReason, string> = {
   not_locked: "Laporan ini tidak terkunci.",
   changed: "Laporan berubah sejak Anda membukanya. Periksa lagi isinya, lalu ulangi.",
   note_required: "Tulis dulu apa yang perlu diperbaiki.",
+  signature_required: "Tanda tangani dulu laporannya. Titik saja belum cukup.",
 };
 
 export const NOTULEN_LABEL: Record<NotulenType, string> = {
