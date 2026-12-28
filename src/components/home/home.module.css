@@ -9,6 +9,10 @@
   font-weight: 700;
 }
 
+.comparison {
+  max-width: var(--content);
+}
+
 .todo {
   color: var(--danger);
 }

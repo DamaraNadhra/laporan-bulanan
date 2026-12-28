@@ -1,12 +1,15 @@
 import { DesaBoard } from "@/components/desa/desa-board";
 import { DesaTabs } from "@/components/desa/desa-tabs";
 import { desaMonthPicker } from "@/components/desa/month-picker";
+import { KelompokBars } from "@/components/graph/comparison";
 import { AppShell } from "@/components/ui/app-shell";
 import { getAccount } from "@/lib/data/account";
 import { getDesa, getDesaMonth } from "@/lib/data/desa";
 import { currentPeriod, firstMonthText } from "@/lib/data/periods";
 import { getDb } from "@/lib/db/client";
 import type { Viewer } from "@/lib/permissions";
+import { desaTotals } from "@/lib/report/calc";
+import { compareKelompok } from "@/lib/report/trend";
 import { routes } from "@/lib/routes";
 import { deadlineText, type Month } from "@/lib/time";
 import styles from "./home.module.css";
@@ -33,6 +36,10 @@ export async function DesaHome({ viewer, month, desaId, chosen }: { viewer: View
 
   const data = await getDesaMonth(db, viewer, shown, now, desaId);
   const { period } = data;
+  const comparison = compareKelompok(
+    data.rows.map((r) => ({ name: r.report.kelompok.name, totals: r.figures && desaTotals([r.figures]) })),
+    data.totals,
+  );
   return (
     <AppShell
       wide
@@ -47,6 +54,12 @@ export async function DesaHome({ viewer, month, desaId, chosen }: { viewer: View
     >
       <div data-enter="each" className={styles.groups}>
         <DesaBoard data={data} now={now} report={routes.desaReport(period.key, chosen)} />
+        {comparison && (
+          <section className={styles.comparison}>
+            <h2 className={styles.heading}>Perbandingan kelompok, {period.label}</h2>
+            <KelompokBars comparison={comparison} />
+          </section>
+        )}
         {viewer.level === "desa" && <HomeLinks periods={routes.desaPeriods()} />}
       </div>
     </AppShell>

@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { TrendGraphs } from "@/components/graph/trend";
 import type { Account } from "@/components/ui/account-menu";
 import { AppShell } from "@/components/ui/app-shell";
 import { ButtonLink } from "@/components/ui/button";
@@ -10,6 +11,7 @@ import { monthChoices } from "@/components/report/report-page";
 import type { ReportView } from "@/lib/data/reports";
 import { STATE_LABEL } from "@/lib/labels";
 import { earlierReports } from "@/lib/report/compare";
+import { recentTrend } from "@/lib/report/trend";
 import { warnings } from "@/lib/report/warnings";
 import { routes } from "@/lib/routes";
 import { deadlineText, formatDateTime } from "@/lib/time";
@@ -24,6 +26,7 @@ export function KiHome({ account, all, shown, now }: { account: Account; all: Re
   const others = all.filter((r) => r.state !== "submitted").toReversed().slice(0, RECENT);
   const href = (r: ReportView) => routes.report(r.kelompok.slug, r.period.key);
   const first = waiting[0];
+  const trend = recentTrend(all, shown.period, now);
   const title =
     waiting.length > 1
       ? `${waiting.length} laporan menunggu Anda`
@@ -77,6 +80,12 @@ export function KiHome({ account, all, shown, now }: { account: Account; all: Re
                 </li>
               ))}
             </ul>
+          </section>
+        )}
+        {trend && (
+          <section>
+            <h2 className={styles.heading}>Perkembangan per bulan</h2>
+            <TrendGraphs trend={trend} />
           </section>
         )}
         <HomeLinks periods={routes.periods(shown.kelompok.slug)} />

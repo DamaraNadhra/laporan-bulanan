@@ -1,3 +1,5 @@
+import { KelompokBars } from "@/components/graph/comparison";
+import { TrendGraphs } from "@/components/graph/trend";
 import { KelancaranFigures } from "@/components/paper/kelancaran";
 import { MergedPoints } from "@/components/paper/merged-points";
 import { Missing, Paper, PaperHeading, Papers } from "@/components/paper/paper";
@@ -9,6 +11,7 @@ import { changeFrom } from "@/lib/report/compare";
 import { counted, coverage } from "@/lib/report/desa-cells";
 import { ITEM_LABEL } from "@/lib/labels";
 import { mergePoints, type LabelledPoint, type PointSource } from "@/lib/report/merged-points";
+import type { KelompokComparison, Trend } from "@/lib/report/trend";
 import styles from "./desa-sheet.module.css";
 
 /** Up to this many points on the page there is room for the large title. */
@@ -35,6 +38,9 @@ export interface DesaSheetContent {
   sources: PointSource[];
   /** Shown only over several months: in one month they are in the report per item. */
   remarks?: LabelledPoint[];
+  /** Only over several months too: one month has to fit on one page, and has its comparison below the board. */
+  trend?: Trend | null;
+  comparison?: KelompokComparison | null;
 }
 
 /** The whole desa on one page, as the client drew it: people, kelancaran, and the points of all kelompok in one list. */
@@ -73,6 +79,18 @@ export function DesaPaper({ content }: { content: DesaSheetContent }) {
           <KelancaranFigures totals={totals} />
           {content.figuresNote && <p className={styles.note}>{content.figuresNote}</p>}
         </div>
+        {content.trend && (
+          <section>
+            <PaperHeading icon="chart-column">Perkembangan per bulan</PaperHeading>
+            <TrendGraphs trend={content.trend} />
+          </section>
+        )}
+        {content.comparison && (
+          <section>
+            <PaperHeading icon="chart-column">Perbandingan kelompok</PaperHeading>
+            <KelompokBars comparison={content.comparison} />
+          </section>
+        )}
         {remarks.length > 0 && (
           <section>
             <PaperHeading icon={ITEM_ICON.absensi}>Catatan absensi</PaperHeading>
