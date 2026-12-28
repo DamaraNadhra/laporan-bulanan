@@ -14,7 +14,7 @@ import { getDb } from "@/lib/db/client";
 import { ITEM_HINT, ITEM_LABEL } from "@/lib/labels";
 import type { Viewer } from "@/lib/permissions";
 import { earlierReports, itemHeadline, NO_PREVIOUS, type Earlier } from "@/lib/report/compare";
-import { offers, reportLead, reportTitle } from "@/lib/report/overview";
+import { offers, reopenedNotice, reportLead, reportTitle } from "@/lib/report/overview";
 import { isEditable } from "@/lib/report/state";
 import { stepQuery } from "@/lib/report/steps";
 import { recentTrend } from "@/lib/report/trend";
@@ -81,6 +81,7 @@ export async function ReportPage({
   const name = { viewerId: viewer.id, kelompok: kelompok.slug, month: period.key };
   const checks = figures ? warnings(figures, previous && { figures: previous.figures, monthName: previous.name }) : [];
   const events = viewer.level === "desa" ? [] : await listReportEvents(getDb(), viewer, { kelompokId: kelompok.id, month: period }, now);
+  const reopened = reopenedNotice(report.state, events);
   const review = can.review ? checksTitle(checks.length, previous !== null) : null;
   const otherMonth = isHome && (!can.fill || now >= period.closesAt) ? all.find((r) => r.period.key !== period.key && offers(r, viewer, locked).fill) : undefined;
 
@@ -136,6 +137,12 @@ export async function ReportPage({
       >
         <div data-enter="each" className={styles.groups}>
           {can.fill && figures && <UnsavedChanges name={name} report={{ figures, revision: report.revision, state: report.state }} />}
+          {reopened && (
+            <Warning title={reopened.title}>
+              <p>{reopened.text}</p>
+              {reopened.reason && <p>Alasan admin: {reopened.reason}</p>}
+            </Warning>
+          )}
           {report.returnNote && <Warning title="Catatan KI">{report.returnNote}</Warning>}
           {otherMonth && (
             <SummaryLine
