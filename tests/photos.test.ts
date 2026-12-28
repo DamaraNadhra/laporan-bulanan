@@ -169,7 +169,7 @@ describe("who may see a photo", () => {
     await approveReport();
     expect(await canOpen(w.desa, id)).toBe(true);
     expect(await canOpen(w.kiDua, id)).toBe(false);
-    await changeReport(w.db, w.penerobos, ref, { type: "pull_back" }, { now });
+    await changeReport(w.db, w.admin, ref, { type: "reopen" }, { now });
     expect(await canOpen(w.desa, id)).toBe(false);
   });
 
@@ -239,7 +239,7 @@ describe("a photo that passes after the KI approved", () => {
     expect((await listPhotos(w.db, w.penerobos, ref, minutes(10)))[0]).toMatchObject({ state: "late", visible: true });
     expect((await listPhotosForReview(w.db, w.admin, "approved"))[0]).toMatchObject({ waitsForKi: true });
 
-    await changeReport(w.db, w.penerobos, ref, { type: "pull_back" }, { now: minutes(20) });
+    await changeReport(w.db, w.admin, ref, { type: "reopen" }, { now: minutes(20) });
     const sent = await changeReport(w.db, w.penerobos, ref, { type: "submit" }, { now: minutes(21) });
     expect((await listPhotos(w.db, w.ki, ref, minutes(22)))[0]).toMatchObject({ state: "approved", visible: true });
     await changeReport(w.db, w.ki, ref, { type: "approve", revision: sent.revision }, { now: minutes(23) });

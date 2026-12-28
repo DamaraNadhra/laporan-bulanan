@@ -62,17 +62,6 @@
   font-size: var(--text-small);
 }
 
-.timeLeft {
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  padding: 6px 14px 6px 10px;
-  border-radius: 999px;
-  background: var(--mid);
-  color: var(--ink);
-  font-weight: 700;
-}
-
 /* One item of a finished report: a line that opens to show everything in it. */
 .item {
   border-bottom: 1px solid var(--line);

@@ -8,12 +8,9 @@ import { absensi, desaTotals, infaq, sensusTotal } from "@/lib/report/calc";
 import { earlierLine, NO_PREVIOUS } from "@/lib/report/compare";
 import { sheetSummary, unrecordedText } from "@/lib/report/sheet-text";
 import { formatNumber, formatPercent } from "@/lib/report/format";
-import { ABSENSI_FIELDS, EXTRA_ITEM, type AbsensiField, type ReportFigures } from "@/lib/report/types";
+import { ABSENSI_FIELDS, BULLET_SECTIONS, EXTRA_ITEM, type AbsensiField, type ReportFigures } from "@/lib/report/types";
 import { formatDate } from "@/lib/time";
 import styles from "./report-sheet.module.css";
-
-/** The client's own words for an item with nothing to report. */
-const NONE = "Belum ada.";
 
 type AbsensiPercent = Record<AbsensiField, number | null>;
 
@@ -141,18 +138,12 @@ export function ReportSheet({ sheet, figures, draft }: { sheet: SheetView; figur
       </section>
 
       <div className={styles.lists}>
-        <section>
-          <PaperHeading icon={ITEM_ICON.pembangunan}>Update pembangunan</PaperHeading>
-          <Points item={figures.pembangunan} none={NONE} />
-        </section>
-        <section>
-          <PaperHeading icon={ITEM_ICON.kendala}>{ITEM_LABEL.kendala}</PaperHeading>
-          <Points item={figures.kendala} none={NONE} />
-        </section>
-        <section>
-          <PaperHeading icon={ITEM_ICON.usulan}>Usulan / pertanyaan</PaperHeading>
-          <Points item={figures.usulan} none={NONE} />
-        </section>
+        {BULLET_SECTIONS.map((section) => (
+          <section key={section}>
+            <PaperHeading icon={ITEM_ICON[section]}>{ITEM_LABEL[section]}</PaperHeading>
+            <Points item={figures[section]} />
+          </section>
+        ))}
       </div>
 
       {figures[EXTRA_ITEM].points.length > 0 && (

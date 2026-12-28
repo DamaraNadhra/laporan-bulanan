@@ -11,7 +11,6 @@ export const STATE_TONE: Record<ReportState, TagTone> = {
   reopened: "cek",
   submitted: "tunggu",
   approved: "ok",
-  locked: "ok",
   closed: "belum",
 };
 

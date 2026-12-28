@@ -2,7 +2,7 @@ import { HomeLinks } from "@/components/home/home-links";
 import { AppShell } from "@/components/ui/app-shell";
 import type { Account } from "@/components/ui/account-menu";
 import { ButtonLink } from "@/components/ui/button";
-import { Icon, ITEM_ICON } from "@/components/ui/icons";
+import { ITEM_ICON } from "@/components/ui/icons";
 import { ItemCard, SummaryLine } from "@/components/ui/item-card";
 import { ProgressDots } from "@/components/ui/progress-dots";
 import { Row, Rows } from "@/components/ui/rows";
@@ -28,7 +28,6 @@ import { ReportHistory } from "./history";
 import { MonthPicker, type MonthChoice } from "./month-picker";
 import { ReportPhotos } from "./photos";
 import { ReviewChecks } from "./review";
-import { TimeLeft } from "./time-left";
 import { UnsavedChanges } from "./unsaved";
 import styles from "./report.module.css";
 
@@ -44,12 +43,12 @@ function checksTitle(count: number, hasPrevious: boolean): { title: string; lead
   if (count) {
     return {
       title: `${count} hal perlu Anda lihat`,
-      lead: `${hasPrevious ? "Bagian lain wajar." : NO_PREVIOUS} Kalau semua sudah benar, setujui laporannya.`,
+      lead: `${hasPrevious ? "Bagian lain wajar." : NO_PREVIOUS} Kalau semua sudah benar, setujui laporannya. Setelah itu laporan terkunci.`,
     };
   }
   return {
     title: "Laporan siap Anda setujui",
-    lead: hasPrevious ? "Tidak ada angka yang berubah jauh dari bulan lalu." : NO_PREVIOUS,
+    lead: `${hasPrevious ? "Tidak ada angka yang berubah jauh dari bulan lalu." : NO_PREVIOUS} Setelah disetujui, laporan terkunci.`,
   };
 }
 
@@ -98,7 +97,7 @@ export async function ReportPage({
       </div>
     );
   }
-  else if (can.pullBack) footer = <PullBackButton name={name} approved={report.state === "approved"} />;
+  else if (can.pullBack) footer = <PullBackButton name={name} />;
   else if (can.fill && report.progress.missing[0]) {
     const next = report.progress.missing[0];
     footer = (
@@ -122,15 +121,10 @@ export async function ReportPage({
       account={account}
       title={review?.title ?? reportTitle(report, viewer)}
       lead={review?.lead ?? reportLead(report, now)}
-      leadIcon={isEditable(report.state) ? "calendar-clock" : report.state === "locked" ? "lock" : undefined}
+      leadIcon={isEditable(report.state) ? "calendar-clock" : report.state === "approved" ? "lock" : undefined}
       hero={
         isEditable(report.state) ? (
           <ProgressDots progress={report.progress} />
-        ) : report.state === "approved" && report.graceEndsAt ? (
-          <span className={styles.timeLeft}>
-            <Icon name="clock" size={20} />
-            <TimeLeft until={report.graceEndsAt} now={now} />
-          </span>
         ) : undefined
       }
       footer={footer}

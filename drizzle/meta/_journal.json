@@ -43,6 +43,13 @@
       "when": 1798282604870,
       "tag": "0005_banyak_desa",
       "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "7",
+      "when": 1798443617326,
+      "tag": "0006_persetujuan_final",
+      "breakpoints": true
     }
   ]
 }

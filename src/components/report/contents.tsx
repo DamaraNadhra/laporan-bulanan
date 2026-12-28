@@ -1,6 +1,6 @@
 import type { ReactNode } from "react";
 import { Icon, ITEM_ICON } from "@/components/ui/icons";
-import { FIGURE_LABEL, ITEM_LABEL } from "@/lib/labels";
+import { FIGURE_LABEL, ITEM_LABEL, NO_POINTS } from "@/lib/labels";
 import { absensi, headcount, infaq, sensusTotal } from "@/lib/report/calc";
 import { earlierText, formatFigure, itemHeadline, type Earlier, type FigureKind } from "@/lib/report/compare";
 import { formatNumber, formatPercent } from "@/lib/report/format";
@@ -120,7 +120,7 @@ function ItemBody({ item, figures: r, ...earliers }: Earliers & { item: ItemKey;
       </>
     );
   }
-  if (!r[item].points.length) return <p>{r[item].none ? "Tidak ada." : "Belum diisi."}</p>;
+  if (!r[item].points.length) return <p>{r[item].none ? `${NO_POINTS}.` : "Belum diisi."}</p>;
   return (
     <ul className={styles.points}>
       {r[item].points.map((point, i) => (

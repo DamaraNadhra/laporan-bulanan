@@ -97,15 +97,11 @@ export async function queueReportNotice(tx: Db, event: ReportEvent) {
   const sendAfter = nextSendTime(event.createdAt, timezone);
   const notice = { about: `event-${event.id}`, sendAfter, reportId: report.id, periodId: period.id };
   if (event.type === "approved") {
-    const fixUntil = report.graceEndsAt && report.graceEndsAt > sendAfter ? report.graceEndsAt : null;
     const penerobos = await recipients(tx, report.kelompokId, "penerobos");
     const ki = notAlso(await recipients(tx, report.kelompokId, "ki"), penerobos);
-    for (const [to, people] of [["penerobos", penerobos], ["ki", ki]] as const) {
-      for (const person of people) {
-        const replaces = await hasEarlierPdf(tx, report.id, person.phone);
-        const body = messages.approved(topic, { to, replaces, fixUntil, timeZone: timezone });
-        await queue(tx, [person], { ...notice, kind: "approved", body }, event.createdAt);
-      }
+    for (const person of [...penerobos, ...ki]) {
+      const body = messages.approved(topic, { replaces: await hasEarlierPdf(tx, report.id, person.phone) });
+      await queue(tx, [person], { ...notice, kind: "approved", body }, event.createdAt);
     }
     return;
   }

@@ -61,16 +61,12 @@ export function SendButton({ name, report }: { name: ReportName; report: ServerR
   );
 }
 
-export function PullBackButton({ name, approved }: { name: Pick<ReportName, "kelompok" | "month">; approved: boolean }) {
+export function PullBackButton({ name }: { name: Pick<ReportName, "kelompok" | "month"> }) {
   const { run, pending, error } = useDecision(name);
   return (
     <Sheet
       title="Perbaiki laporan ini?"
-      description={
-        approved
-          ? "Persetujuan KI dibatalkan dan angkanya hilang dulu dari desa. Setelah diperbaiki, kirim lagi supaya KI menyetujui ulang."
-          : "Laporan ditarik dulu dari KI. Setelah diperbaiki, kirim lagi."
-      }
+      description="Laporan ditarik dulu dari KI. Setelah diperbaiki, kirim lagi."
       trigger={
         <Button tone="outline" icon="pencil-line">
           Perbaiki

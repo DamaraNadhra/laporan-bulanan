@@ -44,7 +44,7 @@ describe("saving it", () => {
     ref = { kelompokId: w.satu.id, month: currentMonth(now) };
   });
 
-  it("keeps the order, at most five points, and has no Tidak ada", async () => {
+  it("keeps the order, at most five points, and has no Belum ada", async () => {
     const five = ["Satu", "Dua", "Tiga", "Empat", "Lima"];
     expect((await saveReport(w.db, w.penerobos, ref, { lainnya: points(...five) }, now)).figures?.lainnya).toEqual(points(...five));
     await expect(saveReport(w.db, w.penerobos, ref, { lainnya: points(...five, "Enam") }, now)).rejects.toThrow();

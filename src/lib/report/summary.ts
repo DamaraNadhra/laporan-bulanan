@@ -2,6 +2,7 @@ import { sensusTotal } from "./calc";
 import { formatNumber, formatPercent } from "./format";
 import { isItemDone } from "./progress";
 import type { ItemKey, ReportFigures } from "./types";
+import { NO_POINTS } from "@/lib/labels";
 
 /** The one value shown for a finished item in lists, such as `136 jiwa`. Null while it is unfinished. */
 export function itemSummary(r: ReportFigures, item: ItemKey): string | null {
@@ -14,6 +15,6 @@ export function itemSummary(r: ReportFigures, item: ItemKey): string | null {
     case "sensus":
       return `${formatNumber(sensusTotal(r) ?? 0)} jiwa`;
     default:
-      return r[item].none ? "Tidak ada" : `${r[item].points.length} poin`;
+      return r[item].none ? NO_POINTS : `${r[item].points.length} poin`;
   }
 }

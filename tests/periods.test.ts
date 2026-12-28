@@ -16,7 +16,7 @@ import {
   setFirstMonth,
 } from "@/lib/data/periods";
 import { changeReport, getReport, listReportEvents, saveReport } from "@/lib/data/reports";
-import { setGraceMinutes, setWhatsappSending } from "@/lib/data/settings";
+import { setWhatsappSending } from "@/lib/data/settings";
 import { kelompok } from "@/lib/db/schema";
 import { ForbiddenError, NotFoundError } from "@/lib/errors";
 import { getSettings } from "@/lib/settings";
@@ -52,7 +52,6 @@ it("only admin changes months", async () => {
     await expect(setDefaultDeadline(w.db, viewer, { deadlineDay: 5, deadlineTime: "20:00" }, now)).rejects.toThrow(ForbiddenError);
     await expect(listAdminPeriods(w.db, viewer, now)).rejects.toThrow(ForbiddenError);
     await expect(listAttention(w.db, viewer, now)).rejects.toThrow(ForbiddenError);
-    await expect(setGraceMinutes(w.db, viewer, 60)).rejects.toThrow(ForbiddenError);
     await expect(setWhatsappSending(w.db, viewer, true)).rejects.toThrow(ForbiddenError);
   }
   expect((await getSettings(w.db)).whatsappSending).toBe(false);
@@ -113,6 +112,7 @@ describe("closing and reopening a month", () => {
 
   it("lists a reopened month older than the usual three", async () => {
     const late = new Date("2027-06-20T00:00:00Z");
+    await setFirstMonth(w.db, w.admin, { year: 2026, month: 12 }, late);
     await reopenMonth(w.db, w.admin, { year: 2026, month: 12 }, at("2027-06-30"), late);
     expect((await listOpenPeriods(w.db, late)).map((p) => p.key)).toEqual(["2026-12", "2027-05", "2027-06"]);
   });

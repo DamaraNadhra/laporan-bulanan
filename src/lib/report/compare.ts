@@ -3,6 +3,7 @@ import { formatNumber, formatPercent } from "./format";
 import { isItemDone } from "./progress";
 import type { ItemKey, ReportFigures } from "./types";
 import type { ReportView } from "@/lib/data/reports";
+import { NO_POINTS } from "@/lib/labels";
 import { addMonths, monthKey, monthName } from "@/lib/time";
 
 /** An earlier report to compare with, and what to call it: `Februari`, or `Maret 2026` for last year. */
@@ -115,6 +116,6 @@ export function itemHeadline(r: ReportFigures, item: ItemKey, previous: Earlier 
       };
     }
     default:
-      return { value: r[item].none ? "Tidak ada" : `${r[item].points.length} poin`, note: null };
+      return { value: r[item].none ? NO_POINTS : `${r[item].points.length} poin`, note: null };
   }
 }
