@@ -76,7 +76,7 @@ Shared motion is in `src/app/motion.css`, with one attribute per job, so a page 
 - **Press** scales to 0.97 in 140ms.
 - **Bars** draw from where they start (`data-grow`), and follow what is typed. A step mark in `ProgressDots` draws only when that item was finished since the person last looked.
 - **Work on its way** shows in the button itself (`StatusButton`), or on the link after 200ms (`LinkArrow`, `LinkBusy`). "Terkirim" and its tick are only for what the server has confirmed. A refusal comes in above the button and leaves it ready to press again.
-- **Sending to the KI** is the one big moment: the plane leaves, the button says "Terkirim", and opens up to the green page (`GrowPage`).
+- **Two big moments.** Sending to the KI: the plane leaves, the button says "Terkirim", and opens up to the green page (`GrowPage`). Approving: the button says "Disetujui", and the KI's own signature travels from the box to its place on the report, where the stamp follows (`signature-flight.ts`). Anything else stays small.
 - **Sheets** take 450ms on a phone and 260ms on desktop, and leave sooner. What opens and closes is a transition, so it turns around from where it is. Keyframes are for what comes in once.
 - Move `transform`, `translate`, `scale` and `opacity`. `clip-path` is for bars and the green page, height only for a line that opens in place.
 - With `prefers-reduced-motion` nothing travels or grows; it only fades. In print nothing moves at all: a PDF must never catch an animation halfway, so entrances belong inside `@media screen`.

@@ -14,6 +14,7 @@ import { isSigned, type Signature } from "@/lib/report/signature";
 import { routes } from "@/lib/routes";
 import type { ServerReport } from "./save-queue";
 import { growFrom } from "./grow-page";
+import { expectSignature, panelClosed } from "./signature-flight";
 import { SignaturePad } from "./signature-pad";
 import { useSaveQueue, type ReportName } from "./use-save-queue";
 import styles from "./report.module.css";
@@ -72,6 +73,7 @@ const Problem = ({ children }: { children: string | null }) =>
 /** How long "Terkirim" stands in the button before the green page opens from it. */
 const SENT_MS = 550;
 const PULLED_MS = 450;
+const APPROVED_MS = 450;
 
 export function SendButton({ name, report }: { name: ReportName; report: ServerReport }) {
   const { run, pending, error, tries, router } = useDecision(name);
@@ -87,6 +89,7 @@ export function SendButton({ name, report }: { name: ReportName; report: ServerR
         soon(SENT_MS, () => {
           if (button.current) growFrom(button.current);
           router.push(routes.sent(name.kelompok, name.month), { transitionTypes: ["grow-page"] });
+          router.refresh();
         });
       },
       async () => ((await queue?.flush()) === false ? "Masih ada isian yang belum tersimpan. Selesaikan dulu, lalu kirim." : null),
@@ -180,6 +183,8 @@ export function ReviewButtons({
   const [note, setNote] = useState("");
   const [missing, setMissing] = useState(false);
   const [unsigned, setUnsigned] = useState(false);
+  const [approved, setApproved] = useState(false);
+  const soon = useSoon();
   // Kept here and not in the panel, so closing the panel by accident loses nothing. A changed report is signed afresh.
   const [drawn, setDrawn] = useState<{ revision: number; signature: Signature }>({ revision, signature: [] });
   const signature = drawn.revision === revision ? drawn.signature : [];
@@ -187,7 +192,7 @@ export function ReviewButtons({
     setUnsigned(false);
     setDrawn((d) => ({ revision, signature: change(d.revision === revision ? d.signature : []) }));
   };
-  const pending = approve.pending || giveBack.pending;
+  const pending = approve.pending || giveBack.pending || approved;
 
   const sendBack = () => {
     setMissing(!note.trim());
@@ -195,7 +200,16 @@ export function ReviewButtons({
   };
   const sign = () => {
     setUnsigned(!isSigned(signature));
-    if (isSigned(signature)) approve.run({ type: "approve", revision, signature });
+    if (!isSigned(signature)) return;
+    approve.run({ type: "approve", revision, signature }, () => {
+      setApproved(true);
+      soon(APPROVED_MS, () => {
+        expectSignature();
+        heading("land");
+        approve.router.push(routes.sheet(name.kelompok, name.month), { scroll: false });
+        approve.router.refresh();
+      });
+    });
   };
   return (
     <div className={styles.choices}>
@@ -229,6 +243,7 @@ export function ReviewButtons({
         </div>
       </Sheet>
       <Sheet
+        onOpenChange={(open) => !open && panelClosed()}
         title="Tanda tangani di sini"
         description={`${about}. Setelah disetujui, laporan terkunci.`}
         trigger={
@@ -246,14 +261,16 @@ export function ReviewButtons({
             </Button>
           </div>
           <div className={styles.stack}>
-            <Problem>{approve.error}</Problem>
+            <Problem key={approve.tries}>{approve.error}</Problem>
             <div className={styles.choices}>
               <SheetClose>
-                <Button tone="outline">Batal</Button>
+                <Button tone="outline" disabled={approved}>
+                  Batal
+                </Button>
               </SheetClose>
-              <Button onClick={sign} disabled={pending} aria-busy={approve.pending}>
-                {approve.pending ? "Sebentar" : "Setujui"}
-              </Button>
+              <StatusButton state={approved ? "done" : approve.pending ? "pending" : "idle"} pendingLabel="Sebentar" doneLabel="Disetujui" onClick={sign}>
+                Setujui
+              </StatusButton>
             </div>
           </div>
         </div>

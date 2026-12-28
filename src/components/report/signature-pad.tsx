@@ -3,6 +3,7 @@
 import clsx from "clsx";
 import { useId, useLayoutEffect, useRef, useState, type KeyboardEvent, type PointerEvent } from "react";
 import { BOX, strokePath, type Signature, type Stroke } from "@/lib/report/signature";
+import { liftSignature } from "./signature-flight";
 import styles from "./signature-pad.module.css";
 
 /** Closer than this to the last point adds nothing to the line. */
@@ -25,6 +26,8 @@ interface Pen {
  * stay as they are when the phone turns.
  */
 export function SignaturePad({ value, onChange, problem }: { value: Signature; onChange: (change: (before: Signature) => Signature) => void; problem: string | null }) {
+  const pad = useRef<HTMLDivElement>(null);
+  const latest = useRef(value);
   const live = useRef<SVGPathElement>(null);
   const drawing = useRef<{ pointer: number; stroke: Stroke } | null>(null);
   const [pen, setPen] = useState<Pen | null>(null);
@@ -32,8 +35,16 @@ export function SignaturePad({ value, onChange, problem }: { value: Signature; o
 
   // The line under the finger is written straight to the page. It goes once the finished line has taken its place.
   useLayoutEffect(() => {
+    latest.current = value;
     if (!drawing.current) live.current?.setAttribute("d", "");
   }, [value]);
+
+  useLayoutEffect(() => {
+    const box = pad.current;
+    return () => {
+      if (box) liftSignature(box, latest.current);
+    };
+  }, []);
 
   const add = (e: PointerEvent<HTMLElement>) => {
     const line = drawing.current;
@@ -72,6 +83,7 @@ export function SignaturePad({ value, onChange, problem }: { value: Signature; o
   return (
     <div>
       <div
+        ref={pad}
         className={clsx(styles.pad, problem && styles.missing)}
         // A line down must not close the panel this is in.
         data-base-ui-swipe-ignore

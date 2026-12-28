@@ -3,7 +3,7 @@
 import { useEffect } from "react";
 
 /** Which way someone goes, so the next page can come in from that side. What each one does is in app/motion.css. */
-export type Way = "forward" | "back" | "stay" | "rise" | "none";
+export type Way = "forward" | "back" | "stay" | "rise" | "land" | "none";
 
 /** For a move that is not a link, right before it. A link says it with `data-nav`, and goes forward without. */
 export function heading(way: Way) {
