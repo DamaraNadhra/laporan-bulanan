@@ -264,9 +264,9 @@ for quality in 60 50 40 30 20; do
   [ "$(stat -c %s "$out/besar.heic")" -gt 10000000 ] || break
 done
 ls -la "$out"/{biasa,besar}.*
-# Some minutes after the reboot, with nobody there.
+# A minute after the reboot, with nobody there.
 measure idle
-sleep 120
+sleep 60
 measured
 
 pdf() { web -o /dev/null -w 'pdf %{http_code} %{time_total}\n' -H "$1" "$site/laporan/uji-1/$month/lembar/pdf" || true; }
@@ -310,7 +310,7 @@ for i in range(0, size, 1 << 20): held[i:i + (1 << 20)] = os.urandom(1 << 20)
 while not os.path.exists(\"number.stop\"):
     held[::4096] = os.urandom(size // 4096)
     time.sleep(1)
-'" >"$out/number.log" 2>&1 &
+'" >"$out/held.log" 2>&1 &
 number=$!
 sleep 15
 load number ordinary

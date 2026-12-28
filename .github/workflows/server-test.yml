@@ -82,5 +82,6 @@ jobs:
             tmp/server-test/*.pdf
             tmp/server-test/*.md
             tmp/server-test/*.log
+            tmp/server-test/*.txt
           if-no-files-found: ignore
           retention-days: 7
