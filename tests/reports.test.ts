@@ -5,7 +5,7 @@ import { changeReport, getEarlierReport, getReport, listReportEvents, saveReport
 import { messageOutbox, periods } from "@/lib/db/schema";
 import { ForbiddenError, NotFoundError, RuleError } from "@/lib/errors";
 import { seedIfEmpty } from "@/lib/seed";
-import { getSettings, setSetting } from "@/lib/settings";
+import { getSettings } from "@/lib/settings";
 import { COMPLETE, reportRow, testDb, testWorld } from "./helpers";
 
 const month = { year: 2027, month: 3 };

@@ -12,7 +12,6 @@ import { COMPLETE, figures, reportRow, testWorld } from "./helpers";
 
 const month = { year: 2027, month: 3 };
 const now = new Date("2027-04-02T00:00:00Z");
-const later = (minutes: number) => new Date(now.getTime() + minutes * 60_000);
 let w: Awaited<ReturnType<typeof testWorld>>;
 let ref: { kelompokId: number; month: typeof month };
 

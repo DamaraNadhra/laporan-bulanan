@@ -6,6 +6,7 @@ import {
   closeMonth,
   closingTime,
   currentPeriod,
+  firstMonthText,
   getAdminPeriod,
   getPeriod,
   listAdminPeriods,
@@ -125,6 +126,19 @@ describe("closing and reopening a month", () => {
     expect(closingTime({ closedAt: null, openUntil: early }, next)).toEqual(next);
     expect(closingTime({ closedAt: at("2027-04-20"), openUntil: extended }, next)).toEqual(at("2027-04-20"));
   });
+});
+
+it("starts with January 2027 on a new server, and says so before then", async () => {
+  const december = new Date("2026-12-28T00:00:00Z");
+  expect(await listOpenPeriods(w.db, december)).toEqual([]);
+  expect(await currentPeriod(w.db, december)).toBeNull();
+  expect(await listAttention(w.db, w.admin, december)).toEqual([expect.objectContaining({ kind: "no_phone" })]);
+  expect(await firstMonthText(w.db, december)).toBe("Januari 2027 bisa diisi mulai Jumat 1 Januari, 00.00 waktu Sydney.");
+  const january = new Date("2026-12-31T13:00:00Z");
+  expect((await listOpenPeriods(w.db, january)).map((p) => p.key)).toEqual(["2027-01"]);
+  expect(await firstMonthText(w.db, january)).toBeNull();
+  const months = await listAdminPeriods(w.db, w.admin, december);
+  expect(months.map((p) => [p.key, p.isFirst])).toEqual([["2027-02", false], ["2027-01", true]]);
 });
 
 it("hides months before the first one", async () => {

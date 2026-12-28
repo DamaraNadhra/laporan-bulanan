@@ -95,7 +95,7 @@ The app starts empty. Demo accounts cannot exist here: they are never made, and 
 
 ### 7. Fill in the real settings
 
-As admin, go down the list on the home page: **Pengaturan** (password pattern, first month), **Kelompok** (asks for the desa first), **Akun**, **Bulan** (deadline).
+As admin, go down the list on the home page: **Pengaturan** (password pattern), **Kelompok** (asks for the desa first), **Akun**, **Bulan** (deadline, and the first month if it is not January 2027).
 
 ### 8. Link WhatsApp
 
