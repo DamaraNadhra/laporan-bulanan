@@ -112,7 +112,7 @@ insert into users (username, name, level, role, kelompok_id, password_hash, must
   select 'penerobos-' || slug, 'Penerobos ' || name, 'kelompok'::user_level, 'penerobos'::user_role, id, 'x', false, null$none from kelompok
   union all select 'imam-' || slug, 'KI ' || name, 'kelompok', 'ki', id, 'x', false, '61491570006'$none from kelompok where slug = 'uji-3'
   union all select 'pengurus-desa', 'Pengurus desa', 'desa', 'pengurus', null, 'x', false, null$place;
-insert into settings (key, value) values ('firstMonth', '"$month"');
+insert into settings (key, value) values ('firstMonth', '\"$month\"');
 insert into periods (year, month, deadline_at) values (split_part('$month', '-', 1)::int, split_part('$month', '-', 2)::int, now() + interval '10 days') on conflict do nothing;
 insert into reports (kelompok_id, period_id, status, total_jamaah, submitted_at) select k.id, p.id, 'submitted', 100, now() - interval '3 days' from kelompok k, periods p where k.slug = 'uji-3' and p.year || '-' || lpad(p.month::text, 2, '0') = '$month';
 insert into report_events (report_id, type, from_status, to_status, revision, actor_id, created_at)
