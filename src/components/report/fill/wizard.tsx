@@ -5,7 +5,9 @@ import { useRouter, useSearchParams } from "next/navigation";
 import { useEffect, useRef, useState, type KeyboardEvent } from "react";
 import { AppShell } from "@/components/ui/app-shell";
 import { Button } from "@/components/ui/button";
+import { heading } from "@/components/ui/direction";
 import { Icon, ITEM_ICON } from "@/components/ui/icons";
+import { StatusButton } from "@/components/ui/status-button";
 import { Warning } from "@/components/ui/warning";
 import { FIGURE_LABEL, ITEM_LABEL, NO_POINTS } from "@/lib/labels";
 import type { Earlier } from "@/lib/report/compare";
@@ -123,12 +125,14 @@ export function FillWizard({
   const go = (to: ItemKey) => {
     void queue?.flush();
     setLeaving(null);
+    heading("forward");
     window.history.pushState(null, "", stepQuery(to));
   };
   const leave = async () => {
     setLeaving("busy");
     await queue?.flush();
     if (queue?.view().status === "unreachable") return setLeaving("stuck");
+    heading("back");
     router.push(overview);
   };
   const next = nextItem(figures, item);
@@ -211,14 +215,15 @@ export function FillWizard({
         left={ITEM_LABEL[item]}
         leftIcon={ITEM_ICON[item]}
         onBack={() => void leave()}
+        step={item}
         titleSize="question"
         {...shell}
         footer={
           <>
             <SaveStatus view={view} />
-            <Button type="submit" disabled={leaving === "busy"} aria-busy={leaving === "busy"}>
-              {leaving === "busy" ? "Menyimpan" : next ? `Simpan, lanjut ke ${ITEM_LABEL[next].toLowerCase()}` : "Simpan"}
-            </Button>
+            <StatusButton type="submit" state={leaving === "busy" ? "pending" : "idle"} pendingLabel="Menyimpan">
+              {next ? `Simpan, lanjut ke ${ITEM_LABEL[next].toLowerCase()}` : "Simpan"}
+            </StatusButton>
           </>
         }
       >

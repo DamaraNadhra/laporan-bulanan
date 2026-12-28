@@ -29,6 +29,7 @@ export function AppShell({
   wide = false,
   papers = false,
   pinned = false,
+  step,
   children,
 }: {
   /** Where you are: a kelompok, "Desa", or the item being filled in. */
@@ -61,6 +62,8 @@ export function AppShell({
   papers?: boolean;
   /** The bar stays at the top while the page scrolls, for a figure in `right` that changes with what is typed. */
   pinned?: boolean;
+  /** Which form step this is. A new one comes in quickly, and the page around it stays. */
+  step?: string;
   children: ReactNode;
 }) {
   const place = (
@@ -71,11 +74,11 @@ export function AppShell({
     </>
   );
   return (
-    <div className={clsx(styles.shell, wide && styles.wide, papers && styles.papers, pinned && styles.pinned)}>
+    <div className={clsx(styles.shell, wide && styles.wide, papers && styles.papers, pinned && styles.pinned, step && styles.form)}>
       <header className={styles.bar}>
         <div className={styles.left}>
           {back ? (
-            <Link className={styles.back} href={back} aria-label={`Kembali dari ${left}`}>
+            <Link className={styles.back} href={back} data-nav="back" aria-label={`Kembali dari ${left}`}>
               {place}
             </Link>
           ) : onBack ? (
@@ -94,22 +97,35 @@ export function AppShell({
       </header>
       <main style={{ display: "contents" }}>
         <div className={styles.hero}>
-          {top}
+          {top && (
+            <div key={`top ${step}`} data-enter="">
+              {top}
+            </div>
+          )}
           <div className={styles.head}>
-            <div className={styles.titles}>
-              <h1 className={clsx(styles.title, titleSize === "question" && styles.question)} tabIndex={-1}>
+            {/* A new title is a new state of things, so it comes in as one. */}
+            <div key={title} className={styles.titles}>
+              <h1 data-enter="" className={clsx(styles.title, titleSize === "question" && styles.question)} tabIndex={-1}>
                 {title}
               </h1>
               {lead && (
-                <div className={styles.lead}>
+                <div data-enter="" className={styles.lead}>
                   {leadIcon && <Icon name={leadIcon} size={20} />}
                   <p>{lead}</p>
                 </div>
               )}
             </div>
-            {aside}
+            {aside && (
+              <div key={`aside ${step}`} data-enter="" className={styles.aside}>
+                {aside}
+              </div>
+            )}
           </div>
-          {hero && <div className={styles.extra}>{hero}</div>}
+          {hero && (
+            <div key={`hero ${step}`} data-enter="" className={styles.extra}>
+              {hero}
+            </div>
+          )}
         </div>
         <div className={styles.panel}>
           <div className={styles.inner}>
@@ -121,7 +137,9 @@ export function AppShell({
                 </Notice>
               </div>
             )}
-            <div className={styles.content}>{children}</div>
+            <div key={step} className={styles.content}>
+              {children}
+            </div>
             {footer && <div className={styles.footer}>{footer}</div>}
           </div>
         </div>

@@ -2,6 +2,7 @@
   display: flex;
   flex-direction: column;
   min-height: 100dvh;
+  overflow: clip;
   background: var(--deep);
 }
 
@@ -26,6 +27,13 @@
   padding: 28px 24px calc(24px + env(safe-area-inset-bottom, 0px));
   border-radius: var(--radius-panel) var(--radius-panel) 0 0;
   background: var(--paper);
+}
+
+@media screen {
+  .panel {
+    --panel-y: 48px;
+    animation: var(--panel-name) 560ms var(--ease-sheet) backwards;
+  }
 }
 
 .form {

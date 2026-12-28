@@ -14,6 +14,7 @@ export function Sheet({
   trigger,
   open,
   onOpenChange,
+  onClosed,
   children,
 }: {
   title: string;
@@ -21,10 +22,12 @@ export function Sheet({
   trigger?: ReactElement;
   open?: boolean;
   onOpenChange?: (open: boolean) => void;
+  /** When it has left the screen. */
+  onClosed?: () => void;
   children: ReactNode;
 }) {
   return (
-    <Drawer.Root open={open} onOpenChange={(next) => onOpenChange?.(next)}>
+    <Drawer.Root open={open} onOpenChange={(next) => onOpenChange?.(next)} onOpenChangeComplete={(next) => !next && onClosed?.()}>
       {trigger && <Drawer.Trigger render={trigger} />}
       <Drawer.Portal>
         <Drawer.Backdrop className={styles.backdrop} />

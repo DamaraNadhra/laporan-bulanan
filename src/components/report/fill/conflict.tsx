@@ -18,7 +18,7 @@ function joined(mine: FieldValue, stored: FieldValue) {
 export function Conflict({ field, view, queue }: { field: Field; view: SaveView; queue: SaveQueue }) {
   const both = joined(view.figures[field], view.stored[field]);
   return (
-    <section className={styles.conflict} role="alert">
+    <section data-appear className={styles.conflict} role="alert">
       <h2>{fieldLabel(field)} juga diubah di tempat lain</h2>
       <dl>
         <dt>Di laporan sekarang</dt>

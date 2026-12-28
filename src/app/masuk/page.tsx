@@ -13,7 +13,7 @@ export default async function LoginPage({ searchParams }: PageProps<"/masuk">) {
   if (await getViewer()) redirect(returnTo ?? routes.home);
   return (
     <main className={styles.page}>
-      <div className={styles.intro}>
+      <div data-enter="" className={styles.intro}>
         <Logo />
         <h1 className={styles.title}>Masuk untuk isi atau lihat laporan</h1>
       </div>

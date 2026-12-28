@@ -26,7 +26,7 @@ function Value({ value, note, bar, before = [] }: { value: string; note?: string
       </span>
       {bar !== undefined && (
         <span className={styles.bar}>
-          <span style={{ width: `${bar ?? 0}%` }} />
+          <span data-grow style={{ width: `${bar ?? 0}%` }} />
         </span>
       )}
       {before.map((line) => (

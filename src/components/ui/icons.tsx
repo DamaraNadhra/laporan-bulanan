@@ -122,5 +122,5 @@ export const ITEM_ICON: Record<ItemKey, IconName> = {
 /** Decorative by default: put the meaning in text beside it. */
 export function Icon({ name, size = 22, strokeWidth = 2.2 }: { name: IconName; size?: number | string; strokeWidth?: number }) {
   const Drawing = ICONS[name];
-  return <Drawing aria-hidden size={size} strokeWidth={strokeWidth} style={{ flex: "none" }} />;
+  return <Drawing aria-hidden data-icon={name} size={size} strokeWidth={strokeWidth} style={{ flex: "none" }} />;
 }

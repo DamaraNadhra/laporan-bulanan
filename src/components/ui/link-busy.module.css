@@ -1,0 +1,60 @@
+/* Both start after a moment, so a page that comes at once shows neither. */
+.arrow {
+  display: flex;
+  flex: none;
+}
+
+.arrow[data-busy] {
+  animation: wait 480ms var(--ease-in-out) 200ms infinite alternate;
+}
+
+.line {
+  position: absolute;
+  inset: auto 0 0;
+  height: 4px;
+  overflow: hidden;
+  opacity: 0.55;
+}
+
+.line::before {
+  content: "";
+  position: absolute;
+  inset: 0 60% 0 0;
+  border-radius: 2px;
+  background: currentColor;
+  transform: translateX(-100%);
+  animation: run 900ms var(--ease-in-out) 200ms infinite;
+}
+
+@keyframes wait {
+  to {
+    transform: translateX(6px);
+  }
+}
+
+@keyframes run {
+  to {
+    transform: translateX(250%);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .arrow[data-busy] {
+    animation-name: fade;
+  }
+
+  .line::before {
+    inset: 0;
+    transform: none;
+    animation: fade 700ms ease 200ms infinite alternate;
+  }
+}
+
+@keyframes fade {
+  from {
+    opacity: 1;
+  }
+  to {
+    opacity: 0.35;
+  }
+}

@@ -1,7 +1,9 @@
 import type { Metadata, Viewport } from "next";
 import localFont from "next/font/local";
 import type { ReactNode } from "react";
+import { Direction } from "@/components/ui/direction";
 import "./globals.css";
+import "./motion.css";
 
 const atkinson = localFont({
   src: "./fonts/atkinson-next-latin.woff2",
@@ -29,7 +31,10 @@ export const viewport: Viewport = {
 export default function RootLayout({ children }: { children: ReactNode }) {
   return (
     <html lang="id" className={atkinson.variable}>
-      <body>{children}</body>
+      <body>
+        <Direction />
+        {children}
+      </body>
     </html>
   );
 }

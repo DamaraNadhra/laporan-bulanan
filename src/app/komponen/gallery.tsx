@@ -7,6 +7,7 @@ import { NumberField, TextArea, TextField } from "@/components/ui/field";
 import { ItemCard, SummaryLine } from "@/components/ui/item-card";
 import { ProgressDots } from "@/components/ui/progress-dots";
 import { Sheet, SheetClose } from "@/components/ui/sheet";
+import { StatusButton, type ButtonState } from "@/components/ui/status-button";
 import { Tag } from "@/components/ui/tag";
 import { Warning } from "@/components/ui/warning";
 import { headcount } from "@/lib/report/calc";
@@ -18,6 +19,12 @@ const example = progress({ ...emptyFigures(), wajibInfaq: 80, infaqPct: 90, kend
 export function Gallery() {
   const [percent, setPercent] = useState<number | null>(72.5);
   const [total, setTotal] = useState<number | null>(80);
+  const [sending, setSending] = useState<ButtonState>("idle");
+  const send = () => {
+    setSending("pending");
+    setTimeout(() => setSending("done"), 1400);
+    setTimeout(() => setSending("idle"), 3200);
+  };
   return (
     <AppShell
       left="Komponen"
@@ -31,7 +38,7 @@ export function Gallery() {
             <NumberField kind="percent" big value={percent} onChange={setPercent} aria-label="Persen infaq" />
             <strong>{percent === null || total === null ? "" : `${headcount(total, percent)} orang`}</strong>
           </div>
-          <ProgressDots progress={example} />
+          <ProgressDots id="komponen" progress={example} />
         </div>
       }
       footer={<Button icon="send">Tombol utama</Button>}
@@ -59,6 +66,9 @@ export function Gallery() {
         <TextField label="Nama" hint="Petunjuk singkat di bawah isian." />
         <TextField label="Nomor HP" defaultValue="abc" error="Isi dengan angka saja." />
         <TextArea label="Kalau sudah benar, apa sebabnya?" />
+        <StatusButton icon="send" state={sending} pendingLabel="Sedang mengirim" doneLabel="Terkirim" onClick={send}>
+          Coba kirim
+        </StatusButton>
         <Button tone="outline" disabled>
           Tidak aktif
         </Button>

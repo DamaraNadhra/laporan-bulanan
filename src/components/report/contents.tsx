@@ -137,7 +137,7 @@ export function ReportContents({ figures, ...earliers }: Earliers & { figures: R
     const isText = item === "pembangunan" || item === "kendala" || item === "usulan" || item === "lainnya";
     return (
       <details key={item} className={styles.item} open={isText && figures[item].points.length > 0}>
-        <summary>
+        <summary data-wash>
           <Icon name={ITEM_ICON[item]} size={20} />
           <span className={styles.itemName}>{ITEM_LABEL[item]}</span>
           <span className={styles.itemValue}>

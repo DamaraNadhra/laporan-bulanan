@@ -23,6 +23,7 @@
   border: 1.5px solid var(--line);
   border-radius: var(--radius-control);
   cursor: pointer;
+  transition: var(--respond);
 }
 
 .choice:has(.input:checked) {
@@ -50,6 +51,9 @@
   border: 2px solid var(--muted);
   border-radius: 50%;
   background: var(--paper);
+  transition:
+    border-width 180ms var(--ease-out),
+    border-color 160ms ease;
 }
 
 .input:checked + .mark {

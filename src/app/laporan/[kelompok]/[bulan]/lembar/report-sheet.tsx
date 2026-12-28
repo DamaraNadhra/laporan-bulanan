@@ -9,9 +9,9 @@ import { earlierLine, NO_PREVIOUS } from "@/lib/report/compare";
 import { sheetSummary, unrecordedText } from "@/lib/report/sheet-text";
 import { formatNumber, formatPercent } from "@/lib/report/format";
 import { ABSENSI_FIELDS, BULLET_SECTIONS, EXTRA_ITEM, type AbsensiField, type ReportFigures } from "@/lib/report/types";
-import { signatureView, strokePath, type Signature } from "@/lib/report/signature";
 import { formatDate } from "@/lib/time";
 import styles from "./report-sheet.module.css";
+import { SignatureDrawing } from "./signature-drawing";
 
 type AbsensiPercent = Record<AbsensiField, number | null>;
 
@@ -43,24 +43,13 @@ export function AbsensiBars({ people, percent, before, unit = "orang" }: { peopl
               <strong className={styles.percent}>{formatPercent(percent[field] ?? 0)}</strong>
             </p>
             <div className={styles.track}>
-              <span style={{ width: `${percent[field] ?? 0}%` }} />
+              <span data-grow style={{ width: `${percent[field] ?? 0}%` }} />
               {mark !== null && <i style={{ left: `${mark}%` }} />}
             </div>
           </div>
         );
       })}
     </div>
-  );
-}
-
-/** The KI's own lines, drawn from numbers only. */
-function SignatureDrawing({ signature }: { signature: Signature }) {
-  return (
-    <svg className={styles.signature} viewBox={signatureView(signature)} preserveAspectRatio="xMinYMax meet" role="img" aria-label="Tanda tangan KI">
-      {signature.map((stroke, i) => (
-        <path key={i} d={strokePath(stroke)} />
-      ))}
-    </svg>
   );
 }
 

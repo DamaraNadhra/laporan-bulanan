@@ -34,10 +34,10 @@ export default async function FaqPage() {
       }
     >
       {all.length > 0 && (
-        <div className={styles.list}>
+        <div data-rows className={styles.list}>
           {all.map((f) => (
             <details key={f.id} className={styles.item}>
-              <summary>
+              <summary data-wash>
                 <h2>{f.question}</h2>
                 <span className={styles.chevron}>
                   <Icon name="chevron-down" size={20} />

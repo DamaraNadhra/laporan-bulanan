@@ -1,0 +1,25 @@
+.check {
+  flex: none;
+  fill: none;
+  stroke: currentColor;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+/* The gap is a little longer than the line, so its round end does not show as a dot. */
+.check path {
+  stroke-dasharray: 1 1.2;
+  stroke-dashoffset: 1.1;
+}
+
+.check[data-on] path {
+  stroke-dashoffset: 0;
+}
+
+.check[data-on]:not([data-still]) path {
+  transition: stroke-dashoffset 320ms var(--ease-out) var(--delay, 0ms);
+
+  @starting-style {
+    stroke-dashoffset: 1.1;
+  }
+}

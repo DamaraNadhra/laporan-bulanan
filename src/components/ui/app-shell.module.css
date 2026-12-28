@@ -2,7 +2,19 @@
   display: flex;
   flex-direction: column;
   min-height: 100dvh;
+  /* Pages come in from the side. */
+  overflow-x: clip;
   background: var(--deep);
+}
+
+/* Someone filling in a form waits for nothing. */
+.form {
+  --enter-time: 200ms;
+  --delay: 0ms;
+}
+
+.form .panel {
+  --reach: 0.6;
 }
 
 .bar,
@@ -86,6 +98,16 @@ html:has(.pinned) {
   gap: 12px;
 }
 
+.titles > .lead {
+  --delay: 40ms;
+  --reach: 0.7;
+}
+
+.aside {
+  --delay: 60ms;
+  --reach: 0.5;
+}
+
 .title {
   font-size: var(--text-title);
   font-weight: 800;
@@ -115,10 +137,13 @@ html:has(.pinned) {
 }
 
 .extra {
+  --delay: 80ms;
+  --reach: 0.5;
   margin-top: 8px;
 }
 
 .panel {
+  --reach: 1;
   display: flex;
   flex: 1;
   background: var(--paper);
@@ -143,6 +168,17 @@ html:has(.pinned) {
 
 .content {
   flex: 1;
+}
+
+/* A page that is one piece comes in as one. `data-enter="each"` on what is inside lets its parts follow each other. */
+@media screen {
+  .panel {
+    animation: var(--panel-name) 480ms var(--ease-sheet) backwards;
+  }
+
+  .content > :not([data-enter]) {
+    animation: var(--enter-name) calc(var(--enter-time) * var(--on)) var(--ease-out) calc(var(--delay, 20ms) * var(--on)) backwards;
+  }
 }
 
 .footer {
@@ -204,12 +240,12 @@ html:has(.pinned) {
     gap: 40px;
   }
 
-  .inner {
-    padding-top: 32px;
+  .aside {
+    flex: none;
   }
 
-  .footer > * {
-    max-width: 360px;
+  .inner {
+    padding-top: 32px;
   }
 }
 

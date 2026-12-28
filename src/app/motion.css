@@ -1,0 +1,310 @@
+/*
+ * Motion that more than one component shares. The rules behind it are in DESIGN.md.
+ * Everything that comes in or draws itself is for screens only: a printed page and its PDF show the end result at once.
+ */
+
+:root {
+  /* Where a page comes in from. Its first page rises; after that `Direction` says which way someone went. */
+  --from-x: 0px;
+  --from-y: 14px;
+  --panel-y: 0px;
+  /* 0 where people asked for less motion: things only fade. */
+  --travel: 1;
+  /* 0 leaves the entrance out. */
+  --on: 1;
+  --enter-time: 380ms;
+  /* CSS modules rename the keyframes they mention, so they get these by variable. */
+  --enter-name: enter;
+  --panel-name: panel;
+}
+
+html[data-nav="forward"] {
+  --from-x: 28px;
+  --from-y: 0px;
+}
+
+html[data-nav="back"] {
+  --from-x: -28px;
+  --from-y: 0px;
+}
+
+/* The same page after something was decided on it. */
+html[data-nav="stay"] {
+  --from-y: 10px;
+}
+
+/* The report the KI just signed. It only fades in, because his signature is on its way to a place on it. */
+html[data-nav="land"] {
+  --from-y: 0px;
+}
+
+/* From a page that is all green: the white panel comes up, and brings what is on it along. */
+html[data-nav="rise"] {
+  --from-y: 0px;
+  --panel-y: 45dvh;
+}
+
+/* Back and forward of the browser, which phones already animate themselves. */
+html[data-nav="none"] {
+  --from-y: 0px;
+  --on: 0;
+}
+
+@keyframes enter {
+  from {
+    opacity: 0;
+    transform: translate(calc(var(--from-x) * var(--reach, 1) * var(--travel)), calc(var(--from-y) * var(--reach, 1) * var(--travel)));
+  }
+}
+
+@keyframes panel {
+  from {
+    transform: translateY(calc(var(--panel-y) * var(--travel)));
+  }
+}
+
+@keyframes grow {
+  from {
+    clip-path: inset(0 100% 0 0 round var(--round, 6px));
+  }
+  to {
+    clip-path: inset(0 0 0 0 round var(--round, 6px));
+  }
+}
+
+@media screen {
+  /* `backwards` only: an animation that keeps its end state would hold on to a layer of its own. */
+  [data-enter=""],
+  [data-enter="each"] > :not([data-rows], :has([data-rows])),
+  [data-enter="each"] > :has([data-rows]) > :not([data-rows], :has([data-rows])),
+  [data-enter="each"] [data-rows] > * {
+    animation: enter calc(var(--enter-time) * var(--on)) var(--ease-out) calc((var(--delay, 0ms) + var(--row, 0ms)) * var(--on)) backwards;
+  }
+
+  /* Parts of a page follow each other, closer together as they go on. From the sixth on they come together. */
+  [data-enter="each"] > * {
+    --delay: 170ms;
+  }
+
+  [data-enter="each"] > :nth-child(1) {
+    --delay: 0ms;
+  }
+
+  [data-enter="each"] > :nth-child(2) {
+    --delay: 60ms;
+  }
+
+  [data-enter="each"] > :nth-child(3) {
+    --delay: 104ms;
+  }
+
+  [data-enter="each"] > :nth-child(4) {
+    --delay: 134ms;
+  }
+
+  [data-enter="each"] > :nth-child(5) {
+    --delay: 158ms;
+  }
+
+  [data-rows] > * {
+    --row: 100ms;
+  }
+
+  [data-rows] > :nth-child(1) {
+    --row: 0ms;
+  }
+
+  [data-rows] > :nth-child(2) {
+    --row: 32ms;
+  }
+
+  [data-rows] > :nth-child(3) {
+    --row: 58ms;
+  }
+
+  [data-rows] > :nth-child(4) {
+    --row: 80ms;
+  }
+
+  /* Bars draw from where they start. */
+  [data-grow] {
+    animation: grow 620ms var(--ease-out) calc(var(--delay, 0ms) + 160ms) backwards;
+  }
+
+  /* What was not there a moment ago: a warning, a result, a new line. */
+  [data-appear] {
+    transition:
+      opacity 200ms ease,
+      transform 260ms var(--ease-out);
+
+    @starting-style {
+      opacity: 0;
+      transform: translateY(8px);
+    }
+  }
+}
+
+/* A line that leads somewhere fills behind its text. */
+[data-wash] {
+  position: relative;
+  isolation: isolate;
+}
+
+[data-wash]::before {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  inset: 0 -12px;
+  border-radius: var(--radius-small);
+  background: var(--tint);
+  opacity: 0;
+  transition: opacity 160ms ease;
+}
+
+[data-wash]:active::before {
+  opacity: 1;
+  transition-duration: 0ms;
+}
+
+/* The line or button answers first. Its icon follows a moment later, and the arrow at the end after that. */
+@media (hover: hover) and (pointer: fine) {
+  [data-wash]:hover::before {
+    opacity: 1;
+  }
+
+  :is(a, button, summary) [data-icon] {
+    transition:
+      translate 240ms var(--ease-out),
+      scale 240ms var(--ease-out);
+  }
+
+  :is(a, button, summary):hover:not(:disabled, [aria-disabled="true"]) [data-icon] {
+    translate: var(--nudge, 0);
+    scale: var(--grow, 1.12);
+    transition-delay: var(--beat, 50ms);
+  }
+
+  [data-icon="chevron-right"] {
+    --nudge: 4px 0;
+    --grow: 1;
+    --beat: 100ms;
+  }
+
+  [data-icon="chevron-left"] {
+    --nudge: -4px 0;
+    --grow: 1;
+  }
+
+  [data-icon="chevron-down"] {
+    --nudge: 0 3px;
+    --grow: 1;
+    --beat: 100ms;
+  }
+
+  [data-icon="download"],
+  [data-icon="arrow-down"] {
+    --nudge: 0 2px;
+    --grow: 1.06;
+  }
+
+  [data-icon="upload"],
+  [data-icon="arrow-up"] {
+    --nudge: 0 -2px;
+    --grow: 1.06;
+  }
+
+  [data-icon="send"] {
+    --nudge: 3px -3px;
+    --grow: 1.06;
+  }
+}
+
+/* A line that opens in place. Where a browser cannot do this, it opens at once. */
+@supports (interpolate-size: allow-keywords) {
+  :root {
+    interpolate-size: allow-keywords;
+  }
+
+  details::details-content {
+    height: 0;
+    overflow: clip;
+    opacity: 0;
+    transition:
+      height 260ms var(--ease-out),
+      opacity 200ms ease,
+      content-visibility 260ms allow-discrete;
+  }
+
+  details[open]::details-content {
+    height: auto;
+    opacity: 1;
+  }
+}
+
+/* The button that sent a report opens up to the green page that says so. See `grow-page.tsx`. */
+::view-transition {
+  pointer-events: none;
+}
+
+::view-transition-new(.grow-page) {
+  animation: grow-page 520ms var(--ease-sheet) both;
+}
+
+/* The page with the button stays in sight until the green covers it. */
+::view-transition-old(.stay-page) {
+  animation: none;
+  opacity: 1;
+}
+
+@keyframes grow-page {
+  from {
+    clip-path: inset(var(--grow-inset, 100% 24px 0 24px) round 16px);
+  }
+  to {
+    clip-path: inset(0 0 0 0 round 0px);
+  }
+}
+
+@media print {
+  *,
+  *::before,
+  *::after,
+  details::details-content {
+    animation: none !important;
+    transition: none !important;
+  }
+}
+
+/* Less motion: nothing travels or grows. Fades and colours stay, because they show that something changed. */
+@media (prefers-reduced-motion: reduce) {
+  :root {
+    --travel: 0;
+    --enter-time: 200ms;
+  }
+
+  *,
+  *::before,
+  *::after,
+  details::details-content {
+    transition-property: opacity, color, background-color, border-color, text-decoration-color !important;
+  }
+
+  [data-grow] {
+    animation: none;
+  }
+
+  [data-icon] {
+    translate: none !important;
+    scale: none !important;
+  }
+
+  [data-appear] {
+    @starting-style {
+      transform: none;
+    }
+  }
+
+  ::view-transition-new(.grow-page) {
+    animation: enter 200ms ease both;
+  }
+}

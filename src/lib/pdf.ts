@@ -53,7 +53,9 @@ async function print(path: string, cookie: { name: string; value: string }) {
     const origin = `http://127.0.0.1:${process.env.PORT ?? 3000}`;
     await browser.setCookie({ ...cookie, domain: "127.0.0.1", path: "/", httpOnly: true, secure: false });
     const page = await browser.newPage();
+    // Before the page opens: nothing in app/motion.css moves in print, so there is no half-finished animation to catch.
     await page.emulateMediaType("print");
+    await page.emulateMediaFeatures([{ name: "prefers-reduced-motion", value: "reduce" }]);
     const response = await page.goto(origin + path, { waitUntil: "load", timeout: TIMEOUT });
     const { pathname, search } = new URL(page.url());
     if (!response?.ok() || pathname + search !== path) {

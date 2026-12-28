@@ -7,6 +7,7 @@ import { ButtonLink } from "@/components/ui/button";
 import { Icon } from "@/components/ui/icons";
 import { SelectField } from "@/components/ui/select-field";
 import { Sheet } from "@/components/ui/sheet";
+import { Slide } from "@/components/ui/slide";
 import {
   kindOf,
   MAX_MONTHS,
@@ -80,7 +81,7 @@ export function PeriodChoices({ choice, current, onPick }: { choice: PeriodChoic
         {inRange(known) === 0 ? (
           <span className={clsx(styles.period, styles.none)}>{text}</span>
         ) : (
-          <Link className={clsx(styles.period, key === current && styles.chosen)} href={base + key + query} aria-current={key === current ? "page" : undefined} onClick={onPick}>
+          <Link className={clsx(styles.period, key === current && styles.chosen)} href={base + key + query} data-nav={current && key < current ? "back" : "forward"} aria-current={key === current ? "page" : undefined} onClick={onPick}>
             {text}
           </Link>
         )}
@@ -99,22 +100,26 @@ export function PeriodChoices({ choice, current, onPick }: { choice: PeriodChoic
           </label>
         ))}
       </fieldset>
-      {kind === "rentang" ? (
-        <OwnRange months={months} base={base} query={query} shown={shown} onPick={onPick} />
-      ) : (
-        <div>
-          <YearTurner year={year} years={years} onTurn={setYear} />
-          {kind === "bulan" ? (
-            <MonthGrid year={year} current={current ?? ""} months={months} onPick={onPick} />
-          ) : (
-            <ul className={styles.periods}>
-              {kind === "kuartal" && quarters(year).map((range, i) => line(`Kuartal ${i + 1}`, range))}
-              {kind === "semester" && semesters(year).map((range, i) => line(`Semester ${i + 1}`, range))}
-              {kind === "sejak-januari" && line(year < now.year ? "Setahun penuh" : "Tahun ini", sinceJanuary(year, now, approved))}
-            </ul>
-          )}
-        </div>
-      )}
+      <Slide at={PERIOD_KINDS.indexOf(kind)}>
+        {kind === "rentang" ? (
+          <OwnRange months={months} base={base} query={query} shown={shown} onPick={onPick} />
+        ) : (
+          <>
+            <YearTurner year={year} years={years} onTurn={setYear} />
+            <Slide at={year}>
+              {kind === "bulan" ? (
+                <MonthGrid year={year} current={current ?? ""} months={months} onPick={onPick} />
+              ) : (
+                <ul className={styles.periods}>
+                  {kind === "kuartal" && quarters(year).map((range, i) => line(`Kuartal ${i + 1}`, range))}
+                  {kind === "semester" && semesters(year).map((range, i) => line(`Semester ${i + 1}`, range))}
+                  {kind === "sejak-januari" && line(year < now.year ? "Setahun penuh" : "Tahun ini", sinceJanuary(year, now, approved))}
+                </ul>
+              )}
+            </Slide>
+          </>
+        )}
+      </Slide>
     </div>
   );
 }

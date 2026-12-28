@@ -9,7 +9,7 @@ const HELD = { held: "Menunggu diperiksa admin", checking: "Sedang diperiksa", l
 /** A photo with its caption. One that is still held says so, and shows the picture only to those who may see it. */
 export function PhotoTile({ photo, large = false }: { photo: PhotoView; large?: boolean }) {
   return (
-    <figure className={clsx(styles.tile, large && styles.large)}>
+    <figure data-appear className={clsx(styles.tile, large && styles.large)}>
       {photo.visible ? (
         // Served by our own route, which checks who asks. The image optimizer would keep copies outside that check.
         // eslint-disable-next-line @next/next/no-img-element

@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState, type ClipboardEvent, type KeyboardEvent } from "react";
+import { DrawnCheck } from "@/components/ui/drawn-check";
 import { Icon } from "@/components/ui/icons";
 import { sameValue, tidy } from "@/lib/report/edit";
 import { splitPoints } from "@/lib/report/points";
@@ -158,7 +159,7 @@ export function PointsPanel({ value, onChange, noneLabel }: { value: BulletItem;
           onClick={() => onChange(value.none ? texts(rows) : { none: true, points: [] })}
         >
           <span className={styles.box}>
-            <Icon name="check" size={20} strokeWidth={3} />
+            <DrawnCheck size={20} strokeWidth={3} on={value.none} />
           </span>
           <span>
             {noneLabel}

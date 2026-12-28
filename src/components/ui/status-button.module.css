@@ -1,0 +1,82 @@
+/* Named twice, so it wins from `Button` whichever of the two style files a page loads last. */
+.button[data-state] {
+  display: grid;
+}
+
+.face {
+  display: flex;
+  grid-area: 1 / 1;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  opacity: 0;
+  transition:
+    opacity 160ms ease,
+    transform 240ms var(--ease-out);
+}
+
+/* What is over leaves at the top, what is next waits below. */
+.face[data-at="idle"] {
+  transform: translateY(-70%);
+}
+
+.face[data-at="pending"],
+.face[data-at="done"] {
+  transform: translateY(70%);
+}
+
+.button[data-state="done"] .face[data-at="pending"] {
+  transform: translateY(-70%);
+}
+
+.face[data-on][data-at] {
+  opacity: 1;
+  transform: none;
+}
+
+.face[data-at="done"] {
+  --delay: 100ms;
+}
+
+/* On its way for as long as it takes, and off the moment the server has it. */
+.plane {
+  display: flex;
+  transition: transform 420ms var(--ease-out);
+}
+
+.face[data-on] .plane {
+  animation: hover 620ms var(--ease-in-out) infinite alternate;
+}
+
+.button[data-state="done"] .plane {
+  transform: translate(72px, -72px);
+}
+
+@keyframes hover {
+  from {
+    translate: -2px 2px;
+  }
+  to {
+    translate: 4px -4px;
+  }
+}
+
+@keyframes pulse {
+  to {
+    opacity: 0.35;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .face[data-at] {
+    transform: none;
+  }
+
+  .button[data-state="done"] .plane {
+    transform: none;
+  }
+
+  .face[data-on] .plane {
+    animation: pulse 700ms ease infinite alternate;
+  }
+}

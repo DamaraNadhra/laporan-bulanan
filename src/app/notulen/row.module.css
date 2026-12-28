@@ -19,8 +19,8 @@
   color: var(--deep);
 }
 
-.open:active {
-  background: var(--tint);
+.open::before {
+  right: 0;
 }
 
 .text {
@@ -29,6 +29,9 @@
 }
 
 .title {
+  text-decoration: underline 2px transparent;
+  text-underline-offset: 4px;
+  transition: text-decoration-color 160ms ease;
   display: block;
   font-size: var(--text-row);
   line-height: 1.25;
@@ -43,9 +46,6 @@
 
 @media (hover: hover) and (pointer: fine) {
   .open:hover .title {
-    text-decoration: underline;
     text-decoration-color: var(--mid);
-    text-decoration-thickness: 2px;
-    text-underline-offset: 4px;
   }
 }

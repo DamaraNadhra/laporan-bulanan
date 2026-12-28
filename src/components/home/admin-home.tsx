@@ -111,7 +111,7 @@ export async function AdminHome({ viewer }: { viewer: Viewer }) {
       wide
     >
       <div className={styles.columns}>
-        <div className={styles.groups}>
+        <div data-enter="each" className={styles.groups}>
           {(attention.length > 0 || heldPhotos > 0 || cutOff || settings.systemLocked) && (
             <section>
               <h2 className={styles.heading}>Perlu perhatian</h2>
@@ -176,7 +176,7 @@ export async function AdminHome({ viewer }: { viewer: Viewer }) {
             </Rows>
           )}
         </div>
-        <section>
+        <section data-enter="each">
           <h2 className={styles.heading}>Atur</h2>
           <Rows>
             <Row href={routes.admin.accounts} icon="users-round" name="Akun" detail={`${accounts} akun terdaftar`} />

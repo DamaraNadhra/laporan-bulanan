@@ -3,6 +3,7 @@ import type { Account } from "@/components/ui/account-menu";
 import { AppShell } from "@/components/ui/app-shell";
 import { ButtonLink } from "@/components/ui/button";
 import { Icon } from "@/components/ui/icons";
+import { LinkArrow } from "@/components/ui/link-arrow";
 import { STATE_TONE, Tag } from "@/components/ui/tag";
 import { MonthPicker } from "@/components/report/month-picker";
 import { monthChoices } from "@/components/report/report-page";
@@ -38,11 +39,11 @@ export function KiHome({ account, all, shown, now }: { account: Account; all: Re
       lead={first ? "Periksa dulu sebelum laporan masuk ke desa." : `Laporan muncul di sini setelah dikirim penerobos. ${now < shown.period.closesAt ? deadlineText(shown.period.deadlineAt, now) : ""}`}
       footer={first && <ButtonLink href={href(first)}>Periksa laporan {first.period.label}</ButtonLink>}
     >
-      <div className={styles.groups}>
+      <div data-enter="each" className={styles.groups}>
         {waiting.length > 0 && (
           <section>
             <h2 className={styles.heading}>Menunggu persetujuan Anda</h2>
-            <div className={styles.cards}>
+            <div data-rows className={styles.cards}>
               {waiting.map((r) => {
                 const { previous } = earlierReports(r, all);
                 const count = r.figures ? warnings(r.figures, previous && { figures: previous.figures, monthName: previous.name }).length : 0;
@@ -54,7 +55,7 @@ export function KiHome({ account, all, shown, now }: { account: Account; all: Re
                       {r.submittedAt && `Terkirim ${formatDateTime(r.submittedAt, r.kelompok.timezone)}. `}
                       {count > 0 && `${count} hal perlu dilihat.`}
                     </span>
-                    <Icon name="chevron-right" />
+                    <LinkArrow size={22} />
                   </Link>
                 );
               })}
@@ -64,10 +65,10 @@ export function KiHome({ account, all, shown, now }: { account: Account; all: Re
         {others.length > 0 && (
           <section>
             <h2 className={styles.heading}>Bulan lain</h2>
-            <ul className={styles.rows}>
+            <ul data-rows className={styles.rows}>
               {others.map((r) => (
                 <li key={r.period.key}>
-                  <Link className={styles.month} href={href(r)}>
+                  <Link data-wash className={styles.month} href={href(r)}>
                     <span className={styles.rowText}>{r.period.label}</span>
                     <Tag tone={STATE_TONE[r.state]}>
                       {r.state === "draft" ? `${STATE_LABEL.draft}, ${r.progress.done}/${r.progress.total}` : STATE_LABEL[r.state]}

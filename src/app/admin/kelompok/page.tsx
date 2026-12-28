@@ -44,7 +44,7 @@ export default async function KelompokPage() {
         )
       }
     >
-      <div className={styles.groups}>
+      <div data-enter="each" className={styles.groups}>
         {desas.map((d) => {
           const own = all.filter((k) => k.desaId === d.id);
           return (

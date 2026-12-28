@@ -5,6 +5,7 @@ import { useState, useTransition } from "react";
 import button from "@/components/ui/button.module.css";
 import { Notice } from "@/components/ui/notice";
 import { PdfLink } from "@/components/ui/pdf-link";
+import { Spinner } from "@/components/ui/spinner";
 import { Warning } from "@/components/ui/warning";
 import { WhatsAppMark } from "@/components/ui/whatsapp-mark";
 import type { OwnResult } from "@/lib/whatsapp/own";
@@ -24,7 +25,7 @@ export function PdfChoices({ href, send }: { href: string; send?: () => Promise<
     <div className={styles.choices}>
       <PdfLink href={href} />
       <button type="button" className={clsx(button.button, styles.send)} onClick={run} disabled={pending} aria-busy={pending}>
-        <WhatsAppMark />
+        {pending ? <Spinner /> : <WhatsAppMark />}
         {pending ? "Sedang mengirim" : "Kirim ke WhatsApp saya"}
       </button>
       {result && (

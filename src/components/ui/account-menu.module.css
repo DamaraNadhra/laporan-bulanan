@@ -7,7 +7,7 @@
   margin-right: -10px;
   border-radius: 50%;
   color: var(--paper);
-  transition: transform 140ms var(--ease-out);
+  transition: var(--respond);
 }
 
 .trigger:active {

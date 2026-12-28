@@ -117,11 +117,20 @@
   background: var(--tint);
 }
 
-.compare span {
+.track {
   position: absolute;
-  inset: 0 auto 0 0;
+  inset: 0;
+  overflow: hidden;
+  border-radius: 4px;
+}
+
+/* Follows what is typed, from where it is. */
+.track span {
+  position: absolute;
+  inset: 0;
   border-radius: 4px;
   background: var(--mid);
+  transition: transform 280ms var(--ease-out);
 }
 
 /* Last month. */
@@ -202,7 +211,7 @@
   border-radius: 999px;
   background: var(--paper);
   font-weight: 600;
-  transition: transform 140ms var(--ease-out);
+  transition: var(--respond);
 }
 
 .chip:active {
@@ -240,6 +249,7 @@
   padding: 0 6px 0 14px;
   border: 1.5px solid var(--line);
   border-radius: var(--radius-control);
+  transition: border-color 160ms ease;
 }
 
 .point:focus-within {
@@ -288,6 +298,7 @@
 }
 
 .remove {
+  transition: var(--respond);
   display: grid;
   place-items: center;
   flex: none;
@@ -309,7 +320,7 @@
   border-radius: var(--radius-control);
   color: var(--deep);
   font-weight: 700;
-  transition: transform 140ms var(--ease-out);
+  transition: var(--respond);
 }
 
 .add:active {
@@ -327,6 +338,7 @@
   font-weight: 600;
   line-height: 1.35;
   text-align: left;
+  transition: var(--respond);
 }
 
 .none[aria-checked="true"] {
@@ -348,6 +360,7 @@
   border-radius: 8px;
   background: var(--paper);
   color: transparent;
+  transition: var(--respond);
 }
 
 .none[aria-checked="true"] .box {
@@ -448,13 +461,10 @@
   .total {
     flex: none;
   }
-
-  .status {
-    justify-content: flex-start;
-  }
 }
 
 @media (hover: hover) and (pointer: fine) {
+  .none:hover,
   .chip:hover,
   .add:hover,
   .remove:hover {
