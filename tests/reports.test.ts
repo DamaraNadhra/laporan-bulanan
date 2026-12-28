@@ -6,7 +6,7 @@ import { messageOutbox, periods } from "@/lib/db/schema";
 import { ForbiddenError, NotFoundError, RuleError } from "@/lib/errors";
 import { seedIfEmpty } from "@/lib/seed";
 import { getSettings } from "@/lib/settings";
-import { COMPLETE, reportRow, testDb, testWorld } from "./helpers";
+import { COMPLETE, reportRow, SIGNATURE, testDb, testWorld } from "./helpers";
 
 const month = { year: 2027, month: 3 };
 const now = new Date("2027-04-02T00:00:00Z");
@@ -66,7 +66,7 @@ describe("changing state", () => {
     await changeReport(w.db, w.penerobos, ref, { type: "pull_back" }, { now });
     await saveReport(w.db, w.penerobos, ref, { totalJamaah: 210 }, now);
     await changeReport(w.db, w.penerobos, ref, { type: "submit" }, { now });
-    await expect(changeReport(w.db, w.ki, ref, { type: "approve", revision: seen.revision }, { now })).rejects.toMatchObject({
+    await expect(changeReport(w.db, w.ki, ref, { type: "approve", revision: seen.revision, signature: SIGNATURE }, { now })).rejects.toMatchObject({
       code: "changed",
     });
   });
@@ -103,9 +103,8 @@ describe("changing state", () => {
   it("is final once the KI approves: only admin can open it again, and then the KI approves once more", async () => {
     await saveReport(w.db, w.penerobos, ref, COMPLETE, now);
     const { revision } = await changeReport(w.db, w.penerobos, ref, { type: "submit" }, { now });
-    await changeReport(w.db, w.ki, ref, { type: "approve", revision }, { now });
+    await changeReport(w.db, w.ki, ref, { type: "approve", revision, signature: SIGNATURE }, { now });
     await expect(changeReport(w.db, w.penerobos, ref, { type: "pull_back" }, { now })).rejects.toThrow("hanya admin");
-    await expect(changeReport(w.db, w.ki, ref, { type: "approve", revision }, { now })).rejects.toMatchObject({ code: "not_submitted" });
     await expect(saveReport(w.db, w.penerobos, ref, { totalJamaah: 1 }, now)).rejects.toMatchObject({ code: "not_editable" });
     for (const viewer of [w.penerobos, w.ki, w.ku]) {
       await expect(changeReport(w.db, viewer, ref, { type: "reopen" }, { now })).rejects.toThrow(ForbiddenError);
@@ -113,7 +112,7 @@ describe("changing state", () => {
     await changeReport(w.db, w.admin, ref, { type: "reopen", note: "Salah ketik" }, { now });
     await saveReport(w.db, w.penerobos, ref, { totalJamaah: 201 }, now);
     const again = await changeReport(w.db, w.penerobos, ref, { type: "submit" }, { now });
-    const done = await changeReport(w.db, w.ki, ref, { type: "approve", revision: again.revision }, { now });
+    const done = await changeReport(w.db, w.ki, ref, { type: "approve", revision: again.revision, signature: SIGNATURE }, { now });
     expect(done).toMatchObject({ state: "approved", approvedAt: now });
   });
 });

@@ -11,7 +11,7 @@ import { queueReminders } from "@/lib/whatsapp/notices";
 import { reviewLinkSent, reviewLinkWorks } from "@/lib/whatsapp/review-link";
 import { nextSendTime, reminderTime } from "@/lib/whatsapp/schedule";
 import { WahaClient } from "@/lib/whatsapp/waha";
-import { COMPLETE, testWorld } from "./helpers";
+import { COMPLETE, SIGNATURE, testWorld } from "./helpers";
 
 // Numbers from the range Australia keeps free for films and books.
 const PHONES = { penerobos: "61491570006", ki: "61491570156", penerobosDua: "61491570157", kiDua: "61491570158" };
@@ -57,7 +57,7 @@ describe("messages about a report", () => {
     const sent = await submit();
     await changeReport(w.db, w.ki, ref, { type: "return", revision: sent.revision, note: "Cek jumlah balita." }, { now });
     const again = await submit(hours(1));
-    await changeReport(w.db, w.ki, ref, { type: "approve", revision: again.revision }, { now: hours(1) });
+    await changeReport(w.db, w.ki, ref, { type: "approve", revision: again.revision, signature: SIGNATURE }, { now: hours(1) });
     await changeReport(w.db, w.admin, ref, { type: "reopen", note: "Diminta KI." }, { now: hours(5) });
 
     const rows = await outbox();
@@ -81,7 +81,7 @@ describe("messages about a report", () => {
   it("wait until 08:00 when it is night for that kelompok", async () => {
     const night = new Date("2027-04-02T12:00:00Z"); // 23:00 in Sydney
     const sent = await submit(night);
-    await changeReport(w.db, w.ki, ref, { type: "approve", revision: sent.revision }, { now: night });
+    await changeReport(w.db, w.ki, ref, { type: "approve", revision: sent.revision, signature: SIGNATURE }, { now: night });
     const [, approved] = await outbox();
     expect(approved?.sendAfter.toISOString()).toBe("2027-04-02T21:00:00.000Z");
   });

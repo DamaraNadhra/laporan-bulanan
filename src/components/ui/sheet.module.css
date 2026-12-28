@@ -129,3 +129,12 @@
     opacity: 0;
   }
 }
+
+/* A phone on its side has width to spare and no height. */
+@media (max-height: 500px) and (orientation: landscape) {
+  .sheet {
+    max-width: 640px;
+    max-height: 94dvh;
+    padding-block: 16px;
+  }
+}

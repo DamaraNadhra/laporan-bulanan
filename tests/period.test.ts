@@ -9,7 +9,7 @@ import { kindOf, monthIn, monthList, parseRange, quarters, rangeKey, rangeLabel,
 import { unrecordedText } from "@/lib/report/sheet-text";
 import { setSetting } from "@/lib/settings";
 import type { Month } from "@/lib/time";
-import { COMPLETE, testWorld } from "./helpers";
+import { COMPLETE, SIGNATURE, testWorld } from "./helpers";
 
 const m = (year: number, month: number): Month => ({ year, month });
 const range = (key: string): MonthRange => {
@@ -77,7 +77,7 @@ async function send(month: Month, patch: ReportPatch = {}, ki: Viewer | null = w
   const ref = { kelompokId: penerobos.kelompokId ?? 0, month };
   await saveReport(w.db, penerobos, ref, { ...COMPLETE, ...patch }, at);
   const { revision } = await changeReport(w.db, penerobos, ref, { type: "submit" }, { now: at });
-  if (ki) await changeReport(w.db, ki, ref, { type: "approve", revision }, { now: at });
+  if (ki) await changeReport(w.db, ki, ref, { type: "approve", revision, signature: SIGNATURE }, { now: at });
 }
 
 describe("one kelompok over several months", () => {

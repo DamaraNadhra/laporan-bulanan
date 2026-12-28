@@ -23,6 +23,7 @@ import { getPeriod } from "@/lib/data/periods";
 import { addPhoto, removePhoto } from "@/lib/data/photos";
 import { changeReport, editReport, getReport, listReports, saveReport } from "@/lib/data/reports";
 import { setSystemLocked, setWhatsappSending } from "@/lib/data/settings";
+import { getSheet } from "@/lib/data/sheet";
 import * as schema from "@/lib/db/schema";
 import { desa, kelompok, messageOutbox, users } from "@/lib/db/schema";
 import type { Db } from "@/lib/db/types";
@@ -36,7 +37,7 @@ import { formatDateTime, fromWallClock, SYDNEY } from "@/lib/time";
 import { dispatch } from "@/lib/whatsapp/dispatch";
 import { queueReminders } from "@/lib/whatsapp/notices";
 import { reminderTime } from "@/lib/whatsapp/schedule";
-import { addUser, COMPLETE, testDb, testWorld } from "./helpers";
+import { addUser, COMPLETE, SIGNATURE, testDb, testWorld } from "./helpers";
 
 const month = { year: 2027, month: 3 };
 const now = new Date("2027-04-02T00:00:00Z");
@@ -66,7 +67,7 @@ async function approve(penerobos: Viewer, ki: Viewer, kelompokId: number, totalJ
   const ref = { kelompokId, month };
   await saveReport(w.db, penerobos, ref, { ...COMPLETE, totalJamaah }, now);
   const sent = await changeReport(w.db, penerobos, ref, { type: "submit" }, { now });
-  await changeReport(w.db, ki, ref, { type: "approve", revision: sent.revision }, { now });
+  await changeReport(w.db, ki, ref, { type: "approve", revision: sent.revision, signature: SIGNATURE }, { now });
 }
 
 describe("several desa", () => {
@@ -268,7 +269,7 @@ describe("the system lock", () => {
     await setSystemLocked(w.db, w.admin, false);
     const sent = await changeReport(w.db, w.penerobos, ref(), { type: "submit" }, { now });
     await setSystemLocked(w.db, w.admin, true);
-    for (const action of [{ type: "approve", revision: sent.revision }, { type: "return", revision: sent.revision, note: "x" }] as const) {
+    for (const action of [{ type: "approve", revision: sent.revision, signature: SIGNATURE }, { type: "return", revision: sent.revision, note: "x" }] as const) {
       await expect(changeReport(w.db, w.ki, ref(), action, { now })).rejects.toThrow("dikunci admin");
     }
   });
@@ -454,5 +455,7 @@ it("a report approved under the old rules is locked, and answers admin has chang
   const answer = (part: string) => answers.find((f) => f.question.includes(part))?.answer;
   expect(answer("Ada yang salah")).toBe("Jawaban admin");
   expect(answer("terkunci")).toContain("KI sudah menyetujui laporan ini.");
+  expect(answer("dilakukan KI")).toContain("KI tanda tangan di layar");
+  expect((await getSheet(db, own, ref, inside)).signed).toBeNull();
   for (const f of await listFaq(await testDb())) expect(f.answer).not.toMatch(/waktu untuk memperbaiki|Sisa waktu|“Tidak ada”/);
 });

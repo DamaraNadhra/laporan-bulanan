@@ -37,7 +37,7 @@ Pengingat keluar pukul 09.00 waktu setempat. Tidak ada pesan antara pukul 20.00 
 
 ### PDF laporan
 
-- Hanya laporan yang sudah disetujui KI. PDF-nya sama dengan **Unduh PDF**, termasuk halaman foto kalau ada.
+- Hanya laporan yang sudah disetujui KI. PDF-nya sama dengan **Unduh PDF**, termasuk tanda tangan KI, dan halaman foto kalau ada.
 - PDF hanya dikirim ke nomor yang terdaftar di akun, dan hanya kalau orangnya masih boleh membuka laporan itu saat pesan dikirim.
 - Kalau admin membuka lagi laporan dan KI menyetujuinya lagi, PDF baru dikirim dan pesannya bilang bahwa PDF ini menggantikan yang sebelumnya. PDF lama tetap ada di HP penerima.
 - PDF tidak disimpan di server dan tidak punya alamat. Setelah sampai di WhatsApp, penerima bisa meneruskannya ke siapa saja.
