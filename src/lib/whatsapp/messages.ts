@@ -1,4 +1,4 @@
-import { formatDateTime, formatTime, SYDNEY } from "@/lib/time";
+import { formatDateTime, SYDNEY } from "@/lib/time";
 
 export const NOTICE_KINDS = [
   "submitted",
@@ -44,16 +44,11 @@ export const messages = {
   returned: ({ kelompok, month, link }: About, note: string) =>
     letter(`KI minta laporan ${month} kelompok ${kelompok} diperbaiki.`, `Catatan KI:\n${noted(note)}`, `Perbaiki, lalu kirim lagi:\n${link}`),
 
-  /** With the PDF. `fixUntil` is left out when the message arrives after the time to fix typos has passed. */
-  approved: (
-    { kelompok, month, link }: About,
-    { to, replaces, fixUntil, timeZone }: { to: "penerobos" | "ki"; replaces: boolean; fixUntil: Date | null; timeZone: string },
-  ) =>
+  /** With the PDF. */
+  approved: ({ kelompok, month, link }: About, { replaces }: { replaces: boolean }) =>
     letter(
       `Laporan ${month} kelompok ${kelompok} sudah disetujui KI dan masuk ke desa. PDF-nya terlampir.`,
       replaces ? "PDF ini menggantikan yang dikirim sebelumnya. Pakai yang ini, karena laporannya sudah diperbaiki." : null,
-      fixUntil &&
-        `Kalau ada salah ketik, ${to === "ki" ? "penerobos masih bisa memperbaikinya" : "masih bisa diperbaiki"} sampai pukul ${formatTime(fixUntil, timeZone)} waktu setempat.`,
       `Lihat laporan:\n${link}`,
     ),
 

@@ -17,12 +17,15 @@ import { getDesa, getDesaMonth } from "@/lib/data/desa";
 import { getDesaPeriod, getKelompokPeriod } from "@/lib/data/period-report";
 import { createDesa, deleteDesa, listDesa, openDesa, updateDesa } from "@/lib/data/desa-list";
 import { createKelompok, listKelompok, moveKelompok, updateKelompok } from "@/lib/data/kelompok";
+import { listFaq } from "@/lib/data/faq";
 import { deleteNotulen, listNotulen, listNotulenYears, openNotulen, uploadNotulen } from "@/lib/data/notulen";
 import { getPeriod } from "@/lib/data/periods";
 import { addPhoto, removePhoto } from "@/lib/data/photos";
 import { changeReport, editReport, getReport, listReports, saveReport } from "@/lib/data/reports";
 import { setSystemLocked, setWhatsappSending } from "@/lib/data/settings";
+import * as schema from "@/lib/db/schema";
 import { desa, kelompok, messageOutbox, users } from "@/lib/db/schema";
+import type { Db } from "@/lib/db/types";
 import { ForbiddenError, NotFoundError } from "@/lib/errors";
 import { textPdf } from "@/lib/notulen/pdf";
 import type { Viewer } from "@/lib/permissions";
@@ -379,12 +382,14 @@ it("the demo data has the eight kelompok of Desa Timur", async () => {
   expect(all.find((k) => k.slug === "hobart")?.timezone).toBe("Australia/Hobart");
 });
 
-it("a database from before there were several desa keeps everything, under Desa Timur", async () => {
-  const all = path.resolve(import.meta.dirname, "../drizzle");
+const all = path.resolve(import.meta.dirname, "../drizzle");
+
+/** A database as the version before the migration with this name left it. */
+async function databaseBefore(migration: string) {
   const before = fs.mkdtempSync(path.join(os.tmpdir(), "laporan-"));
   fs.cpSync(all, before, { recursive: true });
   const journal = JSON.parse(fs.readFileSync(path.join(all, "meta/_journal.json"), "utf8")) as { entries: { tag: string; when: number }[] };
-  const ours = journal.entries.findIndex((e) => e.tag.endsWith("_banyak_desa"));
+  const ours = journal.entries.findIndex((e) => e.tag.endsWith(`_${migration}`));
   // The migrator skips a migration that is older than the last one it ran.
   expect(journal.entries.map((e) => e.when)).toEqual(journal.entries.map((e) => e.when).sort((a, b) => a - b));
   fs.writeFileSync(path.join(before, "meta/_journal.json"), JSON.stringify({ ...journal, entries: journal.entries.slice(0, ours) }));
@@ -392,6 +397,11 @@ it("a database from before there were several desa keeps everything, under Desa 
   const pg = new PGlite();
   await migrate(drizzle(pg), { migrationsFolder: before });
   fs.rmSync(before, { recursive: true });
+  return pg;
+}
+
+it("a database from before there were several desa keeps everything, under Desa Timur", async () => {
+  const pg = await databaseBefore("banyak_desa");
   await pg.exec(`insert into kelompok (slug, name, timezone) values ('satu', 'Satu', 'Australia/Sydney');
     insert into users (username, name, level, role, kelompok_id, password_hash) values
       ('pengurus-desa', 'x', 'desa', 'pengurus', null, 'x'), ('admin', 'x', 'admin', null, null, 'x'), ('imam-satu', 'x', 'kelompok', 'ki', 1, 'x');
@@ -415,4 +425,34 @@ it("a database from before there were several desa keeps everything, under Desa 
   expect(answers[0]?.answer).toContain("Kalau kosong, laporan tetap lengkap");
   expect(answers[1]?.answer).toContain("Sistem sedang dikunci admin");
   expect(answers[2]?.answer).toBe("Jawaban admin");
+});
+
+it("a report approved under the old rules is locked, and answers admin has changed stay as they are", async () => {
+  const pg = await databaseBefore("persetujuan_final");
+  await pg.exec(`insert into desa (slug, name) values ('desa', 'Desa');
+    insert into kelompok (desa_id, slug, name, timezone) values (1, 'satu', 'Satu', 'Australia/Sydney');
+    insert into users (username, name, level, role, kelompok_id, password_hash) values
+      ('penerobos-satu', 'x', 'kelompok', 'penerobos', 1, 'x'), ('admin', 'x', 'admin', null, null, 'x');
+    insert into periods (year, month, deadline_at) values (2027, 3, '2027-04-07T13:59:00Z');
+    insert into reports (kelompok_id, period_id, status, submitted_at, approved_at, grace_ends_at) values
+      (1, 1, 'approved', '2027-04-01T23:00:00Z', '2027-04-01T23:30:00Z', '2027-04-02T01:30:00Z');
+    insert into settings (key, value) values ('graceMinutes', '120');
+    update faq set answer = 'Jawaban admin' where question like 'Ada yang salah%'`);
+  await migrate(drizzle(pg), { migrationsFolder: all });
+
+  const db = drizzle(pg, { schema }) as unknown as Db;
+  const inside = new Date("2027-04-02T00:00:00Z");
+  const own = { id: 1, username: "penerobos-satu", name: "x", level: "kelompok" as const, role: "penerobos" as const, kelompokId: 1, desaId: 1, mustChangePassword: false };
+  const ref = { kelompokId: 1, month: { year: 2027, month: 3 } };
+  const report = await getReport(db, own, ref, inside);
+  expect(report.state).toBe("approved");
+  expect(offers(report, own).pullBack).toBe(false);
+  await expect(changeReport(db, own, ref, { type: "pull_back" }, { now: inside })).rejects.toThrow("hanya admin");
+  expect((await pg.query("select key from settings")).rows).toEqual([]);
+
+  const answers = await listFaq(db);
+  const answer = (part: string) => answers.find((f) => f.question.includes(part))?.answer;
+  expect(answer("Ada yang salah")).toBe("Jawaban admin");
+  expect(answer("terkunci")).toContain("KI sudah menyetujui laporan ini.");
+  for (const f of await listFaq(await testDb())) expect(f.answer).not.toMatch(/waktu untuk memperbaiki|Sisa waktu|“Tidak ada”/);
 });

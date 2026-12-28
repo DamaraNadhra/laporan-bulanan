@@ -8,12 +8,10 @@ import type { Viewer } from "@/lib/permissions";
 import { absensiNote, changeFrom, changeText, earlierReports, earlierText, itemHeadline, movedText } from "@/lib/report/compare";
 import { offers, reportLead, reportTitle, reportToShow } from "@/lib/report/overview";
 import { safePath, withReturn } from "@/lib/routes";
-import { timeLeft } from "@/lib/time";
 import { COMPLETE, figures, reportRow, testWorld } from "./helpers";
 
 const month = { year: 2027, month: 3 };
 const now = new Date("2027-04-02T00:00:00Z");
-const later = (minutes: number) => new Date(now.getTime() + minutes * 60_000);
 let w: Awaited<ReturnType<typeof testWorld>>;
 let ref: { kelompokId: number; month: typeof month };
 
@@ -92,10 +90,8 @@ describe("from empty to approved", () => {
     const second = await send();
     await changeReport(w.db, w.ki, ref, { type: "approve", revision: second.revision }, { now });
     expect(await can(w.ki)).toEqual(nothing);
-    expect(await can(w.penerobos, later(119))).toEqual({ ...nothing, pullBack: true });
-    expect(await can(w.penerobos, later(120))).toEqual(nothing);
-    for (const at of [now, later(120)]) expect(await can(w.admin, at)).toEqual({ ...nothing, reopen: true });
-    expect(await can(w.desa, later(120))).toEqual(nothing);
+    for (const viewer of [w.penerobos, w.ku, w.desa]) expect(await can(viewer)).toEqual(nothing);
+    expect(await can(w.admin)).toEqual({ ...nothing, reopen: true });
 
     const events = await listReportEvents(w.db, w.penerobos, ref, now);
     expect(events.map((e) => [e.type, e.actorName])).toEqual([
@@ -122,26 +118,22 @@ describe("from empty to approved", () => {
     expect((await text(w.ku))[0]).toBe("Semua terisi, tunggu dikirim penerobos");
     const sent = await send();
     await changeReport(w.db, w.ki, ref, { type: "approve", revision: sent.revision }, { now });
-    expect((await text(w.penerobos, later(1)))[1]).toContain("sampai pukul 13.00");
-    expect((await text(w.penerobos, later(121)))[1]).toContain("terkunci");
-    expect(timeLeft(later(120), now)).toBe("2 jam");
-    expect(timeLeft(later(120), later(48))).toBe("1 jam 12 menit");
-    expect(timeLeft(later(1), later(0.5))).toBe("kurang dari 1 menit");
+    expect((await text(w.penerobos))[1]).toContain("terkunci, hanya admin yang bisa membukanya");
   });
 });
 
 describe("months", () => {
   it("lists every month from the first to now, once, and only for people who may see it", async () => {
     const [a, b] = await Promise.all([listPeriods(w.db, now), listPeriods(w.db, now)]);
-    expect(a.map((p) => p.key)).toEqual(["2026-12", "2027-01", "2027-02", "2027-03", "2027-04"]);
+    expect(a.map((p) => p.key)).toEqual(["2027-01", "2027-02", "2027-03", "2027-04"]);
     expect(b).toEqual(a);
-    expect(await w.db.select().from(periods)).toHaveLength(5);
+    expect(await w.db.select().from(periods)).toHaveLength(4);
 
     await saveReport(w.db, w.penerobos, ref, { balita: 4 }, now);
     const all = await listKelompokReports(w.db, w.penerobos, w.satu.id, now);
-    expect(all.map((r) => r.state)).toEqual(["closed", "closed", "draft", "draft", "draft"]);
-    expect(all[3]?.figures?.balita).toBe(4);
-    expect((await listKelompokReports(w.db, w.desa, w.satu.id, now))[3]?.figures).toBeNull();
+    expect(all.map((r) => r.state)).toEqual(["closed", "draft", "draft", "draft"]);
+    expect(all[2]?.figures?.balita).toBe(4);
+    expect((await listKelompokReports(w.db, w.desa, w.satu.id, now))[2]?.figures).toBeNull();
     await expect(listKelompokReports(w.db, w.penerobosDua, w.satu.id, now)).rejects.toThrow(NotFoundError);
   });
 });
@@ -203,7 +195,7 @@ describe("comparing", () => {
     expect(itemHeadline(r, "infaq", february)?.note).toBe("135 orang, naik 5,5 poin dari Februari");
     expect(itemHeadline(r, "sensus", february)).toEqual({ value: "200 jiwa", note: "naik 1 (0,5%) dari Februari" });
     expect(itemHeadline(r, "sensus", null)).toEqual({ value: "200 jiwa", note: null });
-    expect(itemHeadline(r, "kendala", february)?.value).toBe("Tidak ada");
+    expect(itemHeadline(r, "kendala", february)?.value).toBe("Belum ada");
     expect(itemHeadline(figures(), "absensi", february)).toBeNull();
     expect(earlierText("percent", 48, february, (f) => f.hadirPct)).toBe("Februari 76%, turun 28 poin");
     expect(earlierText("percent", null, february, (f) => f.hadirPct)).toBe("Februari 76%");

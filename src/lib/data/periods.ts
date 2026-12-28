@@ -140,7 +140,16 @@ export async function currentPeriod(db: Db, now = new Date()): Promise<PeriodInf
   return open.find((p) => now < p.deadlineAt) ?? open.at(-1) ?? null;
 }
 
+/** While no month has started yet: `Januari 2027 bisa diisi mulai Jumat 1 Januari, 00.00 waktu Sydney.` */
+export async function firstMonthText(db: Db, now = new Date()): Promise<string | null> {
+  const first = parseMonthKey((await getSettings(db)).firstMonth);
+  const opensAt = first && monthOpensAt(first);
+  return opensAt && now < opensAt ? `${monthLabel(first)} bisa diisi mulai ${formatDateTime(opensAt, SYDNEY)} waktu Sydney.` : null;
+}
+
 export interface AdminPeriod extends PeriodInfo {
+  /** No month before this one is used. */
+  isFirst: boolean;
   /** The deadline is still the default from settings. */
   isDefault: boolean;
   closedByAdmin: boolean;
@@ -157,6 +166,7 @@ export async function getAdminPeriod(db: Db, viewer: Viewer, month: Month, now =
   const nextDeadline = await deadlineOf(db, addMonths(month, 1), s);
   return {
     ...info,
+    isFirst: info.key === s.firstMonth,
     isDefault: row?.deadlineSetBy == null,
     closedByAdmin: row?.closedAt?.getTime() === info.closesAt.getTime(),
     closesByItself: now >= nextDeadline,

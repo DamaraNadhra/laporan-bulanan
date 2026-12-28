@@ -93,7 +93,7 @@ const pick = (report: ReportPatch, items: readonly RequiredItem[]): ReportPatch 
 
 /**
  * Fills an empty database with one desa of eight kelompok, an account for every role, three months of reports, and some notulen.
- * The reports show how one looks half filled in, with the KI, returned, locked, late, and closed.
+ * The reports show how one looks half filled in, with the KI, returned, approved, late, and closed.
  */
 export async function seedIfEmpty(db: Db, now = new Date()): Promise<boolean> {
   if ((await db.select({ id: users.id }).from(users).limit(1)).length) return false;
@@ -171,7 +171,7 @@ export async function seedIfEmpty(db: Db, now = new Date()): Promise<boolean> {
   await fill("auckland", ["absensi", "infaq", "sensus"], exampleReport(49, 79), addMonths(current, -1));
 
   await send("sydney-1", current, exampleReport(100, 80), now, "waits");
-  // Long enough ago to be locked, unless the month has only just begun.
+  // Unless the month has only just begun.
   const yesterday = new Date(Math.max(now.getTime() - 86_400_000, current.opensAt.getTime()));
   await send("hobart", current, exampleReport(30, 85), yesterday, "approves");
   await send("wellington", current, exampleReport(45, 82), yesterday, "approves");

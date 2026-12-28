@@ -106,7 +106,7 @@ describe("approval", () => {
       ["dua", true],
     ]);
 
-    await changeReport(w.db, w.penerobos, satu, { type: "pull_back" }, { now });
+    await changeReport(w.db, w.admin, satu, { type: "reopen" }, { now });
     expect((await getReport(w.db, w.desa, satu, now)).figures).toBeNull();
   });
 
@@ -134,7 +134,7 @@ describe("admin only", () => {
     for (const viewer of [w.penerobos, w.ki, w.ku, w.desa]) {
       expect([canManageAccounts(viewer), canManagePeriods(viewer), canManageSettings(viewer)]).toEqual([false, false, false]);
       await expect(resetPassword(w.db, viewer, w.ku.id, "baru-sekali")).rejects.toThrow(ForbiddenError);
-      await expect(setSetting(w.db, viewer, "graceMinutes", 60)).rejects.toThrow(ForbiddenError);
+      await expect(setSetting(w.db, viewer, "deadlineDay", 10)).rejects.toThrow(ForbiddenError);
       await expect(countAccounts(w.db, viewer)).rejects.toThrow(ForbiddenError);
     }
     expect([canManageAccounts(w.admin), canManagePeriods(w.admin), canManageSettings(w.admin)]).toEqual([true, true, true]);

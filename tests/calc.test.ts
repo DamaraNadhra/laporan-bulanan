@@ -170,7 +170,7 @@ describe("progress", () => {
     ]);
   });
 
-  it('counts "Tidak ada" as finished and a blank list as unfinished', () => {
+  it('counts "Belum ada" as finished and a blank list as unfinished', () => {
     expect(progress(figures({ usulan: { none: true, points: [] } })).done).toBe(1);
     expect(progress(figures({ usulan: { none: false, points: [] } })).done).toBe(0);
   });
@@ -179,7 +179,7 @@ describe("progress", () => {
     expect(itemSummary(complete, "absensi")).toBe("80% hadir");
     expect(itemSummary(complete, "sensus")).toBe("200 jiwa");
     expect(itemSummary(complete, "pembangunan")).toBe("1 poin");
-    expect(itemSummary(complete, "kendala")).toBe("Tidak ada");
+    expect(itemSummary(complete, "kendala")).toBe("Belum ada");
     expect(itemSummary(figures(), "infaq")).toBeNull();
   });
 });

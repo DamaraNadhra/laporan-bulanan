@@ -76,7 +76,7 @@ function Open({ period, reports, started }: { period: AdminPeriod; reports: Repo
           </div>
           <p className={styles.derived}>
             Waktu Sydney. {period.isDefault ? "Ini masih batas kirim bawaan. " : ""}
-            Saat batas ini lewat, {monthLabel(addMonths(period, -1))} ditutup.
+            {!period.isFirst && `Saat batas ini lewat, ${monthLabel(addMonths(period, -1))} ditutup.`}
           </p>
         </ActionForm>
       </section>
