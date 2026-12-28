@@ -16,7 +16,7 @@ interface Row {
 const toRows = (points: string[]): Row[] => (points.length ? points : [""]).map((text, id) => ({ id, text }));
 const texts = (rows: Row[]): BulletItem => ({ none: false, points: rows.map((r) => r.text) });
 
-/** Up to five points. Enter starts a new one, and a pasted list becomes one point per line. Without `noneLabel` there is no "Tidak ada". */
+/** Up to five points. Enter starts a new one, and a pasted list becomes one point per line. Without `noneLabel` there is no "Belum ada". */
 export function PointsPanel({ value, onChange, noneLabel }: { value: BulletItem; onChange: (value: BulletItem) => void; noneLabel: string | null }) {
   const [rows, setRows] = useState<Row[]>(() => toRows(value.points));
   const [seen, setSeen] = useState(value);

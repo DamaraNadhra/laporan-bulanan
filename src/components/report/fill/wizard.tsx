@@ -9,7 +9,7 @@ import { heading } from "@/components/ui/direction";
 import { Icon, ITEM_ICON } from "@/components/ui/icons";
 import { StatusButton } from "@/components/ui/status-button";
 import { Warning } from "@/components/ui/warning";
-import { FIGURE_LABEL, ITEM_LABEL } from "@/lib/labels";
+import { FIGURE_LABEL, ITEM_LABEL, NO_POINTS } from "@/lib/labels";
 import type { Earlier } from "@/lib/report/compare";
 import { FIELD_ITEM, type Field } from "@/lib/report/edit";
 import { isItemDone } from "@/lib/report/progress";
@@ -28,9 +28,9 @@ import { PointsPanel } from "./points-panel";
 import styles from "./fill.module.css";
 
 const POINTS = {
-  pembangunan: { title: "Pembangunan sudah sampai mana?", none: "Tidak ada update bulan ini" },
-  kendala: { title: "Ada kendala apa bulan ini?", none: "Tidak ada kendala bulan ini" },
-  usulan: { title: "Ada usulan atau pertanyaan?", none: "Tidak ada usulan bulan ini" },
+  pembangunan: { title: "Pembangunan sudah sampai mana?", none: "Belum ada update bulan ini" },
+  kendala: { title: "Ada kendala apa bulan ini?", none: "Belum ada kendala bulan ini" },
+  usulan: { title: "Ada usulan atau pertanyaan?", none: "Belum ada usulan atau pertanyaan bulan ini" },
   /** Optional, so there is nothing to tick when it stays empty. */
   lainnya: { title: "Ada pertanyaan dari daerah atau pusat?", none: null },
 };
@@ -187,7 +187,7 @@ export function FillWizard({
         <>
           <Warning title="Belum lengkap" tone="danger">
             {asksPoints
-              ? "Tulis minimal satu poin, atau pilih “Tidak ada”."
+              ? `Tulis minimal satu poin, atau pilih “${NO_POINTS}”.`
               : `Belum diisi: ${figuresOf(item)
                   .filter((f) => empty.includes(f))
                   .map((f) => FIGURE_LABEL[f].toLowerCase())
@@ -265,7 +265,7 @@ function content(item: ItemKey, form: FormProps, monthLabel: string) {
     default: {
       const value = figures[item];
       return {
-        right: value.none ? "Tidak ada" : `${value.points.length} dari ${MAX_BULLETS} poin`,
+        right: value.none ? NO_POINTS : `${value.points.length} dari ${MAX_BULLETS} poin`,
         title: POINTS[item].title,
         lead:
           item === EXTRA_ITEM

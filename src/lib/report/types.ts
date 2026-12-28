@@ -16,7 +16,7 @@ export type ItemKey = (typeof ALL_ITEMS)[number];
 export const MAX_BULLETS = 5;
 export const MAX_BULLET_LENGTH = 200;
 
-/** `none` is the "Tidak ada" choice. */
+/** `none` is the "Belum ada" choice. */
 export interface BulletItem {
   none: boolean;
   points: string[];

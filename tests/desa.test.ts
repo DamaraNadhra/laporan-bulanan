@@ -94,7 +94,7 @@ describe("desa figures", () => {
     await send(w.penerobosDua, w.kiDua, march, { pembangunan: { none: false, points: ["a", "b"] } });
     const total = totalSource(await getDesaMonth(w.db, w.desa, march, now));
     expect(pointCount(total, "pembangunan")).toBe(3);
-    expect(pointCount(total, "kendala")).toBe("Tidak ada");
+    expect(pointCount(total, "kendala")).toBe("Belum ada");
   });
 });
 

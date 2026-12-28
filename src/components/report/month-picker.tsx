@@ -22,7 +22,7 @@ export interface MonthChoice {
 
 function status({ state, progress }: MonthChoice) {
   if (state === "submitted") return "Di KI";
-  if (state === "approved" || state === "locked") return "Disetujui";
+  if (state === "approved") return "Disetujui";
   if (state === "closed") return "Ditutup";
   return progress;
 }

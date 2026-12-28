@@ -7,6 +7,7 @@ import { mergePoints } from "@/lib/report/merged-points";
 import { coverageText, desaCoverageText, desaSensusNotes, summed, sumNote } from "@/lib/report/period";
 import { kindOf, monthIn, monthList, parseRange, quarters, rangeKey, rangeLabel, semesters, shortRangeLabel, sinceJanuary, type MonthRange } from "@/lib/report/range";
 import { unrecordedText } from "@/lib/report/sheet-text";
+import { setSetting } from "@/lib/settings";
 import type { Month } from "@/lib/time";
 import { COMPLETE, testWorld } from "./helpers";
 
@@ -67,6 +68,7 @@ const quarter = range("2027-01_2027-03");
 let w: Awaited<ReturnType<typeof testWorld>>;
 beforeEach(async () => {
   w = await testWorld();
+  await setSetting(w.db, w.admin, "firstMonth", "2026-12");
 });
 
 /** Sent, and approved unless `ki` is null, while the month could still be filled in. */
@@ -131,7 +133,7 @@ describe("one kelompok over several months", () => {
     expect((await load()).totals).toEqual({ absensi: null, infaq: null, sensus: null });
   });
 
-  it("merges the points with their month, and leaves out Tidak ada", async () => {
+  it("merges the points with their month, and leaves out Belum ada", async () => {
     await send(m(2027, 1), { kendala: { none: false, points: ["Keran air mampet", "Lampu mati"] } });
     await send(m(2027, 2));
     await send(m(2027, 3), { kendala: { none: false, points: ["Atap bocor"] } });

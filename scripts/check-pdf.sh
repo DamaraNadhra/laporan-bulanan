@@ -48,9 +48,7 @@ month=$(sql "select p.year || '-' || lpad(p.month::text, 2, '0') from reports r 
 
 download penerobos-sydney-2 "/laporan/sydney-2/$month/lembar/pdf" sydney-2.pdf 1 "Disetujui KI"
 if pdftotext "$out/sydney-2.pdf" - | grep -q DRAF; then fail "The approved report says DRAF"; fi
-for text in "Jumlah jamaah" "Update pembangunan" "Usulan / pertanyaan" "Belum ada."; do
-  pdftotext "$out/sydney-2.pdf" - | grep -qF "$text" || fail "sydney-2.pdf does not contain: $text"
-done
+pdftotext "$out/sydney-2.pdf" - | grep -qF "Jumlah jamaah" || fail "sydney-2.pdf does not contain: Jumlah jamaah"
 # 90% was typed. 58 of 64 people is 91%, which must not show anywhere.
 if pdftotext "$out/sydney-2.pdf" - | grep -q "91%"; then fail "The report works infaq out from rounded people"; fi
 download ku-sydney-1 "/laporan/sydney-1/$month/lembar/pdf" sydney-1-draf.pdf 1 "DRAF - belum disetujui KI"
@@ -64,6 +62,12 @@ download penerobos-sydney-2 "/laporan/sydney-2/periode/${from}_$month/pdf" sydne
 download pengurus-desa-timur "/desa/periode/${from}_$month/pdf" desa-periode.pdf 2 "laporan sudah disetujui KI"
 for file in sydney-2-periode desa-periode; do
   pdftotext "$out/$file.pdf" - | grep -q "Laporan lainnya" || fail "$file.pdf has no Laporan lainnya"
+done
+# The same words on every report.
+for file in sydney-2 sydney-2-periode desa desa-per-bagian desa-periode; do
+  for text in "Update pembangunan" "Usulan / pertanyaan" "Belum ada."; do
+    pdftotext "$out/$file.pdf" - | grep -qF "$text" || fail "$file.pdf does not contain: $text"
+  done
 done
 status penerobos-sydney-1 "/desa/periode/${from}_$month/pdf" 404
 status penerobos-sydney-1 "/laporan/sydney-2/periode/${from}_$month/pdf" 404

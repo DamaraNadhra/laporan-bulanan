@@ -39,7 +39,7 @@ Pengingat keluar pukul 09.00 waktu setempat. Tidak ada pesan antara pukul 20.00 
 
 - Hanya laporan yang sudah disetujui KI. PDF-nya sama dengan **Unduh PDF**, termasuk halaman foto kalau ada.
 - PDF hanya dikirim ke nomor yang terdaftar di akun, dan hanya kalau orangnya masih boleh membuka laporan itu saat pesan dikirim.
-- Kalau laporan diperbaiki lalu disetujui lagi, PDF baru dikirim dan pesannya bilang bahwa PDF ini menggantikan yang sebelumnya. PDF lama tetap ada di HP penerima.
+- Kalau admin membuka lagi laporan dan KI menyetujuinya lagi, PDF baru dikirim dan pesannya bilang bahwa PDF ini menggantikan yang sebelumnya. PDF lama tetap ada di HP penerima.
 - PDF tidak disimpan di server dan tidak punya alamat. Setelah sampai di WhatsApp, penerima bisa meneruskannya ke siapa saja.
 - Yang tidak punya nomor HP di akun tidak dapat PDF. Laporannya tetap bisa dibuka dan diunduh di aplikasi.
 
@@ -83,7 +83,7 @@ While sending is off, messages are only logged. Nothing logged before the switch
 
 ### Report PDFs
 
-- When the KI approves, that kelompok's penerobos and KI get the PDF. After a correction and a new approval they get the new one, which says it replaces the earlier one.
+- When the KI approves, that kelompok's penerobos and KI get the PDF. When admin opens a report again and the KI approves it once more, they get the new one, which says it replaces the earlier one.
 - Anyone who may open an approved report, or the desa report, can press **Kirim ke WhatsApp saya**, for one month or for several. It goes to the number on their own account. There is no field for another number.
 - The reminder three days before the deadline also goes to the KI, marked as a copy.
 - Only approved reports are sent. Right before sending, the app checks again that the report is still approved and that this person may still open it.

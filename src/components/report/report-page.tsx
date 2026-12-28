@@ -2,7 +2,7 @@ import { HomeLinks } from "@/components/home/home-links";
 import { AppShell } from "@/components/ui/app-shell";
 import type { Account } from "@/components/ui/account-menu";
 import { ButtonLink } from "@/components/ui/button";
-import { Icon, ITEM_ICON } from "@/components/ui/icons";
+import { ITEM_ICON } from "@/components/ui/icons";
 import { ItemCard, SummaryLine } from "@/components/ui/item-card";
 import { ProgressDots } from "@/components/ui/progress-dots";
 import { Row, Rows } from "@/components/ui/rows";
@@ -29,7 +29,6 @@ import { ReportHistory } from "./history";
 import { MonthPicker, type MonthChoice } from "./month-picker";
 import { ReportPhotos } from "./photos";
 import { ReviewChecks } from "./review";
-import { TimeLeft } from "./time-left";
 import { UnsavedChanges } from "./unsaved";
 import styles from "./report.module.css";
 
@@ -45,12 +44,12 @@ function checksTitle(count: number, hasPrevious: boolean): { title: string; lead
   if (count) {
     return {
       title: `${count} hal perlu Anda lihat`,
-      lead: `${hasPrevious ? "Bagian lain wajar." : NO_PREVIOUS} Kalau semua sudah benar, setujui laporannya.`,
+      lead: `${hasPrevious ? "Bagian lain wajar." : NO_PREVIOUS} Kalau semua sudah benar, setujui laporannya. Setelah itu laporan terkunci.`,
     };
   }
   return {
     title: "Laporan siap Anda setujui",
-    lead: hasPrevious ? "Tidak ada angka yang berubah jauh dari bulan lalu." : NO_PREVIOUS,
+    lead: `${hasPrevious ? "Tidak ada angka yang berubah jauh dari bulan lalu." : NO_PREVIOUS} Setelah disetujui, laporan terkunci.`,
   };
 }
 
@@ -99,7 +98,7 @@ export async function ReportPage({
       </div>
     );
   }
-  else if (can.pullBack) footer = <PullBackButton name={name} approved={report.state === "approved"} />;
+  else if (can.pullBack) footer = <PullBackButton name={name} />;
   else if (can.fill && report.progress.missing[0]) {
     const next = report.progress.missing[0];
     footer = (
@@ -116,6 +115,7 @@ export async function ReportPage({
   }
 
   return (
+<<<<<<< HEAD
     <PageBehind>
       <AppShell
         left={isHome ? kelompok.name : "Beranda"}
@@ -169,6 +169,54 @@ export async function ReportPage({
         </div>
       </AppShell>
     </PageBehind>
+=======
+    <AppShell
+      left={isHome ? kelompok.name : "Beranda"}
+      back={isHome ? undefined : routes.home}
+      right={<MonthPicker current={period.key} months={monthChoices(all)} />}
+      account={account}
+      title={review?.title ?? reportTitle(report, viewer)}
+      lead={review?.lead ?? reportLead(report, now)}
+      leadIcon={isEditable(report.state) ? "calendar-clock" : report.state === "approved" ? "lock" : undefined}
+      hero={
+        isEditable(report.state) ? (
+          <ProgressDots progress={report.progress} />
+        ) : undefined
+      }
+      footer={footer}
+    >
+      <div className={styles.groups}>
+        {can.fill && figures && <UnsavedChanges name={name} report={{ figures, revision: report.revision, state: report.state }} />}
+        {report.returnNote && <Warning title="Catatan KI">{report.returnNote}</Warning>}
+        {otherMonth && (
+          <SummaryLine
+            icon="calendar-clock"
+            name={`${otherMonth.period.label} sudah bisa diisi`}
+            value={`${otherMonth.progress.done}/${otherMonth.progress.total}`}
+            href={routes.report(kelompok.slug, otherMonth.period.key)}
+          />
+        )}
+        {can.review && figures && checks.length > 0 && (
+          <ReviewChecks checks={checks} figures={figures} previous={previous} monthName={thisMonth} />
+        )}
+        {figures === null ? (
+          <p>Isi laporan bisa dilihat setelah disetujui KI.</p>
+        ) : can.fill ? (
+          <Items report={report} figures={figures} previous={previous} warned={checks.map((c) => c.item)} />
+        ) : (
+          <section>
+            <h2 className={styles.heading}>Isi laporan {thisMonth}</h2>
+            {!previous && !can.review && <p className={styles.noPrevious}>{NO_PREVIOUS}</p>}
+            <ReportContents figures={figures} {...earliers} />
+          </section>
+        )}
+        {figures && <ReportPhotos viewer={viewer} report={report} editable={can.fill} />}
+        {figures && <SummaryLine icon="file-text" name="Lihat lembar laporan" value={report.status === "approved" ? "PDF" : "Draf"} href={routes.sheet(kelompok.slug, period.key)} />}
+        <ReportHistory events={events} timezone={kelompok.timezone} />
+        {isHome && <HomeLinks periods={routes.periods(kelompok.slug)} />}
+      </div>
+    </AppShell>
+>>>>>>> origin/feat/persetujuan-final
   );
 }
 

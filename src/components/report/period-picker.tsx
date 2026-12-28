@@ -48,7 +48,7 @@ export interface PeriodChoice {
   today: string;
 }
 
-const isApproved = (m: MonthChoice) => m.state === "approved" || m.state === "locked";
+const isApproved = (m: MonthChoice) => m.state === "approved";
 
 /** A month, a quarter, a semester, year to date, or any range. Every choice is a link to its report. */
 export function PeriodChoices({ choice, current, onPick }: { choice: PeriodChoice; current?: string; onPick?: () => void }) {

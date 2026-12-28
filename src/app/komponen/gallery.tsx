@@ -47,7 +47,7 @@ export function Gallery() {
         <ItemCard icon="user-check" name="Absensi" hint="1 angka dan 4 persentase" href="/komponen" />
         <div>
           <SummaryLine icon="hand-coins" name="Infaq" value="90%" />
-          <SummaryLine icon="traffic-cone" name="Kendala" value="Tidak ada" />
+          <SummaryLine icon="traffic-cone" name="Kendala" value="Belum ada" />
         </div>
         <Warning>Hadir turun 28 poin dari Februari (76%).</Warning>
         <Warning title="Belum tersimpan" tone="danger">

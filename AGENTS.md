@@ -34,7 +34,7 @@ Run `pnpm dev:local` to start (no Docker needed) and `pnpm check` before you pus
 - Record what admin changes with `record()` from `src/lib/data/history.ts`, in the same transaction. No passwords or phone numbers in it.
 - A file is served only by a route that asks `permissions.ts`, never from `public/`.
 - `ITEMS` are the six items a report needs. "Laporan lainnya" (`EXTRA_ITEM`) is optional: it never counts, nobody is reminded of it, and it shows only when filled in. Use `itemsToRead()` for a report to read.
-- Never store "locked": it follows from the time. Use `reportState()` or `ReportView.state`.
+- The KI's approval is final: an approved report is locked at once, and only admin can open it again. It then goes to the KI once more. Read the state from `reportState()` or `ReportView.state`.
 - Desa pages and totals use approved reports only: `getDesaMonth` in `src/lib/data/desa.ts`. The order and columns of the desa report per item are the `PAGES` list in `src/app/desa/[bulan]/laporan/desa-report.tsx`; the one-page form is `desa-sheet.tsx`.
 - People type percentages, and headcounts are rounded from them. Never work a percentage out from a headcount: one report shows what was typed, and several are weighed by their people (`desaTotals` in `src/lib/report/calc.ts`). "Kelancaran absensi/sambung" is hadir plus terlambat: `kelancaran`, in the same file. Points of several reports in one list, with any label in brackets: `mergePoints` in `src/lib/report/merged-points.ts`.
 - Comparisons with an earlier month use approved reports only: `earlierReports` in `src/lib/report/compare.ts`, `getSheet` and `getDesaMonth`. The words for a change (`naik 1 (0,7%) dari Februari`) all come from `compare.ts`.

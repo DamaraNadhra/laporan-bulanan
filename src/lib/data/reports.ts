@@ -12,7 +12,7 @@ import {
 } from "@/lib/db/schema";
 import type { Db } from "@/lib/db/types";
 import { ForbiddenError, RuleError } from "@/lib/errors";
-import { REFUSED_TEXT } from "@/lib/labels";
+import { NO_POINTS, REFUSED_TEXT } from "@/lib/labels";
 import {
   assertAllowed,
   canDoReportAction,
@@ -54,7 +54,6 @@ export interface ReportView {
   returnNote: string | null;
   submittedAt: Date | null;
   approvedAt: Date | null;
-  graceEndsAt: Date | null;
 }
 
 const NEW_REPORT: ReportTimes = {
@@ -62,7 +61,6 @@ const NEW_REPORT: ReportTimes = {
   revision: 1,
   submittedAt: null,
   approvedAt: null,
-  graceEndsAt: null,
   openedAt: null,
   reopenedAt: null,
 };
@@ -118,7 +116,6 @@ function toView(
     returnNote: visible && row?.status === "returned" ? row.returnNote : null,
     submittedAt: r.submittedAt,
     approvedAt: r.approvedAt,
-    graceEndsAt: r.graceEndsAt,
   };
 }
 
@@ -188,7 +185,7 @@ const bulletItem = z
       .transform((points) => points.filter(Boolean))
       .pipe(z.array(z.string()).max(MAX_BULLETS)),
   })
-  .refine((b) => !b.none || b.points.length === 0, "Pilih \"Tidak ada\" atau isi poinnya, jangan dua-duanya.");
+  .refine((b) => !b.none || b.points.length === 0, `Pilih "${NO_POINTS}" atau isi poinnya, jangan dua-duanya.`);
 
 /** Any part of a report, so each item can be saved on its own. */
 export const reportPatch = z
@@ -310,13 +307,12 @@ export async function changeReport(
     throw new ForbiddenError("Akun ini tidak boleh melakukan itu.");
   }
   const period = await getPeriod(db, ref.month, now);
-  const { graceMinutes } = await getSettings(db);
 
   await db.transaction(async (tx) => {
     await assertUnlocked(tx, viewer);
     const row = await lockRow(tx, ref.kelompokId, period.id);
     const { complete } = progress(toFigures(row, await bulletsOf(tx, [row.id])));
-    const next = transition(row, period, action, { now, complete, graceMinutes });
+    const next = transition(row, period, action, { now, complete });
     if (!next.ok) throw refuse(next.reason);
 
     await tx

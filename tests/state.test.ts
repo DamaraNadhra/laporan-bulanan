@@ -12,7 +12,6 @@ const draft: ReportTimes = {
   revision: 3,
   submittedAt: null,
   approvedAt: null,
-  graceEndsAt: null,
   openedAt: null,
   reopenedAt: null,
 };
@@ -20,12 +19,12 @@ const during = at("2027-04-02T00:00");
 const afterClose = at("2027-05-08T00:00");
 
 function act(r: ReportTimes, action: ReportAction, now = during, complete = true) {
-  const t = transition(r, period, action, { now, complete, graceMinutes: 120 });
+  const t = transition(r, period, action, { now, complete });
   if (!t.ok) throw new Error(t.reason);
   return { ...r, ...t.set, status: t.status } as ReportTimes;
 }
 const refused = (r: ReportTimes, action: ReportAction, now = during, complete = true) => {
-  const t = transition(r, period, action, { now, complete, graceMinutes: 120 });
+  const t = transition(r, period, action, { now, complete });
   return t.ok ? null : t.reason;
 };
 const minutesAfter = (d: Date, m: number) => new Date(d.getTime() + m * 60_000);
@@ -34,11 +33,10 @@ const submitted = act(draft, { type: "submit" });
 const approved = act(submitted, { type: "approve", revision: 3 });
 
 describe("the usual way", () => {
-  it("goes from draft to the KI to approved to locked", () => {
+  it("goes from draft to the KI to approved", () => {
     expect(reportState(draft, period, during)).toBe("draft");
     expect(reportState(submitted, period, during)).toBe("submitted");
-    expect(reportState(approved, period, minutesAfter(during, 119))).toBe("approved");
-    expect(reportState(approved, period, minutesAfter(during, 120))).toBe("locked");
+    for (const at of [during, afterClose]) expect(reportState(approved, period, at)).toBe("approved");
   });
 
   it("cannot be sent incomplete, twice, or before the month starts", () => {
@@ -73,14 +71,9 @@ describe('"Perbaiki"', () => {
     expect(reportState(act(submitted, { type: "pull_back" }), period, during)).toBe("draft");
   });
 
-  it("works for two hours after approval, needs a new approval, and that starts a new window", () => {
-    const later = minutesAfter(during, 100);
-    const back = act(approved, { type: "pull_back" }, later);
-    expect(back).toMatchObject({ status: "draft", approvedAt: null, graceEndsAt: null });
-    const again = act(act(back, { type: "submit" }, later), { type: "approve", revision: 3 }, later);
-    expect(again.graceEndsAt).toEqual(minutesAfter(later, 120));
-    expect(refused(approved, { type: "pull_back" }, minutesAfter(during, 120))).toBe("not_pullable");
-    expect(refused(draft, { type: "pull_back" })).toBe("not_pullable");
+  it("does nothing once the KI has approved, not even at the same moment", () => {
+    for (const r of [approved, draft]) expect(refused(r, { type: "pull_back" })).toBe("not_pullable");
+    expect(refused(approved, { type: "approve", revision: 3 })).toBe("not_submitted");
   });
 });
 
@@ -96,7 +89,8 @@ describe("closing and reopening", () => {
     expect(reportState(returned, period, minutesAfter(afterClose, 1))).toBe("returned");
   });
 
-  it("reopens a locked or closed report, which goes through the KI again", () => {
+  it("reopens an approved or closed report, which goes through the KI again", () => {
+    expect(act(approved, { type: "reopen" })).toMatchObject({ status: "draft", approvedAt: null });
     for (const r of [approved, draft]) {
       const open = act(r, { type: "reopen", note: "Salah angka" }, afterClose);
       expect(reportState(open, period, afterClose)).toBe("reopened");

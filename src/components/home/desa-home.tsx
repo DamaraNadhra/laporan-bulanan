@@ -4,7 +4,7 @@ import { desaMonthPicker } from "@/components/desa/month-picker";
 import { AppShell } from "@/components/ui/app-shell";
 import { getAccount } from "@/lib/data/account";
 import { getDesa, getDesaMonth } from "@/lib/data/desa";
-import { currentPeriod } from "@/lib/data/periods";
+import { currentPeriod, firstMonthText } from "@/lib/data/periods";
 import { getDb } from "@/lib/db/client";
 import type { Viewer } from "@/lib/permissions";
 import { routes } from "@/lib/routes";
@@ -25,8 +25,8 @@ export async function DesaHome({ viewer, month, desaId, chosen }: { viewer: View
   const shown = month ?? (await currentPeriod(db, now));
   if (!shown) {
     return (
-      <AppShell left={(await getDesa(db, viewer, desaId)).name} account={account} title="Belum ada bulan yang dibuka">
-        <p>Laporan akan muncul di sini saat bulan pertama dibuka.</p>
+      <AppShell left={(await getDesa(db, viewer, desaId)).name} account={account} title="Belum ada bulan yang dibuka" lead={await firstMonthText(db, now)} leadIcon="calendar-clock">
+        {viewer.level === "desa" && <HomeLinks />}
       </AppShell>
     );
   }

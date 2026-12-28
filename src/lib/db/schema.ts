@@ -167,7 +167,7 @@ export const reports = pgTable(
       .notNull()
       .references(() => periods.id),
 
-    /** "Locked" is not stored: an approved report is locked once `graceEndsAt` has passed. See lib/report/state.ts. */
+    /** An approved report is locked. See lib/report/state.ts. */
     status: reportStatus("status").notNull().default("draft"),
     /** Goes up on every content change, so the KI can only approve the version they looked at. */
     revision: integer("revision").notNull().default(1),
@@ -189,7 +189,7 @@ export const reports = pgTable(
     balita: integer("balita"),
     sensusRemarks: text("sensus_remarks"),
 
-    /** "Tidak ada" for a bullet item: the item is finished without bullets. */
+    /** "Belum ada" for a bullet item: the item is finished without bullets. */
     pembangunanNone: boolean("pembangunan_none").notNull().default(false),
     kendalaNone: boolean("kendala_none").notNull().default(false),
     usulanNone: boolean("usulan_none").notNull().default(false),
@@ -200,6 +200,7 @@ export const reports = pgTable(
     returnNote: text("return_note"),
     approvedAt: at("approved_at"),
     approvedBy: integer("approved_by").references(() => users.id),
+    /** Not used any more. It stays until no server can go back to a version that still reads it. */
     graceEndsAt: at("grace_ends_at"),
     /** When the report last went back to editing: returned, pulled back or reopened. Lifts an earlier month closing. */
     openedAt: at("opened_at"),
@@ -223,7 +224,7 @@ export const reports = pgTable(
     ),
     check(
       "reports_approved_complete",
-      sql`${t.status} <> 'approved' or (${t.approvedAt} is not null and ${t.graceEndsAt} is not null)`,
+      sql`${t.status} <> 'approved' or ${t.approvedAt} is not null`,
     ),
   ],
 );

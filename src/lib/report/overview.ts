@@ -1,5 +1,5 @@
 import { canDoReportAction, canEditReport, type Viewer } from "@/lib/permissions";
-import { formatDateTime, formatTime, deadlineText, SYDNEY } from "@/lib/time";
+import { formatDateTime, deadlineText, SYDNEY } from "@/lib/time";
 import type { Progress } from "./progress";
 import { isEditable, type PeriodTimes, type ReportState } from "./state";
 
@@ -11,7 +11,6 @@ export interface Situation {
   progress: Progress;
   submittedAt: Date | null;
   approvedAt: Date | null;
-  graceEndsAt: Date | null;
 }
 
 export interface Offers {
@@ -37,9 +36,9 @@ export function offers(r: Situation, viewer: Viewer, locked = false): Offers {
   return {
     fill: editable && canEditReport(viewer, r.kelompok.id),
     send: editable && r.progress.complete && may("submit"),
-    pullBack: (r.state === "submitted" || r.state === "approved") && may("pull_back"),
+    pullBack: r.state === "submitted" && may("pull_back"),
     review: r.state === "submitted" && may("approve"),
-    reopen: (r.state === "approved" || r.state === "locked" || r.state === "closed") && may("reopen"),
+    reopen: (r.state === "approved" || r.state === "closed") && may("reopen"),
   };
 }
 
@@ -62,7 +61,7 @@ export function reportTitle(r: Situation, viewer: Viewer): string {
   const { done, total, complete } = r.progress;
   if (viewer.level !== "kelompok") {
     if (r.state === "submitted") return `Laporan ${r.kelompok.name} menunggu KI`;
-    if (r.state === "approved" || r.state === "locked") return `Laporan ${r.kelompok.name} sudah disetujui KI`;
+    if (r.state === "approved") return `Laporan ${r.kelompok.name} sudah disetujui KI`;
     if (r.state === "closed") return `Laporan ${r.kelompok.name} tidak dikirim`;
     return `Laporan ${r.kelompok.name} baru terisi ${done} dari ${total}`;
   }
@@ -75,7 +74,6 @@ export function reportTitle(r: Situation, viewer: Viewer): string {
     case "submitted":
       return isKi ? "Laporan siap Anda periksa" : "Laporan sudah di tangan KI";
     case "approved":
-    case "locked":
       return isKi ? "Laporan sudah Anda setujui" : "Laporan sudah disetujui KI";
     case "returned":
       return isKi ? "Laporan sedang diperbaiki" : "KI minta laporan diperbaiki";
@@ -98,10 +96,6 @@ export function reportLead(r: Situation, now: Date): string {
     case "submitted":
       return r.submittedAt ? `Terkirim ${local(r.submittedAt)}.` : "";
     case "approved":
-      return r.graceEndsAt
-        ? `Kalau ada salah ketik, penerobos bisa memperbaikinya sampai pukul ${formatTime(r.graceEndsAt, r.kelompok.timezone)}. Setelah itu laporan terkunci.`
-        : "";
-    case "locked":
       return r.approvedAt ? `Disetujui ${local(r.approvedAt)}. Laporan sudah terkunci, hanya admin yang bisa membukanya.` : "";
     default: {
       if (now >= r.period.closesAt) return `${r.period.label} sudah ditutup, tapi laporan ini masih bisa diperbaiki dan dikirim ke KI.`;

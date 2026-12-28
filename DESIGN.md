@@ -26,7 +26,7 @@ Atkinson Hyperlegible Next, self-hosted, with tabular figures. Titles are 800 we
 
 ## Components (`src/components/ui`)
 
-`AppShell`, `Button` / `ButtonLink` / `SubmitButton`, `TextField`, `PasswordField`, `TextArea`, `NumberField`, `ItemCard` (unfinished), `SummaryLine` (finished), `ProgressDots`, `Warning`, `Tag`, `Sheet`, `Icon`, `Logo`, `SelectField`, `ChoiceField`, `MonthFields`, `Rows` / `Row`, `IconButton`, `Notice`, `CopyButton`, `ActionForm`. See them at `/komponen`.
+`AppShell`, `Button` / `ButtonLink` / `SubmitButton`, `TextField`, `PasswordField`, `TextArea`, `NumberField`, `ItemCard` (unfinished), `SummaryLine` (finished), `ProgressDots`, `Warning`, `Tag`, `Sheet`, `Icon`, `Logo`, `SelectField`, `ChoiceField`, `MonthFields`, `Rows` / `Row`, `IconButton`, `Notice`, `CopyButton`, `ActionForm`, `StatusButton`, `Slide`. See them at `/komponen`.
 
 - Icons are Lucide through `Icon`, one stroke weight. Each report item has its own in `ITEM_ICON`.
 - `Sheet` slides up on a phone and is a centred dialog from 800px. Use it for a short decision, not for a form step.
@@ -68,7 +68,17 @@ The desa report has two forms. `DesaSheet` is the whole desa on one page: people
 
 ## Motion
 
-Press feedback scales to 0.97 in 140ms. The sheet takes 450ms on a phone and 200ms on desktop. Nothing else moves. Hover styles sit behind `(hover: hover) and (pointer: fine)`, and `prefers-reduced-motion` is respected.
+Shared motion is in `src/app/motion.css`, with one attribute per job, so a page asks for it and does not write its own. The app should feel alive, but the form is filled in on a phone every month and must never wait for an animation.
+
+- **Pages** come in from where someone is going: a link forward from the right, back from the left, the same page after a decision from below (`Direction`; `heading()` before a move without a link, `data-nav` on a link). `data-enter="each"` lets the parts follow each other, the whole within 600ms. A form step takes 200ms and comes in at once. The browser's own back and forward do not move, because phones animate those.
+- **Hover** has an order: the line or button answers first, its icon 50ms later, the arrow at its end after 100ms (`data-wash`, `data-icon`). Only behind `(hover: hover) and (pointer: fine)`.
+- **Press** scales to 0.97 in 140ms.
+- **Bars** draw from where they start (`data-grow`), and follow what is typed. A step mark in `ProgressDots` draws only when that item was finished since the person last looked.
+- **Work on its way** shows in the button itself (`StatusButton`), or on the link after 200ms (`LinkArrow`, `LinkBusy`). "Terkirim" and its tick are only for what the server has confirmed. A refusal comes in above the button and leaves it ready to press again.
+- **Sending to the KI** is the one big moment: the plane leaves, the button says "Terkirim", and opens up to the green page (`GrowPage`).
+- **Sheets** take 450ms on a phone and 260ms on desktop, and leave sooner. What opens and closes is a transition, so it turns around from where it is. Keyframes are for what comes in once.
+- Move `transform`, `translate`, `scale` and `opacity`. `clip-path` is for bars and the green page, height only for a line that opens in place.
+- With `prefers-reduced-motion` nothing travels or grows; it only fades. In print nothing moves at all: a PDF must never catch an animation halfway, so entrances belong inside `@media screen`.
 
 ## Words
 
