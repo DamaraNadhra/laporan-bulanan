@@ -26,7 +26,10 @@ on:
     inputs:
       memory:
         description: Memory of the machine in MB
-        default: "4096"
+        default: "2048"
+      processors:
+        description: Processors of the machine
+        default: "1"
       old:
         description: Version to deploy first (empty for main before this change)
         default: ""
@@ -43,7 +46,8 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 50
     env:
-      VM_MEMORY: ${{ inputs.memory || '4096' }}
+      VM_MEMORY: ${{ inputs.memory || '2048' }}
+      VM_PROCESSORS: ${{ inputs.processors || '1' }}
       OLD: ${{ inputs.old }}
     steps:
       - uses: actions/checkout@v4

@@ -45,8 +45,8 @@ users:
       - $(cat ~/.ssh/owner.pub)
 EOF
 cloud-localds "$work/seed.img" "$work/user-data"
-qemu-img create -q -f qcow2 -F qcow2 -b "$work/$image" "$work/disk.qcow2" 80G
-qemu-system-x86_64 -enable-kvm -cpu host -smp 2 -m "${VM_MEMORY:-4096}" \
+qemu-img create -q -f qcow2 -F qcow2 -b "$work/$image" "$work/disk.qcow2" 50G
+qemu-system-x86_64 -enable-kvm -cpu host -smp "${VM_PROCESSORS:-1}" -m "${VM_MEMORY:-2048}" \
   -drive "file=$work/disk.qcow2,if=virtio,discard=unmap" -drive "file=$work/seed.img,format=raw,if=virtio" \
   -nic user,model=virtio-net-pci,hostfwd=tcp:127.0.0.1:2222-:22,hostfwd=tcp:127.0.0.1:80-:80,hostfwd=tcp:127.0.0.1:443-:443 \
   -display none -serial "file:$work/console.log" -daemonize
