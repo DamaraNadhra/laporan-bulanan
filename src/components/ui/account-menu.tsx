@@ -1,5 +1,7 @@
 "use client";
 
+import { useT } from "#use-t";
+import type { Text } from "@/lib/language";
 import { logOutAction } from "@/app/masuk/actions";
 import { routes } from "@/lib/routes";
 import { ButtonLink } from "./button";
@@ -12,32 +14,33 @@ export interface Account {
   name: string;
   username: string;
   /** `Penerobos Sydney 1` */
-  role: string;
+  role: Text;
   /** Set while admin has locked the system for this person. */
   lock?: { reason: string | null } | null;
 }
 
 export function AccountMenu({ account }: { account: Account }) {
+  const t = useT();
   return (
     <Sheet
       title={account.name}
-      description={`${account.role}. User ID: ${account.username}`}
+      description={`${t(account.role)}. User ID: ${account.username}`}
       trigger={
-        <button type="button" className={styles.trigger} aria-label="Akun">
+        <button type="button" className={styles.trigger} aria-label={t("Akun", "Account")}>
           <Icon name="account" size={26} strokeWidth={2} />
         </button>
       }
     >
       <div className={styles.actions}>
         <ButtonLink href={routes.password} tone="outline" icon="key">
-          Ganti kata sandi
+          {t("Ganti kata sandi", "Change password")}
         </ButtonLink>
         <ButtonLink href={routes.faq} tone="outline" icon="circle-question">
-          Tanya jawab (FAQ)
+          {t("Tanya jawab (FAQ)", "Questions and answers (FAQ)")}
         </ButtonLink>
         <form action={logOutAction}>
-          <SubmitButton tone="outline" icon="log-out" pendingLabel="Sedang keluar">
-            Keluar
+          <SubmitButton tone="outline" icon="log-out" pendingLabel={t("Sedang keluar", "Logging out")}>
+            {t("Keluar", "Log out")}
           </SubmitButton>
         </form>
       </div>

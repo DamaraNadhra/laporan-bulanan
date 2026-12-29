@@ -62,7 +62,7 @@ html:has(.pinned) {
   display: flex;
   align-items: center;
   gap: 10px;
-  flex: 1;
+  flex: 1 1 auto;
   min-width: 0;
 }
 
@@ -71,13 +71,21 @@ html:has(.pinned) {
   align-items: center;
   gap: 8px;
   min-height: 44px;
+  line-height: 1.15;
+  text-align: left;
   margin-left: -8px;
   padding-right: 12px;
   text-decoration: none;
 }
 
+/* Gives way before the name of the place does. */
 .right {
-  flex: none;
+  flex: 0 1000 auto;
+  min-width: min-content;
+}
+
+.beside {
+  margin-right: -8px;
 }
 
 .hero {
@@ -201,10 +209,23 @@ html:has(.pinned) {
   }
 }
 
+/* Room for the language beside the place, the month and the account. */
+@media (max-width: 399px) {
+  .bar {
+    gap: 8px;
+    font-size: var(--text-body);
+  }
+
+  /* The icon of a form step. */
+  .back svg + svg {
+    display: none;
+  }
+}
+
 /* The smallest phones: the place and the month both fit on one line. */
 @media (max-width: 359px) {
   .bar {
-    gap: 8px;
+    gap: 5px;
     font-size: 0.9375rem;
   }
 
@@ -213,7 +234,7 @@ html:has(.pinned) {
     padding-right: 0;
   }
 
-  .back svg + svg {
+  .left > img {
     display: none;
   }
 }

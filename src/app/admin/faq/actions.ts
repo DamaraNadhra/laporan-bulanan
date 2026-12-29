@@ -7,7 +7,10 @@ import { NOT_SENT } from "@/lib/form-state";
 import { routes } from "@/lib/routes";
 import { change } from "../access";
 
-const input = (form: FormData) => ({ question: String(form.get("question") ?? ""), answer: String(form.get("answer") ?? "") });
+const input = (form: FormData) => {
+  const field = (name: string) => String(form.get(name) ?? "");
+  return { question: field("question"), answer: field("answer"), questionEn: field("questionEn"), answerEn: field("answerEn") };
+};
 
 export async function createFaqAction(state: FormState, form: FormData): Promise<FormState> {
   const next = await change(state, (db, viewer) => createFaq(db, viewer, input(form)));

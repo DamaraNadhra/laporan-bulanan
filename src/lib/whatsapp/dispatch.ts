@@ -139,7 +139,7 @@ async function textOf(db: Db, row: OutboxRow, now: Date) {
 
 async function send(db: Db, whatsapp: WhatsApp, row: OutboxRow, now: () => Date, print: Print) {
   // The WhatsApp server can repeat the message in its error.
-  const reason = (error: unknown) => (row.kind === "reset_code" ? "(not shown, it could contain the code)" : String(error));
+  const reason = (error: unknown) => (row.kind === "reset_code" ? "(hidden)" : String(error));
   try {
     const { id } = hasPdf(row.kind)
       ? await whatsapp.sendFile(row.toPhone, row.body, () => makePdf(db, row, print))

@@ -1,5 +1,7 @@
 "use client";
 
+import { inBoth, type Text } from "@/lib/language";
+import { useT } from "#use-t";
 import { useEffect, useRef, useState, type ClipboardEvent, type KeyboardEvent } from "react";
 import { DrawnCheck } from "@/components/ui/drawn-check";
 import { Icon } from "@/components/ui/icons";
@@ -32,10 +34,11 @@ export function PointsPanel({
   /** No point and no tick yet. */
   todo: boolean;
 }) {
+  const t = useT();
   const rule = noneLabel ? POINTS_RULE : undefined;
   const [rows, setRows] = useState<Row[]>(() => toRows(value.points));
   const [seen, setSeen] = useState(value);
-  const [notice, setNotice] = useState<string | null>(null);
+  const [notice, setNotice] = useState<Text | null>(null);
   const [focus, setFocus] = useState<number | null>(null);
   const list = useRef<HTMLUListElement>(null);
 
@@ -64,8 +67,9 @@ export function PointsPanel({
 
   /** Puts lines in the place of the point at `at`, as far as there is room. */
   const spread = (at: number, lines: string[]) => {
-    const split = splitPoints(lines, MAX_BULLETS - rows.length + 1);
-    setNotice(split.notice);
+    const room = MAX_BULLETS - rows.length + 1;
+    const split = splitPoints(lines, room);
+    setNotice(split.notice === null ? null : inBoth((t) => splitPoints(lines, room, t).notice ?? ""));
     const fresh = newRows(split.points);
     write([...rows.slice(0, at), ...fresh, ...rows.slice(at + 1)], fresh.at(-1));
   };
@@ -126,9 +130,9 @@ export function PointsPanel({
                     <textarea
                       rows={1}
                       data-row={r.id}
-                      aria-label={`Poin ${i + 1}`}
+                      aria-label={t(`Poin ${i + 1}`, `Point ${i + 1}`)}
                       aria-describedby={i === 0 ? rule : undefined}
-                      placeholder={todo && i === 0 ? "Tulis poin pertama" : undefined}
+                      placeholder={todo && i === 0 ? t("Tulis poin pertama", "Write the first point") : undefined}
                       enterKeyHint="enter"
                       maxLength={MAX_BULLET_LENGTH}
                       value={r.text}
@@ -140,12 +144,12 @@ export function PointsPanel({
                   </div>
                   {r.text.length > MAX_BULLET_LENGTH - 40 && (
                     <span className={styles.small}>
-                      {r.text.length} dari {MAX_BULLET_LENGTH} huruf
+                      {t(`${r.text.length} dari ${MAX_BULLET_LENGTH} huruf`, `${r.text.length} of ${MAX_BULLET_LENGTH} letters`)}
                     </span>
                   )}
                 </div>
                 {(rows.length > 1 || r.text) && (
-                  <button type="button" className={styles.remove} onClick={() => remove(i)} aria-label={`Hapus poin ${i + 1}`}>
+                  <button type="button" className={styles.remove} onClick={() => remove(i)} aria-label={t(`Hapus poin ${i + 1}`, `Delete point ${i + 1}`)}>
                     <Icon name="x" size={18} />
                   </button>
                 )}
@@ -155,14 +159,14 @@ export function PointsPanel({
           {rows.length < MAX_BULLETS ? (
             <button type="button" className={styles.add} onClick={() => add()}>
               <Icon name="plus" size={20} />
-              Tambah poin
+              {t("Tambah poin", "Add a point")}
             </button>
           ) : (
-            <p className={styles.small}>Sudah {MAX_BULLETS} poin, itu batasnya.</p>
+            <p className={styles.small}>{t(`Sudah ${MAX_BULLETS} poin, itu batasnya.`, `There are ${MAX_BULLETS} points, that is the limit.`)}</p>
           )}
           {notice && (
             <p className={styles.fine} role="status">
-              {notice}
+              {t(notice)}
             </p>
           )}
         </>
@@ -181,7 +185,7 @@ export function PointsPanel({
           </span>
           <span>
             {noneLabel}
-            {value.none && <span className={styles.small}>Dihitung selesai.</span>}
+            {value.none && <span className={styles.small}>{t("Dihitung selesai.", "This counts as done.")}</span>}
           </span>
         </button>
       )}

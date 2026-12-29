@@ -4,6 +4,7 @@ import { alias } from "drizzle-orm/pg-core";
 import { desa, kelompok, messageOutbox, passwordResets, users } from "@/lib/db/schema";
 import type { Db } from "@/lib/db/types";
 import { RuleError } from "@/lib/errors";
+import { both, type Translate } from "@/lib/language";
 import { roleLabel } from "@/lib/labels";
 import { canResetByCode } from "@/lib/permissions";
 import { looksLikePhone, phoneCandidates } from "@/lib/phone";
@@ -124,9 +125,9 @@ export async function sendCode(db: Db, id: number, login: string, now = new Date
       .select({ at: passwordResets.createdAt, phone: passwordResets.phone })
       .from(passwordResets)
       .where(and(isNotNull(passwordResets.phone), ne(passwordResets.id, id), lastDay(now)));
-    const full = roomAgainAt(times(others), PER_APP, now) ? "the app" : roomAgainAt(times(others.filter((o) => o.phone === phone)), PER_NUMBER, now) ? "one number" : null;
+    const full = roomAgainAt(times(others), PER_APP, now) ? "app" : roomAgainAt(times(others.filter((o) => o.phone === phone)), PER_NUMBER, now) ? "number" : null;
     if (full) {
-      console.warn(`A code for a new password was not sent: the limit for ${full} is reached.`);
+      console.warn(`A code for a new password was not sent: the limit per ${full} is reached.`);
       return false;
     }
 
@@ -196,7 +197,7 @@ async function findReset(db: Db, token: string | undefined): Promise<Reset | nul
 const isOver = (since: Date, now: Date) => now.getTime() >= since.getTime() + LIFE_MS;
 
 /** Whose password can be changed now that the code was right. */
-async function accountsOf(db: Db, reset: Reset) {
+async function accountsOf(db: Db, reset: Reset, t?: Translate) {
   if (!reset.phone) return [];
   const rows = await db
     .select({ user: users, kelompok: kelompok.name, desa: desa.name })
@@ -207,7 +208,7 @@ async function accountsOf(db: Db, reset: Reset) {
     .orderBy(asc(users.id));
   return rows
     .filter(({ user }) => canResetByCode(user))
-    .map(({ user, ...place }) => ({ id: user.id, username: user.username, role: roleLabel(user, place.kelompok ?? place.desa) }));
+    .map(({ user, ...place }) => ({ id: user.id, username: user.username, role: roleLabel(user, place.kelompok ?? place.desa, t) }));
 }
 
 export type ResetStep =
@@ -216,10 +217,10 @@ export type ResetStep =
   | { step: "password"; accounts: { id: number; username: string; role: string }[] };
 
 /** Where the browser with this cookie is. Null when it has to ask first. */
-export async function getResetStep(db: Db, token: string | undefined, now = new Date()): Promise<ResetStep | null> {
+export async function getResetStep(db: Db, token: string | undefined, now = new Date(), t?: Translate): Promise<ResetStep | null> {
   const reset = await findReset(db, token);
   if (!reset) return null;
-  if (reset.verifiedAt) return isOver(reset.verifiedAt, now) ? null : { step: "password", accounts: await accountsOf(db, reset) };
+  if (reset.verifiedAt) return isOver(reset.verifiedAt, now) ? null : { step: "password", accounts: await accountsOf(db, reset, t) };
   const state = isOver(reset.createdAt, now) ? "over" : reset.tries >= RESET_LIMITS.tries ? "used_up" : "open";
   return { step: "code", state, askedAt: reset.createdAt, askAgainAt: await nextAsk(db, reset.login, now) };
 }
@@ -267,12 +268,12 @@ export async function finishReset(
   now = new Date(),
 ): Promise<{ token: string; expiresAt: Date }> {
   const reset = await findReset(db, input.token);
-  if (!reset?.verifiedAt || isOver(reset.verifiedAt, now)) throw new RuleError("over", "Waktunya sudah habis. Minta kode baru.");
-  const gone = () => new RuleError("no_account", "Akun ini sekarang tidak bisa diatur ulang di sini. Hubungi admin.");
+  if (!reset?.verifiedAt || isOver(reset.verifiedAt, now)) throw new RuleError("over", both("Waktunya sudah habis. Minta kode baru.", "The time is up. Ask for a new code."));
+  const gone = () => new RuleError("no_account", both("Akun ini sekarang tidak bisa diatur ulang di sini. Hubungi admin.", "This account cannot be reset here now. Contact admin."));
   const accounts = await accountsOf(db, reset);
   if (!accounts.length) throw gone();
   const account = accounts.length === 1 ? accounts[0] : accounts.find((a) => a.id === input.userId);
-  if (!account) throw new RuleError("choose", "Pilih akunnya dulu.");
+  if (!account) throw new RuleError("choose", both("Pilih akunnya dulu.", "Choose the account first."));
   checkNewPassword(input.password, account.username);
   const passwordHash = await hashPassword(input.password);
 

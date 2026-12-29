@@ -1,6 +1,8 @@
+import type { Text } from "@/lib/language";
+
 /** What a form's server action answers. `saved` counts, so saving twice in a row still says so. */
 export interface FormState {
-  error: string | null;
+  error: Text | null;
   saved: number;
 }
 

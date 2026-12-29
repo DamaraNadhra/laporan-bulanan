@@ -1,3 +1,4 @@
+import { both } from "@/lib/language";
 import { and, eq, like, lt } from "drizzle-orm";
 import { unknownFields } from "@/lib/auth/password-pattern";
 import { messageOutbox } from "@/lib/db/schema";
@@ -13,7 +14,7 @@ export async function setWhatsappSending(db: Db, viewer: Viewer, on: boolean) {
     // Saving the same again would move the moment it was switched on, and messages from before that moment are never sent.
     if ((await getSettings(tx)).whatsappSending === on) return;
     await setSetting(tx, viewer, "whatsappSending", on);
-    await record(tx, viewer, `${on ? "menyalakan" : "mematikan"} pengiriman WhatsApp`);
+    await record(tx, viewer, on ? "menyalakan pengiriman WhatsApp" : "mematikan pengiriman WhatsApp");
   });
 }
 
@@ -21,7 +22,7 @@ export async function setWhatsappSending(db: Db, viewer: Viewer, on: boolean) {
 export async function setSystemLocked(db: Db, viewer: Viewer, locked: boolean, { reason = "", now = new Date() }: { reason?: string; now?: Date } = {}) {
   assertAllowed(canManageSettings(viewer));
   const why = (locked && reason.trim().replace(/\s+/g, " ")) || null;
-  if (why && why.length > 200) throw new RuleError("reason_long", "Alasannya paling panjang 200 huruf.");
+  if (why && why.length > 200) throw new RuleError("reason_long", both("Alasannya paling panjang 200 huruf.", "The reason can be 200 letters at most."));
   await db.transaction(async (tx) => {
     if ((await getSettings(tx)).systemLocked === locked) return;
     await setSetting(tx, viewer, "systemLocked", locked);
@@ -30,7 +31,7 @@ export async function setSystemLocked(db: Db, viewer: Viewer, locked: boolean, {
     if (!locked) await tx.delete(messageOutbox).where(and(eq(messageOutbox.status, "pending"), like(messageOutbox.kind, "remind_%")));
     // Other messages that waited are due from now, not given up as a day old.
     if (!locked) await tx.update(messageOutbox).set({ sendAfter: now }).where(and(eq(messageOutbox.status, "pending"), lt(messageOutbox.sendAfter, now)));
-    await record(tx, viewer, locked ? "mengunci sistem" : "membuka kunci sistem", why);
+    await record(tx, viewer, locked ? "mengunci sistem" : "membuka kunci sistem", [], why);
   });
 }
 
@@ -38,7 +39,7 @@ export async function setSystemLocked(db: Db, viewer: Viewer, locked: boolean, {
 export async function setPasswordPattern(db: Db, viewer: Viewer, pattern: string | null) {
   const value = pattern?.trim() || null;
   const unknown = value ? unknownFields(value) : [];
-  if (unknown.length) throw new RuleError("unknown_field", `Bagian ${unknown.join(", ")} tidak dikenal. Pilih dari daftar di bawah kolomnya.`);
+  if (unknown.length) throw new RuleError("unknown_field", both(`Bagian ${unknown.join(", ")} tidak dikenal. Pilih dari daftar di bawah kolomnya.`, `${unknown.join(", ")} is not a known part. Choose from the list below the field.`));
   await db.transaction(async (tx) => {
     await setSetting(tx, viewer, "defaultPasswordPattern", value);
     await record(tx, viewer, value ? "mengganti pola kata sandi awal" : "menghapus pola kata sandi awal");

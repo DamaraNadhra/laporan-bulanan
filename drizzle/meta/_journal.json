@@ -64,6 +64,13 @@
       "when": 1798505848909,
       "tag": "0008_lupa_sandi",
       "breakpoints": true
+    },
+    {
+      "idx": 9,
+      "version": "7",
+      "when": 1798508826812,
+      "tag": "0009_bahasa",
+      "breakpoints": true
     }
   ]
 }

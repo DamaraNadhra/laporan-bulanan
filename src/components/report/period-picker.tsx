@@ -1,5 +1,7 @@
 "use client";
 
+import { useT } from "#use-t";
+import { both, plural, type Text, type Translate } from "@/lib/language";
 import clsx from "clsx";
 import Link from "next/link";
 import { useId, useState } from "react";
@@ -27,14 +29,15 @@ import {
 import { compareMonths, monthKey, monthLabel, parseMonthKey, type Month } from "@/lib/time";
 import { MonthGrid, YearTurner, yearsOf, type MonthChoice } from "./month-picker";
 import monthStyles from "./month-picker.module.css";
+import { BarMonth } from "./bar-month";
 import styles from "./period-picker.module.css";
 
-const KIND_LABEL: Record<PeriodKind, string> = {
-  bulan: "Bulan",
-  kuartal: "Kuartal",
-  semester: "Semester",
-  "sejak-januari": "Sejak Januari",
-  rentang: "Pilih sendiri",
+const KIND_LABEL: Record<PeriodKind, Text> = {
+  bulan: both("Bulan", "Month"),
+  kuartal: both("Kuartal", "Quarter"),
+  semester: both("Semester", "Half-year"),
+  "sejak-januari": both("Sejak Januari", "Since January"),
+  rentang: both("Pilih sendiri", "Choose your own"),
 };
 
 export interface PeriodChoice {
@@ -52,6 +55,7 @@ const isApproved = (m: MonthChoice) => m.state === "approved";
 
 /** A month, a quarter, a semester, year to date, or any range. Every choice is a link to its report. */
 export function PeriodChoices({ choice, current, onPick }: { choice: PeriodChoice; current?: string; onPick?: () => void }) {
+  const t = useT();
   const { months, base, query = "" } = choice;
   const group = useId();
   const years = yearsOf(months);
@@ -71,9 +75,9 @@ export function PeriodChoices({ choice, current, onPick }: { choice: PeriodChoic
       <>
         <span className={styles.name}>
           <strong>{name}</strong>
-          <span>{rangeMonths(range)}</span>
+          <span>{rangeMonths(range, t)}</span>
         </span>
-        {inRange(known) === 0 ? <span>{compareMonths(range.from, now) > 0 ? "Belum dimulai" : "Tidak ada data"}</span> : withStates && <span>{inRange(approved)} dari {monthCount(range)} disetujui</span>}
+        {inRange(known) === 0 ? <span>{compareMonths(range.from, now) > 0 ? t("Belum dimulai", "Not started yet") : t("Tidak ada data", "No data")}</span> : withStates && <span>{t(`${inRange(approved)} dari ${monthCount(range)} disetujui`, `${inRange(approved)} of ${monthCount(range)} approved`)}</span>}
       </>
     );
     return (
@@ -92,11 +96,11 @@ export function PeriodChoices({ choice, current, onPick }: { choice: PeriodChoic
   return (
     <div className={styles.choices}>
       <fieldset className={styles.kinds}>
-        <legend className={styles.legend}>Jenis periode</legend>
+        <legend className={styles.legend}>{t("Jenis periode", "Kind of period")}</legend>
         {PERIOD_KINDS.map((k) => (
           <label key={k} className={styles.kind}>
             <input type="radio" name={group} value={k} checked={kind === k} onChange={() => setKind(k)} />
-            {KIND_LABEL[k]}
+            {t(KIND_LABEL[k])}
           </label>
         ))}
       </fieldset>
@@ -111,9 +115,9 @@ export function PeriodChoices({ choice, current, onPick }: { choice: PeriodChoic
                 <MonthGrid year={year} current={current ?? ""} months={months} onPick={onPick} />
               ) : (
                 <ul className={styles.periods}>
-                  {kind === "kuartal" && quarters(year).map((range, i) => line(`Kuartal ${i + 1}`, range))}
-                  {kind === "semester" && semesters(year).map((range, i) => line(`Semester ${i + 1}`, range))}
-                  {kind === "sejak-januari" && line(year < now.year ? "Setahun penuh" : "Tahun ini", sinceJanuary(year, now, approved))}
+                  {kind === "kuartal" && quarters(year).map((range, i) => line(t(`Kuartal ${i + 1}`, `Quarter ${i + 1}`), range))}
+                  {kind === "semester" && semesters(year).map((range, i) => line(t(`Semester ${i + 1}`, `Half-year ${i + 1}`), range))}
+                  {kind === "sejak-januari" && line(year < now.year ? t("Setahun penuh", "Whole year") : t("Tahun ini", "This year"), sinceJanuary(year, now, approved))}
                 </ul>
               )}
             </Slide>
@@ -126,10 +130,11 @@ export function PeriodChoices({ choice, current, onPick }: { choice: PeriodChoic
 
 /** From one month to another. The second list only holds months that make a range, so nothing can be chosen wrong. */
 function OwnRange({ months, base, query, shown, onPick }: Pick<PeriodChoice, "months" | "base" | "query"> & { shown: MonthRange | null; onPick?: () => void }) {
+  const t = useT();
   const has = (key: string | null) => (key && months.some((m) => m.key === key) ? key : null);
   const [from, setFrom] = useState(has(shown && monthKey(shown.from)) ?? months.at(-3)?.key ?? months[0]?.key ?? "");
   const [to, setTo] = useState(has(shown && monthKey(shown.to)) ?? months.at(-1)?.key ?? "");
-  const options = (list: MonthChoice[]) => list.map((m) => ({ value: m.key, label: monthLabel(parseMonthKey(m.key) ?? { year: 0, month: 0 }) }));
+  const options = (list: MonthChoice[]) => list.map((m) => ({ value: m.key, label: monthLabel(parseMonthKey(m.key) ?? { year: 0, month: 0 }, t) }));
   const start = months.findIndex((m) => m.key === from);
   const ends = months.slice(start, start + MAX_MONTHS);
   const end = ends.some((m) => m.key === to) ? to : to < from ? from : (ends.at(-1)?.key ?? from);
@@ -137,30 +142,34 @@ function OwnRange({ months, base, query, shown, onPick }: Pick<PeriodChoice, "mo
   const range = parseRange(`${from}_${end}`);
   return (
     <div className={styles.own}>
-      <SelectField label="Dari bulan" value={from} onChange={(event) => setFrom(event.target.value)} options={options(months)} />
-      <SelectField label="Sampai bulan" value={end} onChange={(event) => setTo(event.target.value)} options={options(ends)} />
+      <SelectField label={t("Dari bulan", "From")} value={from} onChange={(event) => setFrom(event.target.value)} options={options(months)} />
+      <SelectField label={t("Sampai bulan", "To")} value={end} onChange={(event) => setTo(event.target.value)} options={options(ends)} />
       {range && (
         <ButtonLink href={oneMonth?.href ?? base + rangeKey(range) + (query ?? "")} onClick={onPick}>
-          Buka laporan {oneMonth ? "1 bulan" : `${monthCount(range)} bulan`}
+          {t(`Buka laporan ${monthCount(range)} bulan`, `Open the report of ${plural(monthCount(range), "month")}`)}
         </ButtonLink>
       )}
     </div>
   );
 }
 
+/** Breaks only between the two months, where the bar is too full. */
+const barRange = (range: MonthRange, t: Translate) => shortRangeLabel(range, t).replaceAll(" ", "\u00a0");
+
 /** The month or range in the green bar of a report. Opens the choice. */
 export function PeriodPicker({ choice, current }: { choice: PeriodChoice; current: string }) {
+  const t = useT();
   const [open, setOpen] = useState(false);
   const range = parseRange(current);
   const month = parseMonthKey(current);
   return (
     <Sheet
-      title="Pilih periode"
+      title={t("Pilih periode", "Choose a period")}
       open={open}
       onOpenChange={setOpen}
       trigger={
         <button type="button" className={clsx(monthStyles.trigger, styles.trigger)}>
-          {range ? shortRangeLabel(range).replaceAll(" ", "\u00a0") : month && monthLabel(month)}
+          {range ? barRange(range, t) : month && <BarMonth month={month} />}
           <Icon name="chevron-down" size={20} />
         </button>
       }

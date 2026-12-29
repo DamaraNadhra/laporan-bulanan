@@ -1,3 +1,4 @@
+import { both, indonesian, type Translate } from "@/lib/language";
 import { and, asc, count, desc, eq, inArray, isNull, lt, or, sql } from "drizzle-orm";
 import { desa, kelompok, messageOutbox, users } from "@/lib/db/schema";
 import type { Db } from "@/lib/db/types";
@@ -60,6 +61,7 @@ export async function listMessages(
   viewer: Viewer,
   { filter = "semua", before }: { filter?: LogFilter; before?: number } = {},
   now = new Date(),
+  t: Translate = indonesian,
 ): Promise<{ messages: LoggedMessage[]; next: number | null }> {
   assertAllowed(canManageWhatsApp(viewer));
   const statuses = FILTERS[filter];
@@ -82,7 +84,7 @@ export async function listMessages(
     messages: page.map(({ row, user, kelompok: k, desa: d }) => ({
       id: row.id,
       kind: row.kind as NoticeKind,
-      to: user ? roleLabel(user, k?.name ?? d?.name) : null,
+      to: user ? roleLabel(user, k?.name ?? d?.name, t) : null,
       phone: (row.status === "pending" && user?.phone) || row.toPhone,
       body: row.body,
       state: stateOf(row, again.some((a) => a.key.endsWith(`:${againKey(row.id)}`)), now),
@@ -103,7 +105,7 @@ export async function countMessages(db: Db, viewer: Viewer): Promise<Record<LogF
 }
 
 /** Penerobos and KI who get no messages, because their account has no number. */
-export async function listWithoutPhone(db: Db, viewer: Viewer): Promise<{ id: number; label: string }[]> {
+export async function listWithoutPhone(db: Db, viewer: Viewer, t: Translate = indonesian): Promise<{ id: number; label: string }[]> {
   assertAllowed(canManageWhatsApp(viewer));
   const rows = await db
     .select({ id: users.id, level: users.level, role: users.role, kelompok: kelompok.name })
@@ -111,15 +113,15 @@ export async function listWithoutPhone(db: Db, viewer: Viewer): Promise<{ id: nu
     .innerJoin(kelompok, eq(kelompok.id, users.kelompokId))
     .where(and(eq(users.active, true), eq(kelompok.active, true), inArray(users.role, ["penerobos", "ki"]), isNull(users.phone)))
     .orderBy(asc(kelompok.sortOrder), asc(users.id));
-  return rows.map((r) => ({ id: r.id, label: roleLabel(r, r.kelompok) }));
+  return rows.map((r) => ({ id: r.id, label: roleLabel(r, r.kelompok, t) }));
 }
 
 /** Queues a test message. `requestId` comes with the form, so pressing twice is one message. */
 export async function queueTest(db: Db, viewer: Viewer, input: { phone: string; requestId: string }, now = new Date()) {
   assertAllowed(canManageWhatsApp(viewer));
   const phone = normalizePhone(input.phone);
-  if (!phone) throw new RuleError("phone", "Nomor ini belum benar. Tulis dengan kode negara, misalnya +61 400 000 000.");
-  if (!/^[\w-]{8,64}$/.test(input.requestId)) throw new RuleError("request", "Muat ulang halaman, lalu coba lagi.");
+  if (!phone) throw new RuleError("phone", both("Nomor ini belum benar. Tulis dengan kode negara, misalnya +61 400 000 000.", "This number is not right yet. Write it with the country code, such as +61 400 000 000."));
+  if (!/^[\w-]{8,64}$/.test(input.requestId)) throw new RuleError("request", both("Muat ulang halaman, lalu coba lagi.", "Reload the page, then try again."));
   const key = `test:${input.requestId}`;
   await db
     .insert(messageOutbox)
@@ -145,12 +147,12 @@ export const canSendAgain = (kind: string) => kind !== "reset_code";
 export async function sendAgain(db: Db, viewer: Viewer, id: number, now = new Date()) {
   assertAllowed(canManageWhatsApp(viewer));
   const [row] = await db.select().from(messageOutbox).where(eq(messageOutbox.id, id));
-  if (!row) throw new NotFoundError("Pesan tidak ditemukan.");
-  if (!canSendAgain(row.kind)) throw new RuleError("code", "Kode tidak bisa dikirim lagi dari sini. Orangnya meminta kode baru di halaman masuk.");
+  if (!row) throw new NotFoundError(both("Pesan tidak ditemukan.", "Message not found."));
+  if (!canSendAgain(row.kind)) throw new RuleError("code", both("Kode tidak bisa dikirim lagi dari sini. Orangnya meminta kode baru di halaman masuk.", "A code cannot be sent again from here. The person asks for a new one on the login page."));
   const state = stateOf(row, false, now);
-  if (state !== "failed" && state !== "unknown") throw new RuleError("state", "Hanya pesan yang gagal atau tidak pasti yang bisa dikirim lagi.");
-  if (!(await getSettings(db)).whatsappSending) throw new RuleError("off", "Pengiriman sedang mati. Nyalakan dulu, lalu kirim lagi.");
-  if (!(await stillApplies(db, row, now))) throw new RuleError("obsolete", "Pesan ini sudah tidak berlaku, karena laporannya sudah berubah sejak itu.");
+  if (state !== "failed" && state !== "unknown") throw new RuleError("state", both("Hanya pesan yang gagal atau tidak pasti yang bisa dikirim lagi.", "Only a message that failed or is not certain can be sent again."));
+  if (!(await getSettings(db)).whatsappSending) throw new RuleError("off", both("Pengiriman sedang mati. Nyalakan dulu, lalu kirim lagi.", "Sending is off. Turn it on first, then send again."));
+  if (!(await stillApplies(db, row, now))) throw new RuleError("obsolete", both("Pesan ini sudah tidak berlaku, karena laporannya sudah berubah sejak itu.", "This message no longer applies, because the report has changed since then."));
   const [user] = row.toUserId ? await db.select({ phone: users.phone }).from(users).where(eq(users.id, row.toUserId)) : [];
   const added = await db
     .insert(messageOutbox)
@@ -168,5 +170,5 @@ export async function sendAgain(db: Db, viewer: Viewer, id: number, now = new Da
     })
     .onConflictDoNothing({ target: messageOutbox.key })
     .returning({ id: messageOutbox.id });
-  if (!added.length) throw new RuleError("again", "Pesan ini sudah dikirim ulang.");
+  if (!added.length) throw new RuleError("again", both("Pesan ini sudah dikirim ulang.", "This message has already been sent again."));
 }

@@ -1,5 +1,7 @@
 "use client";
 
+import type { Translate } from "@/lib/language";
+import { useT } from "#use-t";
 import clsx from "clsx";
 import { useId } from "react";
 import { NumberField } from "@/components/ui/field";
@@ -8,7 +10,7 @@ import { RequiredMark } from "@/components/ui/required";
 import { Warning } from "@/components/ui/warning";
 import { FIGURE_LABEL } from "@/lib/labels";
 import { absensiSum, headcount, infaq, sensusTotal } from "@/lib/report/calc";
-import { absensiNote, earlierText, NO_PREVIOUS, type Earlier, type FigureKind } from "@/lib/report/compare";
+import { absensiNote, earlierText, NO_PREVIOUS, type Earlier, type FigureKind, peopleText, soulsText } from "@/lib/report/compare";
 import { formatNumber, formatPercent } from "@/lib/report/format";
 import { ABSENSI_FIELDS, SENSUS_FIELDS, type ReportFigures } from "@/lib/report/types";
 import type { FormProps } from "./form";
@@ -29,8 +31,9 @@ function Earliers({
   pick: (figures: ReportFigures) => number | null;
   className?: string;
 }) {
+  const t = useT();
   return [form.previous, form.lastYear].map((earlier: Earlier | null) => {
-    const text = earlierText(kind, value, earlier, pick);
+    const text = earlierText(kind, value, earlier, pick, t);
     return (
       text && (
         <span key={earlier?.name} className={className}>
@@ -41,7 +44,7 @@ function Earliers({
   });
 }
 
-const people = (n: number | null | undefined) => (n == null ? "– orang" : `${formatNumber(n)} orang`);
+const people = (n: number | null | undefined, t: Translate) => (n == null ? `– ${t("orang", "people")}` : peopleText(n, t));
 
 function Checks({ checks, fine }: { checks: FormProps["checks"]; fine: string | null }) {
   if (checks.length) {
@@ -74,11 +77,12 @@ function Figure({ form, field, kind, big, ...props }: { form: FormProps; field: 
 
 /** On the green ground: how many people the percentages are about. */
 export function TotalField({ form, field }: { form: FormProps; field: "totalJamaah" | "wajibInfaq" }) {
+  const t = useT();
   const id = useId();
   return (
     <div className={styles.total}>
       <label htmlFor={id}>
-        {FIGURE_LABEL[field]}
+        {t(FIGURE_LABEL[field])}
         <RequiredMark />
         <Earliers form={form} kind="count" value={form.figures[field]} pick={(f) => f[field]} className={styles.totalNote} />
       </label>
@@ -89,12 +93,13 @@ export function TotalField({ form, field }: { form: FormProps; field: "totalJama
 
 /** The big percentage with its headcount beside it. */
 export function BigPercent({ form, question }: { form: FormProps; question: string }) {
+  const t = useT();
   const { wajibInfaq: count, infaqPct: value } = form.figures;
   return (
     <div className={styles.big}>
       <Figure form={form} field="infaqPct" kind="percent" big aria-label={question} />
       <div className={styles.bigText}>
-        <strong aria-live="polite">{people(count !== null && value !== null ? headcount(count, value) : null)}</strong>
+        <strong aria-live="polite">{people(count !== null && value !== null ? headcount(count, value) : null, t)}</strong>
         <Earliers form={form} kind="percent" value={value} pick={(f) => f.infaqPct} />
       </div>
     </div>
@@ -114,6 +119,7 @@ function CompareBar({ value, before }: { value: number | null; before: number | 
 }
 
 function NumberRow({ form, field, kind }: { form: FormProps; field: keyof typeof FIGURE_LABEL; kind: FigureKind }) {
+  const t = useT();
   const id = useId();
   const { totalJamaah, [field]: value } = form.figures;
   return (
@@ -121,12 +127,12 @@ function NumberRow({ form, field, kind }: { form: FormProps; field: keyof typeof
       <div className={styles.rowLine}>
         <label className={styles.rowLabel} htmlFor={id}>
           <strong>
-            {FIGURE_LABEL[field]}
+            {t(FIGURE_LABEL[field])}
             <RequiredMark />
           </strong>
-          {form.missing.includes(field) && <span className={clsx(styles.rowNote, styles.rowMissing)}>Belum diisi</span>}
+          {form.missing.includes(field) && <span className={clsx(styles.rowNote, styles.rowMissing)}>{t("Belum diisi", "Not filled in yet")}</span>}
           {form.conflicts.includes(field) ? (
-            <span className={clsx(styles.rowNote, styles.rowConflict)}>Juga diubah di tempat lain</span>
+            <span className={clsx(styles.rowNote, styles.rowConflict)}>{t("Juga diubah di tempat lain", "Also changed somewhere else")}</span>
           ) : (
             <Earliers form={form} kind={kind} value={value} pick={(f) => f[field]} className={styles.rowNote} />
           )}
@@ -134,10 +140,10 @@ function NumberRow({ form, field, kind }: { form: FormProps; field: keyof typeof
         <Figure form={form} field={field} kind={kind === "percent" ? "percent" : "count"} id={id} />
         {kind === "percent" ? (
           <output className={styles.rowPeople} htmlFor={id}>
-            {people(value !== null && totalJamaah !== null ? headcount(totalJamaah, value) : null)}
+            {people(value !== null && totalJamaah !== null ? headcount(totalJamaah, value) : null, t)}
           </output>
         ) : (
-          <span>orang</span>
+          <span>{t("orang", "people")}</span>
         )}
       </div>
       {kind === "percent" && <CompareBar value={value} before={form.previous?.figures[field]} />}
@@ -146,24 +152,26 @@ function NumberRow({ form, field, kind }: { form: FormProps; field: keyof typeof
 }
 
 /** "Tidak jauh beda dari Februari", once this figure is there, or that there is no last month to compare with. */
-function nearPrevious({ figures, previous, calm }: FormProps, pick: (figures: ReportFigures) => number | null) {
-  if (!previous) return NO_PREVIOUS;
+function nearPrevious({ figures, previous, calm }: FormProps, pick: (figures: ReportFigures) => number | null, t: Translate) {
+  if (!previous) return t(NO_PREVIOUS);
   if (!calm) return null;
-  return pick(figures) !== null && pick(previous.figures) !== null ? `Tidak jauh beda dari ${previous.name}.` : null;
+  return pick(figures) !== null && pick(previous.figures) !== null ? t(`Tidak jauh beda dari ${previous.name}.`, `Not far from ${previous.name}.`) : null;
 }
 
 /** At the top right, where it stays in sight while the percentages are typed. */
 export function AbsensiSum({ form }: { form: FormProps }) {
+  const t = useT();
   const off = form.checks.some((c) => c.field === "absensiSum");
   return (
     <span className={clsx(styles.sum, off && styles.sumOff)}>
       {off && <Icon name="triangle-alert" size={20} />}
-      Jumlah {formatPercent(absensiSum(form.figures))}
+      {t("Jumlah", "Total")} {formatPercent(absensiSum(form.figures), t)}
     </span>
   );
 }
 
 export function AbsensiPanel({ form }: { form: FormProps }) {
+  const t = useT();
   const { figures: r, checks, previous, calm } = form;
   return (
     <div className={styles.panel}>
@@ -171,7 +179,7 @@ export function AbsensiPanel({ form }: { form: FormProps }) {
         {previous && (
           <p className={styles.legend}>
             <i aria-hidden />
-            posisi {previous.name}
+            {t(`posisi ${previous.name}`, `where it was in ${previous.name}`)}
           </p>
         )}
         <div className={styles.rows}>
@@ -181,14 +189,15 @@ export function AbsensiPanel({ form }: { form: FormProps }) {
         </div>
       </div>
       {form.notices}
-      <Checks checks={checks} fine={absensiNote(r, previous, calm)} />
-      {checks.length > 0 && <p className={styles.small}>Tetap bisa disimpan kalau memang begitu.</p>}
+      <Checks checks={checks} fine={absensiNote(r, previous, calm, t)} />
+      {checks.length > 0 && <p className={styles.small}>{t("Tetap bisa disimpan kalau memang begitu.", "You can still save it if that is how it is.")}</p>}
       <RemarksField value={r.absensiRemarks} onChange={(v) => form.set("absensiRemarks", v)} asked={checks.length > 0} withReasons />
     </div>
   );
 }
 
 export function InfaqPanel({ form }: { form: FormProps }) {
+  const t = useT();
   const { figures: r, checks } = form;
   const sums = infaq(r);
   return (
@@ -196,15 +205,15 @@ export function InfaqPanel({ form }: { form: FormProps }) {
       {form.notices}
       <div className={styles.rows}>
         <div className={styles.result}>
-          <span>Infaq</span>
-          <strong>{sums ? `${formatPercent(sums.infaqPct)}, ${people(sums.infaq)}` : "–"}</strong>
+          <span>{t("Infaq", "Infaq")}</span>
+          <strong>{sums ? `${formatPercent(sums.infaqPct, t)}, ${people(sums.infaq, t)}` : "–"}</strong>
         </div>
         <div className={styles.result}>
-          <span>Tidak infaq</span>
-          <strong>{sums ? `${formatPercent(sums.tidakInfaqPct)}, ${people(sums.tidakInfaq)}` : "–"}</strong>
+          <span>{t("Tidak infaq", "Did not give infaq")}</span>
+          <strong>{sums ? `${formatPercent(sums.tidakInfaqPct, t)}, ${people(sums.tidakInfaq, t)}` : "–"}</strong>
         </div>
       </div>
-      <Checks checks={checks} fine={nearPrevious(form, (f) => f.infaqPct)} />
+      <Checks checks={checks} fine={nearPrevious(form, (f) => f.infaqPct, t)} />
       {(checks.length > 0 || r.infaqRemarks) && (
         <RemarksField value={r.infaqRemarks} onChange={(v) => form.set("infaqRemarks", v)} asked={checks.length > 0} />
       )}
@@ -213,16 +222,18 @@ export function InfaqPanel({ form }: { form: FormProps }) {
 }
 
 export function SensusHero({ form }: { form: FormProps }) {
+  const t = useT();
   const soFar = SENSUS_FIELDS.reduce((n, f) => n + (form.figures[f] ?? 0), 0);
   return (
     <div className={styles.bigText}>
-      <strong aria-live="polite">Total {formatNumber(soFar)} jiwa</strong>
+      <strong aria-live="polite">{t(`Total ${formatNumber(soFar, t)} jiwa`, `${soulsText(soFar, t)} in total`)}</strong>
       <Earliers form={form} kind="sensus" value={sensusTotal(form.figures)} pick={sensusTotal} />
     </div>
   );
 }
 
 export function SensusPanel({ form }: { form: FormProps }) {
+  const t = useT();
   const { figures: r, checks } = form;
   return (
     <div className={styles.panel}>
@@ -232,7 +243,7 @@ export function SensusPanel({ form }: { form: FormProps }) {
         ))}
       </div>
       {form.notices}
-      <Checks checks={checks} fine={nearPrevious(form, sensusTotal)} />
+      <Checks checks={checks} fine={nearPrevious(form, sensusTotal, t)} />
       {(checks.length > 0 || r.sensusRemarks) && (
         <RemarksField value={r.sensusRemarks} onChange={(v) => form.set("sensusRemarks", v)} asked={checks.length > 0} />
       )}

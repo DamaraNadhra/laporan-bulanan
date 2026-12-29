@@ -8,7 +8,7 @@ const TWO_COLUMNS_FROM = 6;
 
 /** Every point ends with who or when it is from: `Rak sepatu sudah dipasang (Auckland)`. */
 export function MergedPoints({ points, wide = false }: { points: LabelledPoint[]; wide?: boolean }) {
-  if (points.length === 0) return <p>{NO_POINTS}.</p>;
+  if (points.length === 0) return <p>{NO_POINTS.id}.</p>;
   return (
     <ul className={clsx(styles.points, wide && points.length >= TWO_COLUMNS_FROM && styles.columns)}>
       {points.map((p, i) => (

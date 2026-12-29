@@ -1,4 +1,5 @@
-import type { Metadata } from "next";
+import { both } from "@/lib/language";
+import { getT, titled } from "@/lib/language/server";
 import { redirect } from "next/navigation";
 import { ButtonLink } from "@/components/ui/button";
 import { MIN_PASSWORD_LENGTH } from "@/lib/auth/account";
@@ -15,26 +16,27 @@ import { AskForm } from "./ask-form";
 import { CodeForm } from "./code-form";
 import { NewPasswordForm } from "./new-password-form";
 
-export const metadata: Metadata = { title: "Lupa kata sandi" };
+export const generateMetadata = titled(both("Lupa kata sandi", "Forgot your password"));
 
 export default async function ForgotPasswordPage({ searchParams }: PageProps<"/masuk/lupa-sandi">) {
+  const t = await getT();
   const returnTo = safePath((await searchParams)[RETURN_PARAM]);
   if (await getViewer()) redirect(returnTo ?? routes.home);
   const backToLogin = withReturn(routes.login, returnTo);
   const now = new Date();
   const cookie = await readResetCookie();
-  const at = await getResetStep(getDb(), cookie?.token, now);
+  const at = await getResetStep(getDb(), cookie?.token, now, t);
 
   if (at?.step === "password") {
     return (
-      <LoginShell step="password" title="Kodenya benar. Buat kata sandi baru">
+      <LoginShell step="password" title={t("Kodenya benar. Buat kata sandi baru", "The code is right. Make a new password")}>
         <NewPasswordForm accounts={at.accounts} minLength={MIN_PASSWORD_LENGTH} returnTo={returnTo} />
       </LoginShell>
     );
   }
   if (at && cookie) {
     return (
-      <LoginShell step="code" title="Buka WhatsApp, lalu tulis kodenya di sini">
+      <LoginShell step="code" title={t("Buka WhatsApp, lalu tulis kodenya di sini", "Open WhatsApp, then type the code here")}>
         <CodeForm
           // A new code starts over: an empty field, five tries, and the countdown.
           key={at.askedAt.getTime()}
@@ -49,18 +51,18 @@ export default async function ForgotPasswordPage({ searchParams }: PageProps<"/m
   }
   if (!(await canSendNow(getDb(), getWhatsApp()))) {
     return (
-      <LoginShell step="unavailable" title="Minta admin membuatkan kata sandi baru">
+      <LoginShell step="unavailable" title={t("Minta admin membuatkan kata sandi baru", "Ask admin to make a new password for you")}>
         <div className={styles.form}>
-          <p>Biasanya kata sandi baru bisa dibuat dengan kode lewat WhatsApp. Sekarang WhatsApp aplikasi ini sedang tidak mengirim pesan.</p>
+          <p>{t("Biasanya kata sandi baru bisa dibuat dengan kode lewat WhatsApp. Sekarang WhatsApp aplikasi ini sedang tidak mengirim pesan.", "Usually you can make a new password with a code by WhatsApp. Right now the WhatsApp of this app is not sending messages.")}</p>
           <ButtonLink href={backToLogin} data-nav="back">
-            Kembali ke halaman masuk
+            {t("Kembali ke halaman masuk", "Back to the login page")}
           </ButtonLink>
         </div>
       </LoginShell>
     );
   }
   return (
-    <LoginShell step="ask" title="Buat kata sandi baru dengan kode WhatsApp">
+    <LoginShell step="ask" title={t("Buat kata sandi baru dengan kode WhatsApp", "Make a new password with a WhatsApp code")}>
       <AskForm backToLogin={backToLogin} />
     </LoginShell>
   );

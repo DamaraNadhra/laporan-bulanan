@@ -1,3 +1,4 @@
+import { useT } from "#use-t";
 import { Row, Rows } from "@/components/ui/rows";
 import type { ReportView } from "@/lib/data/reports";
 import type { Desa } from "@/lib/db/schema";
@@ -22,6 +23,7 @@ export function ReportRows({ reports, desas }: { reports: ReportView[]; desas: D
 }
 
 function Lines({ reports }: { reports: ReportView[] }) {
+  const t = useT();
   return (
     <Rows>
       {reports.map((r) => (
@@ -29,7 +31,7 @@ function Lines({ reports }: { reports: ReportView[] }) {
           key={r.kelompok.id}
           href={routes.admin.report(r.kelompok.slug, r.period.key)}
           name={r.kelompok.name}
-          detail={`${r.late && r.state !== "closed" ? "Terlambat. " : ""}${STATE_LABEL[r.state]}`}
+          detail={`${r.late && r.state !== "closed" ? t("Terlambat. ", "Late. ") : ""}${t(STATE_LABEL[r.state])}`}
           alert={r.late || !r.progress.complete}
           end={`${r.progress.done}/${r.progress.total}`}
         />

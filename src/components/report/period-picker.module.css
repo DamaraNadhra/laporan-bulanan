@@ -3,13 +3,6 @@
   text-align: right;
 }
 
-/* A range over two years goes on two lines there. */
-@media (max-width: 359px) {
-  .trigger {
-    max-width: 9.3em;
-  }
-}
-
 .choices {
   display: grid;
   gap: 20px;

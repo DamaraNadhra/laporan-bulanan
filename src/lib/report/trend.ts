@@ -1,4 +1,5 @@
 import { addMonths, compareMonths, type Month } from "@/lib/time";
+import { indonesian, type Translate } from "@/lib/language";
 import type { ReportView } from "@/lib/data/reports";
 import { desaTotals, type DesaTotals } from "./calc";
 import { changeFrom, type FigureKind } from "./compare";
@@ -39,7 +40,7 @@ export interface Trend {
  * period: otherwise a report that is still to come would look like people who left. Months from before this app and months still
  * to begin are left out. Null with fewer than two months to show.
  */
-export function trendOf(range: MonthRange, parts: PeriodFigures[]): Trend | null {
+export function trendOf(range: MonthRange, parts: PeriodFigures[], t: Translate = indonesian): Trend | null {
   const covered = new Map<TrendMonth, { month: string; people: string }>();
   const months = monthsOf(range).filter((month) => parts.some((p) => !isOutside(p, month))).map((month): TrendMonth => {
     const same = parts.map((p) => p.months.find((m) => compareMonths(m.month, month) === 0));
@@ -60,7 +61,7 @@ export function trendOf(range: MonthRange, parts: PeriodFigures[]): Trend | null
   if (!first || !last || first === last) return null;
   const moved = (key: GraphKey, kind: FigureKind, by: "month" | "people") => {
     if (covered.get(first)?.[by] !== covered.get(last)?.[by]) return null;
-    return changeFrom(kind, last.values[key], first.values[key], monthIn(range, first.month));
+    return changeFrom(kind, last.values[key], first.values[key], monthIn(range, first.month, t), t);
   };
   return { range, kelompok: parts.length, months, changes: { hadir: moved("hadir", "percent", "month"), infaq: moved("infaq", "percent", "month"), jamaah: moved("jamaah", "sensus", "people") } };
 }
@@ -70,10 +71,10 @@ const isOutside = ({ missing }: PeriodFigures, month: Month) => [...missing.unkn
 const RECENT = 6;
 
 /** The six months up to `month`. `all` is from `listKelompokReports`. */
-export function recentTrend(all: ReportView[], { year, month }: Month, now: Date): Trend | null {
+export function recentTrend(all: ReportView[], { year, month }: Month, now: Date, t: Translate = indonesian): Trend | null {
   const to = { year, month };
   const range = { from: addMonths(to, 1 - RECENT), to };
-  return trendOf(range, [periodFigures(range, all, now)]);
+  return trendOf(range, [periodFigures(range, all, now)], t);
 }
 
 export interface KelompokValues {

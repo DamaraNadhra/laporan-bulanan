@@ -7,6 +7,23 @@
   margin: 0;
 }
 
+.language {
+  display: flex;
+  gap: 10px;
+  max-width: 60ch;
+  margin: 0 auto 16px;
+}
+
+.language svg {
+  flex: none;
+}
+
+@media print {
+  .language {
+    display: none;
+  }
+}
+
 .papers {
   display: grid;
   grid-template-columns: minmax(0, 297mm);

@@ -1,4 +1,5 @@
-import type { Metadata } from "next";
+import { getT, titled } from "@/lib/language/server";
+import { both } from "@/lib/language";
 import { AppShell } from "@/components/ui/app-shell";
 import { getAccount } from "@/lib/data/account";
 import { listAccounts } from "@/lib/data/accounts";
@@ -10,10 +11,11 @@ import { routes } from "@/lib/routes";
 import { requireAdmin } from "../../access";
 import { NewAccountForm } from "./new-account-form";
 
-export const metadata: Metadata = { title: "Daftarkan akun" };
+export const generateMetadata = titled(both("Daftarkan akun", "Add an account"));
 
 /** `?kelompok=sydney-1&peran=ki` fills in the first two fields, and `?desa=desa-timur` picks a desa. */
 export default async function NewAccountPage({ searchParams }: PageProps<"/admin/akun/baru">) {
+  const t = await getT();
   const viewer = await requireAdmin();
   const { kelompok: slug, desa: desaSlug, peran } = await searchParams;
   const db = getDb();
@@ -24,11 +26,11 @@ export default async function NewAccountPage({ searchParams }: PageProps<"/admin
   const role = userRole.enumValues.find((r) => r === peran) ?? "";
   return (
     <AppShell
-      left="Akun"
+      left={t("Akun", "Accounts")}
       back={chosen ? routes.admin.oneKelompok(chosen.slug) : chosenDesa ? routes.admin.oneDesa(chosenDesa.slug) : routes.admin.accounts}
       account={await getAccount(db, viewer)}
-      title="Akun baru untuk siapa?"
-      lead="User ID dan kata sandinya dibuatkan. Anda tinggal mengirimnya ke orangnya."
+      title={t("Akun baru untuk siapa?", "Who is the new account for?")}
+      lead={t("User ID dan kata sandinya dibuatkan. Anda tinggal mengirimnya ke orangnya.", "The user ID and password are made for you. You only have to send them to the person.")}
     >
       <NewAccountForm
         // A new form when the address changes, so the fields follow it.

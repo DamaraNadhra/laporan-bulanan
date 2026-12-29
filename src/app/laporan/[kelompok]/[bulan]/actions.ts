@@ -1,5 +1,6 @@
 "use server";
 
+import type { Text } from "@/lib/language";
 import { after } from "next/server";
 import { z } from "zod";
 import { requireViewer } from "@/lib/auth/current";
@@ -22,7 +23,7 @@ const input = z.discriminatedUnion("type", [
 export type PageAction = z.infer<typeof input>;
 
 /** Send, "Perbaiki", approve and return. Opening a locked report again belongs to admin. */
-export async function changeReportAction(kelompok: string, bulan: string, action: PageAction): Promise<{ error: string | null }> {
+export async function changeReportAction(kelompok: string, bulan: string, action: PageAction): Promise<{ error: Text | null }> {
   const viewer = await requireViewer({ returnTo: routes.report(kelompok, bulan) });
   try {
     const ref = await refFromPath(viewer, { kelompok, bulan });

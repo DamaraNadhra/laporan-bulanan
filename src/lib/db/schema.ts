@@ -16,6 +16,7 @@ import {
   uniqueIndex,
 } from "drizzle-orm/pg-core";
 import type { Signature } from "@/lib/report/signature";
+import type { Lang } from "@/lib/language";
 
 const at = (name: string) => timestamp(name, { withTimezone: true });
 const pct = (name: string) => numeric(name, { precision: 4, scale: 1, mode: "number" });
@@ -82,6 +83,8 @@ export const users = pgTable(
     /** Asks for a new password at the next login. Admin cannot skip it; others can, once. Set again by a reset. */
     mustChangePassword: boolean("must_change_password").notNull().default(true),
     passwordChangedAt: at("password_changed_at"),
+    /** `id` or `en`, on every device. Null until the person chooses. */
+    language: text("language").$type<Lang>(),
     /** False once deregistered: signed out, and the user ID is free for someone else. */
     active: boolean("active").notNull().default(true),
     /** Set while admin has blocked the account. It keeps its user ID and place, but cannot be used. */
@@ -92,6 +95,7 @@ export const users = pgTable(
   (t) => [
     index("users_kelompok_idx").on(t.kelompokId),
     check("users_username_lower", sql`${t.username} = lower(${t.username})`),
+    check("users_language", sql`${t.language} in ('id', 'en')`),
     check("users_phone_digits", sql`${t.phone} is null or ${t.phone} ~ '^[1-9][0-9]{7,14}$'`),
     check("users_kelompok_level", sql`(${t.level} = 'kelompok') = (${t.kelompokId} is not null)`),
     check("users_desa_level", sql`(${t.level} = 'desa') = (${t.desaId} is not null)`),
@@ -440,6 +444,9 @@ export const faq = pgTable(
     question: text("question").notNull(),
     /** Plain text. Line breaks are kept. */
     answer: text("answer").notNull(),
+    /** For people who read English. Both or neither. */
+    questionEn: text("question_en"),
+    answerEn: text("answer_en"),
     sortOrder: integer("sort_order").notNull().default(0),
     /** Only admin sees it. */
     hidden: boolean("hidden").notNull().default(false),
@@ -450,6 +457,7 @@ export const faq = pgTable(
   (t) => [
     check("faq_question_length", sql`char_length(${t.question}) between 1 and 150`),
     check("faq_answer_length", sql`char_length(${t.answer}) between 1 and 1500`),
+    check("faq_english", sql`(${t.questionEn} is null) = (${t.answerEn} is null)`),
   ],
 );
 

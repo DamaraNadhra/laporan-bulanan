@@ -1,3 +1,4 @@
+import { both } from "@/lib/language";
 import { and, eq, isNotNull } from "drizzle-orm";
 import { periods, reports } from "@/lib/db/schema";
 import type { Db } from "@/lib/db/types";
@@ -71,7 +72,7 @@ export async function listAttention(db: Db, viewer: Viewer, now = new Date()): P
 /** Opens one kelompok's report again, in any month. Unlike `changeReport`, this insists on a reason for the history. */
 export async function reopenReport(db: Db, viewer: Viewer, ref: ReportRef, reason: string, now = new Date()) {
   const note = reason.trim();
-  if (!note) throw new RuleError("reason_required", "Tulis dulu alasannya. Alasan ini tersimpan di riwayat laporan.");
-  if (note.length > 300) throw new RuleError("reason_long", "Alasannya paling panjang 300 huruf.");
+  if (!note) throw new RuleError("reason_required", both("Tulis dulu alasannya. Alasan ini tersimpan di riwayat laporan.", "Write the reason first. It is kept in the history of the report."));
+  if (note.length > 300) throw new RuleError("reason_long", both("Alasannya paling panjang 300 huruf.", "The reason can be 300 letters at most."));
   return changeReport(db, viewer, ref, { type: "reopen", note }, { now });
 }

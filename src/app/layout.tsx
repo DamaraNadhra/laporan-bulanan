@@ -2,6 +2,8 @@ import type { Metadata, Viewport } from "next";
 import localFont from "next/font/local";
 import type { ReactNode } from "react";
 import { Direction } from "@/components/ui/direction";
+import { LanguageProvider } from "@/lib/language/client";
+import { getLang, getT } from "@/lib/language/server";
 import "./globals.css";
 import "./motion.css";
 
@@ -12,13 +14,17 @@ const atkinson = localFont({
   display: "swap",
 });
 
-export const metadata: Metadata = {
+const metadata: Metadata = {
   title: { default: "Laporan Bulanan", template: "%s · Laporan Bulanan" },
-  description: "Laporan bulanan kelompok",
   robots: { index: false, follow: false },
   // On a phone set to English, Chrome's offer to translate covers the field someone is typing in.
   other: { google: "notranslate" },
 };
+
+export async function generateMetadata(): Promise<Metadata> {
+  const t = await getT();
+  return { ...metadata, description: t("Laporan bulanan kelompok", "Monthly report of the kelompok") };
+}
 
 export const viewport: Viewport = {
   width: "device-width",
@@ -28,12 +34,13 @@ export const viewport: Viewport = {
   themeColor: "#194a3a",
 };
 
-export default function RootLayout({ children }: { children: ReactNode }) {
+export default async function RootLayout({ children }: { children: ReactNode }) {
+  const lang = await getLang();
   return (
-    <html lang="id" className={atkinson.variable}>
+    <html lang={lang} className={atkinson.variable}>
       <body>
         <Direction />
-        {children}
+        <LanguageProvider lang={lang}>{children}</LanguageProvider>
       </body>
     </html>
   );

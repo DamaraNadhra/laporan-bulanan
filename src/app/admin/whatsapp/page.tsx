@@ -1,3 +1,5 @@
+import type { Translate } from "@/lib/language";
+import { getT } from "@/lib/language/server";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
@@ -25,17 +27,17 @@ import styles from "./whatsapp.module.css";
 
 export const metadata: Metadata = { title: "WhatsApp" };
 
-function heading(state: ConnectionState, sending: boolean) {
-  if (state === "not_configured") return "WhatsApp belum dipasang di server";
-  if (state === "unreachable") return "Server WhatsApp tidak menjawab";
-  if (state !== "working") return "WhatsApp belum tersambung";
-  return sending ? "WhatsApp tersambung dan mengirim" : "WhatsApp tersambung, pengiriman masih mati";
+function heading(state: ConnectionState, sending: boolean, t: Translate) {
+  if (state === "not_configured") return t("WhatsApp belum dipasang di server", "WhatsApp is not set up on the server yet");
+  if (state === "unreachable") return t("Server WhatsApp tidak menjawab", "The WhatsApp server does not answer");
+  if (state !== "working") return t("WhatsApp belum tersambung", "WhatsApp is not connected yet");
+  return sending ? t("WhatsApp tersambung dan mengirim", "WhatsApp is connected and sending") : t("WhatsApp tersambung, pengiriman masih mati", "WhatsApp is connected, sending is still off");
 }
 
 function MessageBubble({ body }: { body: string }) {
   const { text, closing } = asRead(body);
   return (
-    <p className={styles.bubble}>
+    <p className={styles.bubble} lang="id">
       {text}
       {closing && (
         <>
@@ -48,6 +50,7 @@ function MessageBubble({ body }: { body: string }) {
 }
 
 export default async function WhatsAppPage({ searchParams }: PageProps<"/admin/whatsapp">) {
+  const t = await getT();
   const viewer = await requireViewer();
   if (!canManageWhatsApp(viewer)) notFound();
   const { pesan, sebelum } = await searchParams;
@@ -58,9 +61,9 @@ export default async function WhatsAppPage({ searchParams }: PageProps<"/admin/w
   const [connection, { whatsappSending }, log, counts, withoutPhone, account] = await Promise.all([
     getWhatsApp().connection(),
     getSettings(db),
-    listMessages(db, viewer, { filter, before }),
+    listMessages(db, viewer, { filter, before }, undefined, t),
     countMessages(db, viewer),
-    listWithoutPhone(db, viewer),
+    listWithoutPhone(db, viewer, t),
     getAccount(db, viewer),
   ]);
   const page = (name: LogFilter, next?: number) =>
@@ -71,58 +74,60 @@ export default async function WhatsAppPage({ searchParams }: PageProps<"/admin/w
       left="WhatsApp"
       back={routes.home}
       account={account}
-      title={heading(connection.state, whatsappSending)}
+      title={heading(connection.state, whatsappSending, t)}
       lead={
         whatsappSending
-          ? "Tautan periksa, PDF laporan yang disetujui, pengingat, dan kode kata sandi dikirim ke nomor HP di akun."
-          : "Selama pengiriman mati, pesan hanya dicatat. Yang sudah tercatat tidak dikirim belakangan."
+          ? t("Tautan periksa, PDF laporan yang disetujui, pengingat, dan kode kata sandi dikirim ke nomor HP di akun.", "Links to check a report, PDFs of approved reports, reminders and password codes go to the phone numbers in the accounts.")
+          : t("Selama pengiriman mati, pesan hanya dicatat. Yang sudah tercatat tidak dikirim belakangan.", "While sending is off, messages are only recorded. What is recorded is not sent later.")
       }
     >
       <div data-enter="each" className={styles.groups}>
         {whatsappSending && !hasAppUrl() && (
-          <Warning title="Alamat situs belum diatur" tone="danger">
-            Tautan di pesan belum bisa dibuat, jadi pesan hanya dicatat. Isi APP_URL di server.
+          <Warning title={t("Alamat situs belum diatur", "The address of this site is not set")} tone="danger">
+            {t("Tautan di pesan belum bisa dibuat, jadi pesan hanya dicatat. Isi APP_URL di server.", "Links in messages cannot be made yet, so messages are only recorded. Set APP_URL on the server.")}
           </Warning>
         )}
 
         {!whatsappSending && connection.state === "working" && (
           <ButtonLink tone="outline" href={routes.admin.settings}>
-            Nyalakan pengiriman di Pengaturan
+            {t("Nyalakan pengiriman di Pengaturan", "Turn on sending in Settings")}
           </ButtonLink>
         )}
 
         <div className={styles.columns}>
           <section>
-            <h2 className={styles.heading}>Nomor yang mengirim</h2>
+            <h2 className={styles.heading}>{t("Nomor yang mengirim", "The sending number")}</h2>
             <ConnectionPanel initial={connection} />
           </section>
           <section>
-            <h2 className={styles.heading}>Pesan uji</h2>
+            <h2 className={styles.heading}>{t("Pesan uji", "Test message")}</h2>
             <TestForm />
           </section>
         </div>
 
         {withoutPhone.length > 0 && (
           <section>
-            <h2 className={styles.heading}>Tidak dapat pesan</h2>
-            <p className={styles.intro}>Akun ini belum punya nomor HP: {withoutPhone.map((p) => p.label).join(", ")}.</p>
+            <h2 className={styles.heading}>{t("Tidak dapat pesan", "Getting no messages")}</h2>
+            <p className={styles.intro}>
+              {t("Akun ini belum punya nomor HP", "These accounts have no phone number yet")}: {withoutPhone.map((p) => p.label).join(", ")}.
+            </p>
           </section>
         )}
 
         <section id="catatan" className={styles.log}>
-          <h2 className={styles.heading}>Catatan pesan</h2>
-          <nav className={styles.filters} aria-label="Saring catatan pesan">
+          <h2 className={styles.heading}>{t("Catatan pesan", "Message log")}</h2>
+          <nav className={styles.filters} aria-label={t("Saring catatan pesan", "Filter the message log")}>
             {(Object.keys(FILTERS) as LogFilter[]).map((name) => (
               <Link key={name} className={styles.filter} href={page(name)} aria-current={name === filter ? "page" : undefined} scroll={false}>
-                {FILTER_LABEL[name]} {counts[name]}
+                {t(FILTER_LABEL[name])} {counts[name]}
               </Link>
             ))}
           </nav>
           {log.messages.length === 0 ? (
             <p className={styles.intro}>
               {filter === "semua"
-                ? "Belum ada pesan. Pesan muncul di sini saat laporan dikirim ke KI, disetujui, dikembalikan, atau saat ada pengingat."
-                : "Tidak ada pesan di bagian ini."}
+                ? t("Belum ada pesan. Pesan muncul di sini saat laporan dikirim ke KI, disetujui, dikembalikan, atau saat ada pengingat.", "No messages yet. They appear here when a report is sent to the KI, approved or sent back, or when there is a reminder.")
+                : t("Tidak ada pesan di bagian ini.", "No messages in this part.")}
             </p>
           ) : (
             <ul className={styles.messages}>
@@ -131,21 +136,21 @@ export default async function WhatsAppPage({ searchParams }: PageProps<"/admin/w
                   <details className={styles.message}>
                     <summary data-wash className={styles.summary}>
                       <span className={styles.what}>
-                        <strong className={styles.name}>{KIND_LABEL[m.kind]}</strong>
+                        <strong className={styles.name}>{t(KIND_LABEL[m.kind])}</strong>
                         <span className={styles.detail}>
-                          {m.to ?? `+${m.phone}`}. {m.state === "waiting" ? "Rencananya " : ""}
-                          {formatDateTime(m.at, m.timezone)}
-                          {m.timezone === SYDNEY ? "" : " waktu setempat"}
+                          {m.to ?? `+${m.phone}`}. {m.state === "waiting" && `${t("Rencananya", "Planned for")} `}
+                          {formatDateTime(m.at, m.timezone, t)}
+                          {m.timezone !== SYDNEY && ` ${t("waktu setempat", "local time")}`}
                         </span>
                       </span>
-                      <Tag tone={MESSAGE_STATE[m.state].tone}>{MESSAGE_STATE[m.state].label}</Tag>
+                      <Tag tone={MESSAGE_STATE[m.state].tone}>{t(MESSAGE_STATE[m.state].label)}</Tag>
                     </summary>
                     <div className={styles.body}>
-                      {m.note && <p>{NOTE_TEXT[m.note]}</p>}
+                      {m.note && <p>{t(NOTE_TEXT[m.note])}</p>}
                       <MessageBubble body={m.body} />
-                      {hasPdf(m.kind) && <p className={styles.detail}>Dengan PDF laporannya. PDF dibuat saat dikirim dan tidak disimpan.</p>}
-                      <p className={styles.detail}>Nomor tujuan: +{m.phone}</p>
-                      {m.kind === "reset_code" && <p className={styles.detail}>Kodenya hanya ada di pesan yang dikirim. Di sini tidak pernah dicatat.</p>}
+                      {hasPdf(m.kind) && <p className={styles.detail}>{t("Dengan PDF laporannya. PDF dibuat saat dikirim dan tidak disimpan.", "With the PDF of the report. The PDF is made when it is sent and is not kept.")}</p>}
+                      <p className={styles.detail}>{t("Nomor tujuan", "To")}: +{m.phone}</p>
+                      {m.kind === "reset_code" && <p className={styles.detail}>{t("Kodenya hanya ada di pesan yang dikirim. Di sini tidak pernah dicatat.", "The code is only in the message that was sent. It is never recorded here.")}</p>}
                       {canSendAgain(m.kind) && (m.state === "failed" || m.state === "unknown") && <SendAgainButton id={m.id} uncertain={m.state === "unknown"} />}
                     </div>
                   </details>
@@ -155,8 +160,8 @@ export default async function WhatsAppPage({ searchParams }: PageProps<"/admin/w
           )}
           {(log.next || before) && (
             <div className={styles.pager}>
-              {before && <Link href={page(filter)}>Yang terbaru</Link>}
-              {log.next && <Link href={page(filter, log.next)}>Pesan yang lebih lama</Link>}
+              {before && <Link href={page(filter)}>{t("Yang terbaru", "Newest")}</Link>}
+              {log.next && <Link href={page(filter, log.next)}>{t("Pesan yang lebih lama", "Older messages")}</Link>}
             </div>
           )}
         </section>

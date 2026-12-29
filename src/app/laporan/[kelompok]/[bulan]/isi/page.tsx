@@ -1,4 +1,6 @@
-import type { Metadata } from "next";
+import { getT, titled } from "@/lib/language/server";
+import { monthLabel } from "@/lib/time";
+import { both } from "@/lib/language";
 import { redirect } from "next/navigation";
 import { FillWizard } from "@/components/report/fill/wizard";
 import { earlierReports } from "@/lib/report/compare";
@@ -10,10 +12,11 @@ import { routes } from "@/lib/routes";
 import { lockFor } from "@/lib/settings";
 import { orNotFound, refFromPath } from "../load";
 
-export const metadata: Metadata = { title: "Isi laporan" };
+export const generateMetadata = titled(both("Isi laporan", "Fill in the report"));
 
 /** The form, for those who fill in this kelompok's report. Everyone else, and a report that is not open, goes to the report page. */
 export default async function FillPage({ params }: PageProps<"/laporan/[kelompok]/[bulan]/isi">) {
+  const t = await getT();
   const path = await params;
   const viewer = await requireViewer({ returnTo: routes.report(path.kelompok, path.bulan) });
   const ref = await orNotFound(refFromPath(viewer, path));
@@ -25,8 +28,8 @@ export default async function FillPage({ params }: PageProps<"/laporan/[kelompok
     <FillWizard
       name={{ viewerId: viewer.id, kelompok: report.kelompok.slug, month: report.period.key }}
       report={{ figures: report.figures, revision: report.revision, state: report.state }}
-      monthLabel={report.period.label}
-      {...earlierReports(report, all)}
+      monthLabel={monthLabel(report.period, t)}
+      {...earlierReports(report, all, t)}
     />
   );
 }

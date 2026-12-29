@@ -322,7 +322,9 @@
 
 .sentBar {
   display: flex;
+  align-items: center;
   justify-content: space-between;
+  gap: 12px;
   font-size: var(--text-strong);
   font-weight: 700;
 }
@@ -331,6 +333,13 @@
   display: flex;
   align-items: center;
   gap: 10px;
+}
+
+.sentRight {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-right: -6px;
 }
 
 .sentText {

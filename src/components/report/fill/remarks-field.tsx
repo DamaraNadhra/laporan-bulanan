@@ -1,14 +1,17 @@
 "use client";
 
+import { useT } from "#use-t";
+import { both, onlyIndonesian } from "@/lib/language";
 import { useId, useState } from "react";
 import { Icon } from "@/components/ui/icons";
 import { OptionalMark } from "@/components/ui/required";
 import { tidy } from "@/lib/report/edit";
 import styles from "./fill.module.css";
 
+/** The button is in both languages, the sentence it adds is not: it becomes part of the report. */
 const REASONS = [
-  { label: "Mudik Lebaran", text: "Banyak yang izin karena mudik Lebaran." },
-  { label: "Libur sekolah", text: "Libur sekolah, banyak yang ke luar kota." },
+  { label: both("Mudik Lebaran", "Going home for Lebaran"), text: onlyIndonesian("Banyak yang izin karena mudik Lebaran.") },
+  { label: both("Libur sekolah", "School holidays"), text: onlyIndonesian("Libur sekolah, banyak yang ke luar kota.") },
 ];
 const MAX = 500;
 
@@ -24,6 +27,7 @@ export function RemarksField({
   asked: boolean;
   withReasons?: boolean;
 }) {
+  const t = useT();
   const id = useId();
   const [text, setText] = useState(value ?? "");
   const [seen, setSeen] = useState(value);
@@ -48,15 +52,15 @@ export function RemarksField({
       <label className={styles.remarksLabel} htmlFor={id}>
         <Icon name="message-square-text" size={20} />
         <span>
-          {asked ? "Kalau sudah benar, apa sebabnya?" : "Catatan"}
+          {asked ? t("Kalau sudah benar, apa sebabnya?", "If it is right, what is the reason?") : t("Catatan", "Note")}
           <OptionalMark />
         </span>
       </label>
       {withReasons && asked && (
         <div className={styles.chips}>
           {REASONS.map((r) => (
-            <button key={r.label} type="button" className={styles.chip} aria-pressed={text.includes(r.text)} onClick={() => toggle(r.text)}>
-              {r.label}
+            <button key={r.text} type="button" className={styles.chip} aria-pressed={text.includes(r.text)} onClick={() => toggle(r.text)}>
+              {t(r.label)}
             </button>
           ))}
         </div>

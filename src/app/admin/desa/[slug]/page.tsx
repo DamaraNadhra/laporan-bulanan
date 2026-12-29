@@ -1,4 +1,5 @@
-import type { Metadata } from "next";
+import { getT, titled } from "@/lib/language/server";
+import { both } from "@/lib/language";
 import styles from "@/components/admin/admin.module.css";
 import { ActionForm } from "@/components/ui/action-form";
 import { AppShell } from "@/components/ui/app-shell";
@@ -14,9 +15,10 @@ import { routes } from "@/lib/routes";
 import { orNotFound, requireAdmin } from "../../access";
 import { deleteDesaAction, updateDesaAction } from "../actions";
 
-export const metadata: Metadata = { title: "Desa" };
+export const generateMetadata = titled(both("Desa", "Desa"));
 
 export default async function OneDesaPage({ params }: PageProps<"/admin/desa/[slug]">) {
+  const t = await getT();
   const viewer = await requireAdmin();
   const db = getDb();
   const d = await orNotFound(openDesa(db, viewer, { slug: (await params).slug }));
@@ -26,17 +28,17 @@ export default async function OneDesaPage({ params }: PageProps<"/admin/desa/[sl
   return (
     <AppShell
       wide
-      left="Kelompok"
+      left={t("Kelompok", "Kelompok")}
       back={routes.admin.kelompok}
       account={await getAccount(db, viewer)}
       title={d.name}
-      lead={kelompok.length ? `${kelompok.length} kelompok: ${kelompok.map((k) => k.name).join(", ")}.` : "Belum ada kelompok di desa ini."}
+      lead={kelompok.length ? t(`${kelompok.length} kelompok: ${kelompok.map((k) => k.name).join(", ")}.`, `${kelompok.length} kelompok: ${kelompok.map((k) => k.name).join(", ")}.`) : t("Belum ada kelompok di desa ini.", "This desa has no kelompok yet.")}
     >
       <div className={styles.columns}>
         <section>
-          <h2 className={styles.heading}>Akun desa</h2>
+          <h2 className={styles.heading}>{t("Akun desa", "Desa accounts")}</h2>
           {accounts.length === 0 ? (
-            <p className={styles.empty}>Belum ada yang bisa membuka papan desa ini selain admin.</p>
+            <p className={styles.empty}>{t("Belum ada yang bisa membuka papan desa ini selain admin.", "Nobody but admin can open the board of this desa yet.")}</p>
           ) : (
             <Rows>
               {accounts.map((a) => (
@@ -46,21 +48,21 @@ export default async function OneDesaPage({ params }: PageProps<"/admin/desa/[sl
           )}
           <div className={styles.actions} style={{ marginTop: 16 }}>
             <ButtonLink href={`${routes.admin.newKelompok}?desa=${d.slug}`} tone={kelompok.length ? "outline" : undefined} icon="plus">
-              Tambah kelompok
+              {t("Tambah kelompok", "Add a kelompok")}
             </ButtonLink>
             <ButtonLink href={`${routes.admin.newAccount}?desa=${d.slug}`} tone="outline" icon="user-plus">
-              Daftarkan akun desa
+              {t("Daftarkan akun desa", "Add a desa account")}
             </ButtonLink>
           </div>
         </section>
         <section>
-          <h2 className={styles.heading}>Nama</h2>
-          <ActionForm action={updateDesaAction.bind(null, d.id, d.slug)} submit="Simpan nama" tone="outline">
+          <h2 className={styles.heading}>{t("Nama", "Name")}</h2>
+          <ActionForm action={updateDesaAction.bind(null, d.id, d.slug)} submit={t("Simpan nama", "Save name")} tone="outline">
             <TextField
-              label="Nama desa"
+              label={t("Nama desa", "Name of the desa")}
               name="name"
               defaultValue={d.name}
-              hint={unused ? undefined : `User ID tetap memakai ${d.slug}.`}
+              hint={unused ? undefined : t(`User ID tetap memakai ${d.slug}.`, `User IDs keep using ${d.slug}.`)}
               maxLength={40}
               autoComplete="off"
               required
@@ -68,7 +70,7 @@ export default async function OneDesaPage({ params }: PageProps<"/admin/desa/[sl
           </ActionForm>
           {unused && (
             <div style={{ marginTop: 10 }}>
-              <ActionForm action={deleteDesaAction.bind(null, d.id)} submit="Hapus desa ini" pending="Sedang menghapus" tone="quiet" />
+              <ActionForm action={deleteDesaAction.bind(null, d.id)} submit={t("Hapus desa ini", "Delete this desa")} pending={t("Sedang menghapus", "Deleting")} tone="quiet" />
             </div>
           )}
         </section>

@@ -1,3 +1,4 @@
+import { getT } from "@/lib/language/server";
 import { AppShell } from "@/components/ui/app-shell";
 import { ReportPage } from "@/components/report/report-page";
 import { getAccount } from "@/lib/data/account";
@@ -11,14 +12,15 @@ import { HomeLinks } from "./home-links";
 import { KiHome } from "./ki-home";
 
 export async function KelompokHome({ viewer }: { viewer: Viewer }) {
-  if (viewer.kelompokId === null) throw new NotFoundError("Tidak ditemukan.");
+  const t = await getT();
+  if (viewer.kelompokId === null) throw new NotFoundError();
   const now = new Date();
   const account = await getAccount(getDb(), viewer);
   const all = await listKelompokReports(getDb(), viewer, viewer.kelompokId, now);
   const report = reportToShow(all, now);
   if (!report) {
     return (
-      <AppShell left={account.role} account={account} title="Belum ada bulan yang bisa diisi" lead={await firstMonthText(getDb(), now)} leadIcon="calendar-clock">
+      <AppShell left={t(account.role)} account={account} title={t("Belum ada bulan yang bisa diisi", "No month can be filled in yet")} lead={await firstMonthText(getDb(), now, t)} leadIcon="calendar-clock">
         <HomeLinks />
       </AppShell>
     );

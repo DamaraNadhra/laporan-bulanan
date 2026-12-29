@@ -1,3 +1,4 @@
+import { both } from "@/lib/language";
 import { z } from "zod";
 import { requireViewer } from "@/lib/auth/current";
 import { editReport } from "@/lib/data/reports";
@@ -18,7 +19,7 @@ export async function POST(req: Request, { params }: RouteContext<"/laporan/[kel
   const viewer = await requireViewer();
   // Another site can post a plain form with the visitor's cookie, but not JSON.
   if (!req.headers.get("content-type")?.startsWith("application/json")) {
-    return Response.json({ error: "Permintaan tidak dikenal." }, { status: 415 });
+    return Response.json({ error: both("Permintaan tidak dikenal.", "Unknown request.") }, { status: 415 });
   }
   try {
     const { patch, bases } = request.parse(await req.json().catch(() => null));

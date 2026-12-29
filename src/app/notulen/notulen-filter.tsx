@@ -1,7 +1,8 @@
 "use client";
 
+import { useT } from "#use-t";
 import Form from "next/form";
-import { MONTH_OPTIONS } from "@/components/ui/month-fields";
+import { monthOptions } from "@/components/ui/month-fields";
 import { SelectField } from "@/components/ui/select-field";
 import type { NotulenType } from "@/lib/db/schema";
 import { NOTULEN_LABEL } from "@/lib/labels";
@@ -22,6 +23,7 @@ export function NotulenFilter({
   type?: NotulenType;
   withType: boolean;
 }) {
+  const t = useT();
   return (
     <Form
       action={routes.notulen}
@@ -31,21 +33,21 @@ export function NotulenFilter({
       key={`${month}-${year}-${type}`}
       onChange={(e) => e.currentTarget.requestSubmit()}
     >
-      <SelectField label="Bulan" name="bulan" defaultValue={month ?? ""} options={[{ value: "", label: "Semua" }, ...MONTH_OPTIONS]} />
+      <SelectField label={t("Bulan", "Month")} name="bulan" defaultValue={month ?? ""} options={[{ value: "", label: t("Semua", "All") }, ...monthOptions(t)]} />
       <SelectField
-        label="Tahun"
+        label={t("Tahun", "Year")}
         name="tahun"
         defaultValue={year ?? ""}
-        options={[{ value: "", label: "Semua" }, ...years.map((y) => ({ value: String(y), label: String(y) }))]}
+        options={[{ value: "", label: t("Semua", "All") }, ...years.map((y) => ({ value: String(y), label: String(y) }))]}
       />
       {withType && (
         <SelectField
-          label="Jenis"
+          label={t("Jenis", "Kind")}
           name="jenis"
           defaultValue={type ?? ""}
           options={[
-            { value: "", label: "Semua" },
-            ...Object.entries(NOTULEN_LABEL).map(([value, label]) => ({ value, label })),
+            { value: "", label: t("Semua", "All") },
+            ...Object.entries(NOTULEN_LABEL).map(([value, label]) => ({ value, label: t(label) })),
           ]}
         />
       )}

@@ -1,3 +1,4 @@
+import { both, indonesian, type Translate } from "@/lib/language";
 import { and, asc, desc, eq, sql } from "drizzle-orm";
 import { getDesaMonth } from "@/lib/data/desa";
 import { chosenDesa, openDesa } from "@/lib/data/desa-list";
@@ -29,9 +30,9 @@ interface Wish {
 
 /** Queues one PDF to the number on this person's own account. There is no way to name another number. */
 async function ask(db: Db, viewer: Viewer, wish: Wish, now: Date): Promise<number> {
-  if ((await getSettings(db)).systemLocked) throw new RuleError("system_locked", "Sistem sedang dikunci, jadi WhatsApp belum mengirim apa pun. Untuk sekarang, unduh PDF-nya.");
+  if ((await getSettings(db)).systemLocked) throw new RuleError("system_locked", both("Sistem sedang dikunci, jadi WhatsApp belum mengirim apa pun. Untuk sekarang, unduh PDF-nya.", "The system is locked, so WhatsApp sends nothing for now. Download the PDF instead."));
   const [user] = await db.select({ phone: users.phone }).from(users).where(eq(users.id, viewer.id));
-  if (!user?.phone) throw new RuleError("no_phone", "Nomor WhatsApp Anda belum terdaftar. Minta admin mengisinya di akun Anda.");
+  if (!user?.phone) throw new RuleError("no_phone", both("Nomor WhatsApp Anda belum terdaftar. Minta admin mengisinya di akun Anda.", "Your WhatsApp number is not registered yet. Ask admin to add it to your account."));
   const { about: subject, ...values } = wish;
   const prefix = `${wish.kind}:${subject}:user-${viewer.id}:`;
   const earlier = await db
@@ -58,7 +59,7 @@ async function ask(db: Db, viewer: Viewer, wish: Wish, now: Date): Promise<numbe
 export async function askForReport(db: Db, viewer: Viewer, ref: ReportRef, now = new Date()): Promise<number> {
   const report = await getReport(db, viewer, ref, now);
   if (!report.figures || report.status !== "approved" || report.id === null) {
-    throw new RuleError("not_approved", "Laporan ini belum disetujui KI, jadi belum bisa dikirim.");
+    throw new RuleError("not_approved", both("Laporan ini belum disetujui KI, jadi belum bisa dikirim.", "The KI has not approved this report yet, so it cannot be sent."));
   }
   const [latest] = await db
     .select({ id: reportEvents.id })
@@ -74,12 +75,12 @@ export async function askForReport(db: Db, viewer: Viewer, ref: ReportRef, now =
 export async function askForDesa(db: Db, viewer: Viewer, month: Month, now = new Date(), slug?: string): Promise<number> {
   const desa = await openDesa(db, viewer, slug ? { slug } : null);
   const { approved, period } = await getDesaMonth(db, viewer, month, now, desa.id);
-  if (!approved) throw new RuleError("not_approved", "Belum ada laporan yang disetujui KI, jadi belum bisa dikirim.");
+  if (!approved) throw new RuleError("not_approved", both("Belum ada laporan yang disetujui KI, jadi belum bisa dikirim.", "The KI has not approved any report yet, so it cannot be sent."));
   const link = appUrl() + routes.desaReport(period.key, await chosenDesa(db, viewer, desa));
   return ask(db, viewer, { kind: "own_desa", about: `period-${period.id}:desa-${desa.id}`, body: messages.own_desa({ desa: desa.name, month: monthLabel(month), link }), periodId: period.id }, now);
 }
 
-const NO_MONTHS = "Belum ada bulan yang disetujui KI dalam periode ini, jadi belum bisa dikirim.";
+const NO_MONTHS = both("Belum ada bulan yang disetujui KI dalam periode ini, jadi belum bisa dikirim.", "The KI has not approved any month in this period yet, so it cannot be sent.");
 
 /** One kelompok over several months, for anyone who may open it. */
 export async function askForPeriod(db: Db, viewer: Viewer, ref: { kelompokId: number; range: MonthRange }, now = new Date()): Promise<number> {
@@ -107,38 +108,38 @@ export interface OwnResult {
 }
 
 /** What became of the PDF this person asked for, in words for them. */
-export async function ownResult(db: Db, viewer: Viewer, id: number, now = new Date()): Promise<OwnResult> {
+export async function ownResult(db: Db, viewer: Viewer, id: number, now = new Date(), t: Translate = indonesian): Promise<OwnResult> {
   const [found] = await db
     .select({ row: messageOutbox, timezone: kelompok.timezone })
     .from(messageOutbox)
     .innerJoin(users, eq(users.id, messageOutbox.toUserId))
     .leftJoin(kelompok, eq(kelompok.id, users.kelompokId))
     .where(and(eq(messageOutbox.id, id), eq(messageOutbox.toUserId, viewer.id)));
-  if (!found) throw new NotFoundError("Pesan tidak ditemukan.");
+  if (!found) throw new NotFoundError(both("Pesan tidak ditemukan.", "Message not found."));
   const { row } = found;
-  const time = (at: Date) => formatTime(at, found.timezone ?? SYDNEY);
+  const time = (at: Date) => formatTime(at, found.timezone ?? SYDNEY, t);
   // Only admin sees whole numbers. The end is enough to notice that it is an old one.
-  const number = `nomor Anda yang berakhiran ${row.toPhone.slice(-3)}`;
+  const number = t(`nomor Anda yang berakhiran ${row.toPhone.slice(-3)}`, `your number ending in ${row.toPhone.slice(-3)}`);
   switch (stateOf(row, false, now)) {
     case "sent":
-      return { ok: true, title: "PDF terkirim", text: `Pukul ${time(row.sentAt ?? now)} ke ${number}.` };
+      return { ok: true, title: t("PDF terkirim", "PDF sent"), text: t(`Pukul ${time(row.sentAt ?? now)} ke ${number}.`, `At ${time(row.sentAt ?? now)} to ${number}.`) };
     case "sending":
-      return { ok: true, title: "PDF sedang dikirim", text: `Sebentar lagi sampai di ${number}.` };
+      return { ok: true, title: t("PDF sedang dikirim", "The PDF is being sent"), text: t(`Sebentar lagi sampai di ${number}.`, `It will reach ${number} shortly.`) };
     case "waiting":
       if (row.attempts === 0 && row.sendAfter > now) {
-        return { ok: true, title: `PDF dikirim pukul ${time(row.sendAfter)}`, text: "Malam hari tidak ada pesan yang dikirim. Kalau perlu sekarang, unduh PDF-nya." };
+        return { ok: true, title: t(`PDF dikirim pukul ${time(row.sendAfter)}`, `The PDF goes out at ${time(row.sendAfter)}`), text: t("Malam hari tidak ada pesan yang dikirim. Kalau perlu sekarang, unduh PDF-nya.", "No messages are sent at night. If you need it now, download the PDF.") };
       }
-      if (row.attempts > 0) return { ok: false, title: "PDF belum terkirim", text: "Dicoba lagi dalam beberapa menit. Kalau perlu sekarang, unduh PDF-nya." };
-      return { ok: false, title: "PDF menunggu dikirim", text: "WhatsApp sedang tidak tersambung. PDF dikirim begitu tersambung lagi, atau unduh PDF-nya sekarang." };
+      if (row.attempts > 0) return { ok: false, title: t("PDF belum terkirim", "The PDF has not been sent yet"), text: t("Dicoba lagi dalam beberapa menit. Kalau perlu sekarang, unduh PDF-nya.", "It is tried again in a few minutes. If you need it now, download the PDF.") };
+      return { ok: false, title: t("PDF menunggu dikirim", "The PDF is waiting to be sent"), text: t("WhatsApp sedang tidak tersambung. PDF dikirim begitu tersambung lagi, atau unduh PDF-nya sekarang.", "WhatsApp is not connected right now. The PDF goes out once it is connected again, or download it now.") };
     case "unknown":
-      return { ok: false, title: "Belum pasti terkirim", text: "Cek WhatsApp Anda dulu. Kalau PDF-nya belum ada, coba lagi 10 menit lagi." };
+      return { ok: false, title: t("Belum pasti terkirim", "Not certain that it was sent"), text: t("Cek WhatsApp Anda dulu. Kalau PDF-nya belum ada, coba lagi 10 menit lagi.", "Check your WhatsApp first. If the PDF is not there, try again in 10 minutes.") };
     case "logged":
-      return { ok: false, title: "PDF belum dikirim", text: "Pengiriman WhatsApp belum dinyalakan admin. Untuk sekarang, unduh PDF-nya." };
+      return { ok: false, title: t("PDF belum dikirim", "The PDF has not been sent"), text: t("Pengiriman WhatsApp belum dinyalakan admin. Untuk sekarang, unduh PDF-nya.", "Admin has not turned on sending by WhatsApp yet. For now, download the PDF.") };
     case "obsolete":
-      return { ok: false, title: "PDF tidak dikirim", text: "Laporannya baru saja berubah. Muat ulang halaman ini." };
+      return { ok: false, title: t("PDF tidak dikirim", "The PDF was not sent"), text: t("Laporannya baru saja berubah. Muat ulang halaman ini.", "The report has just changed. Reload this page.") };
     default:
       return (row.lastError as OutboxNote | null) === "no_whatsapp"
-        ? { ok: false, title: "PDF tidak terkirim", text: `${number[0]?.toUpperCase()}${number.slice(1)} tidak ada di WhatsApp. Minta admin memperbaikinya.` }
-        : { ok: false, title: "PDF tidak terkirim", text: "Coba lagi sebentar lagi, atau unduh PDF-nya." };
+        ? { ok: false, title: t("PDF tidak terkirim", "The PDF could not be sent"), text: t(`${number[0]?.toUpperCase()}${number.slice(1)} tidak ada di WhatsApp. Minta admin memperbaikinya.`, `${number[0]?.toUpperCase()}${number.slice(1)} is not on WhatsApp. Ask admin to correct it.`) }
+        : { ok: false, title: t("PDF tidak terkirim", "The PDF could not be sent"), text: t("Coba lagi sebentar lagi, atau unduh PDF-nya.", "Try again in a moment, or download the PDF.") };
   }
 }

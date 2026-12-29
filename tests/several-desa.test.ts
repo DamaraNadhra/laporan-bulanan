@@ -141,7 +141,7 @@ describe("several desa", () => {
     const person = { level: "desa" as const, role: "ku" as const, kelompokId: null, name: "Orang", phone: "" };
     await expect(createAccounts(w.db, w.admin, [person])).rejects.toThrow("Pilih desanya");
     const [made] = await createAccounts(w.db, w.admin, [{ ...person, desaId: w.barat.id }]);
-    expect(made).toMatchObject({ username: "ku-desa-barat", role: "KU Desa Barat" });
+    expect(made).toMatchObject({ username: "ku-desa-barat", role: { id: "KU Desa Barat" } });
     expect(await getAccountRow(w.db, w.admin, made?.id ?? 0)).toMatchObject({ desaId: w.barat.id, desaName: "Desa Barat", kelompokName: null });
     expect((await getAccountRow(w.db, w.admin, w.ki.id)).desaName).toBeNull();
 

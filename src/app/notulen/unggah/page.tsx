@@ -1,4 +1,5 @@
-import type { Metadata } from "next";
+import { getT, titled } from "@/lib/language/server";
+import { both } from "@/lib/language";
 import { notFound, redirect } from "next/navigation";
 import { AppShell } from "@/components/ui/app-shell";
 import { requireViewer } from "@/lib/auth/current";
@@ -11,19 +12,20 @@ import { lockFor } from "@/lib/settings";
 import { currentMonth } from "@/lib/time";
 import { UploadForm } from "./upload-form";
 
-export const metadata: Metadata = { title: "Unggah notulen" };
+export const generateMetadata = titled(both("Unggah notulen", "Upload notulen"));
 
 export default async function UploadPage() {
+  const t = await getT();
   const viewer = await requireViewer();
   if (!canUploadNotulen(viewer)) notFound();
   if (await lockFor(getDb(), viewer)) redirect(routes.notulen);
   return (
     <AppShell
-      left="Notulen"
+      left={t("Notulen", "Notulen")}
       back={routes.notulen}
       account={await getAccount(getDb(), viewer)}
-      title="Musyawarah yang mana?"
-      lead="Jenisnya menentukan siapa yang bisa membaca notulennya."
+      title={t("Musyawarah yang mana?", "Which musyawarah was it?")}
+      lead={t("Jenisnya menentukan siapa yang bisa membaca notulennya.", "The kind decides who can read the notulen.")}
     >
       <UploadForm desas={(await listDesa(getDb(), viewer)).map(({ id, name }) => ({ id, name }))} now={currentMonth(new Date())} />
     </AppShell>

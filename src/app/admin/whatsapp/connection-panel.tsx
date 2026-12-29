@@ -1,5 +1,7 @@
 "use client";
 
+import type { Text } from "@/lib/language";
+import { useT } from "#use-t";
 import { useRouter } from "next/navigation";
 import { useEffect, useState, useTransition } from "react";
 import { Button } from "@/components/ui/button";
@@ -13,11 +15,12 @@ const busy = (state: Connection["state"]) => state === "starting" || state === "
 
 /** Follows the connection while the page is open, and shows the code to scan as long as WhatsApp asks for one. */
 export function ConnectionPanel({ initial }: { initial: Connection }) {
+  const t = useT();
   const router = useRouter();
   const [connection, setConnection] = useState(initial);
   const [seen, setSeen] = useState(initial);
   const [turn, setTurn] = useState(0);
-  const [error, setError] = useState<string | null>(null);
+  const [error, setError] = useState<Text | null>(null);
   const [asking, setAsking] = useState(false);
   const [pending, start] = useTransition();
   if (seen !== initial) {
@@ -43,7 +46,7 @@ export function ConnectionPanel({ initial }: { initial: Connection }) {
     return () => clearInterval(timer);
   }, [state, router]);
 
-  const run = (action: () => Promise<string | null>) =>
+  const run = (action: () => Promise<Text | null>) =>
     start(async () => {
       setError(null);
       setError(await action());
@@ -51,7 +54,7 @@ export function ConnectionPanel({ initial }: { initial: Connection }) {
     });
   const connect = (
     <Button icon="link" disabled={pending} onClick={() => run(connectAction)}>
-      {pending ? "Sedang menyiapkan" : state === "failed" ? "Sambungkan lagi" : "Sambungkan nomor"}
+      {pending ? t("Sedang menyiapkan", "Getting ready") : state === "failed" ? t("Sambungkan lagi", "Connect again") : t("Sambungkan nomor", "Connect a number")}
     </Button>
   );
 
@@ -59,20 +62,20 @@ export function ConnectionPanel({ initial }: { initial: Connection }) {
     <div className={styles.stack}>
       {state === "working" && (
         <>
-          <p className={styles.number}>{connection.phone ? `+${connection.phone}` : "Tersambung"}</p>
+          <p className={styles.number}>{connection.phone ? `+${connection.phone}` : t("Tersambung", "Connected")}</p>
           <Sheet
-            title="Putuskan nomor ini?"
-            description="Pesan tidak bisa dikirim sampai ada nomor yang disambungkan lagi."
+            title={t("Putuskan nomor ini?", "Disconnect this number?")}
+            description={t("Pesan tidak bisa dikirim sampai ada nomor yang disambungkan lagi.", "No messages can be sent until a number is connected again.")}
             open={asking}
             onOpenChange={setAsking}
-            trigger={<Button tone="outline">Putuskan</Button>}
+            trigger={<Button tone="outline">{t("Putuskan", "Disconnect")}</Button>}
           >
             <div className={styles.stack}>
               <Button disabled={pending} onClick={() => run(disconnectAction)}>
-                {pending ? "Sedang memutus" : "Putuskan nomor"}
+                {pending ? t("Sedang memutus", "Disconnecting") : t("Putuskan nomor", "Disconnect number")}
               </Button>
               <SheetClose>
-                <Button tone="quiet">Batal</Button>
+                <Button tone="quiet">{t("Batal", "Cancel")}</Button>
               </SheetClose>
             </div>
           </Sheet>
@@ -82,45 +85,45 @@ export function ConnectionPanel({ initial }: { initial: Connection }) {
       {state === "scan" && (
         <>
           <ol className={styles.steps}>
-            <li>Di HP yang nomornya dipakai untuk mengirim, buka WhatsApp.</li>
-            <li>Buka Perangkat tertaut, lalu Tautkan perangkat.</li>
-            <li>Arahkan kamera ke kode ini. Kodenya berganti sendiri.</li>
+            <li>{t("Di HP yang nomornya dipakai untuk mengirim, buka WhatsApp.", "On the phone with the sending number, open WhatsApp.")}</li>
+            <li>{t("Buka Perangkat tertaut, lalu Tautkan perangkat.", "Open Linked devices, then Link a device.")}</li>
+            <li>{t("Arahkan kamera ke kode ini. Kodenya berganti sendiri.", "Point the camera at this code. It changes by itself.")}</li>
           </ol>
           {/* A new code every few seconds, straight from our own server. */}
           {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img className={styles.qr} src={`/admin/whatsapp/qr?${turn}`} width={280} height={280} alt="Kode QR untuk menautkan WhatsApp" />
+          <img className={styles.qr} src={`/admin/whatsapp/qr?${turn}`} width={280} height={280} alt={t("Kode QR untuk menautkan WhatsApp", "QR code to link WhatsApp")} />
         </>
       )}
 
-      {state === "starting" && <p className={styles.intro}>Sedang menyiapkan. Kodenya muncul di sini sebentar lagi.</p>}
+      {state === "starting" && <p className={styles.intro}>{t("Sedang menyiapkan. Kodenya muncul di sini sebentar lagi.", "Getting ready. The code appears here in a moment.")}</p>}
       {state === "stopped" && (
         <>
-          <p className={styles.intro}>Belum ada nomor yang tersambung. Pakai nomor khusus, bukan nomor pribadi.</p>
+          <p className={styles.intro}>{t("Belum ada nomor yang tersambung. Pakai nomor khusus, bukan nomor pribadi.", "No number is connected yet. Use a separate number, not a personal one.")}</p>
           {connect}
         </>
       )}
       {state === "failed" && (
         <>
-          <Warning title="Sambungan terputus" tone="danger">
-            Bisa karena perangkatnya dihapus dari HP, atau kodenya tidak dipindai tepat waktu.
+          <Warning title={t("Sambungan terputus", "The connection dropped")} tone="danger">
+            {t("Bisa karena perangkatnya dihapus dari HP, atau kodenya tidak dipindai tepat waktu.", "The device may have been removed on the phone, or the code was not scanned in time.")}
           </Warning>
           {connect}
         </>
       )}
       {state === "passkey" && (
-        <Warning title="WhatsApp meminta passkey">Selesaikan dari dasbor WAHA di server. Caranya ada di panduan WhatsApp.</Warning>
+        <Warning title={t("WhatsApp meminta passkey", "WhatsApp asks for a passkey")}>{t("Selesaikan dari dasbor WAHA di server. Caranya ada di panduan WhatsApp.", "Finish this in the WAHA dashboard on the server. The WhatsApp guide explains how.")}</Warning>
       )}
       {state === "unreachable" && (
-        <Warning title="Server WhatsApp tidak menjawab" tone="danger">
-          Pesan menunggu paling lama sehari sampai tersambung lagi. Periksa kontainer waha di server.
+        <Warning title={t("Server WhatsApp tidak menjawab", "The WhatsApp server does not answer")} tone="danger">
+          {t("Pesan menunggu paling lama sehari sampai tersambung lagi. Periksa kontainer waha di server.", "Messages wait for up to a day until it is connected again. Check the waha container on the server.")}
         </Warning>
       )}
       {state === "not_configured" && (
-        <p className={styles.intro}>Isi WAHA_URL dan WAHA_API_KEY di server, lalu jalankan ulang. Caranya ada di panduan WhatsApp.</p>
+        <p className={styles.intro}>{t("Isi WAHA_URL dan WAHA_API_KEY di server, lalu jalankan ulang. Caranya ada di panduan WhatsApp.", "Set WAHA_URL and WAHA_API_KEY on the server, then restart it. The WhatsApp guide explains how.")}</p>
       )}
       {error && (
-        <Warning title="Belum berhasil" tone="danger">
-          {error}
+        <Warning title={t("Belum berhasil", "That did not work")} tone="danger">
+          {t(error)}
         </Warning>
       )}
     </div>

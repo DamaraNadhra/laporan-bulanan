@@ -1,4 +1,5 @@
-import type { Metadata } from "next";
+import { getT, titled } from "@/lib/language/server";
+import { both } from "@/lib/language";
 import styles from "@/components/admin/admin.module.css";
 import { ActionForm } from "@/components/ui/action-form";
 import { AppShell } from "@/components/ui/app-shell";
@@ -14,54 +15,55 @@ import { setLockedAction } from "./actions";
 import { PatternForm } from "./pattern-form";
 import { SendingSwitch } from "./sending-switch";
 
-export const metadata: Metadata = { title: "Pengaturan" };
+export const generateMetadata = titled(both("Pengaturan", "Settings"));
 
 export default async function SettingsPage() {
+  const t = await getT();
   const viewer = await requireAdmin();
   const db = getDb();
   const settings = await getSettings(db);
   return (
     <AppShell
-      left="Pengaturan"
+      left={t("Pengaturan", "Settings")}
       back={routes.home}
       account={await getAccount(db, viewer)}
-      title="Aturan untuk semua kelompok"
-      lead="Batas kirim dan bulan pertama diatur di halaman Bulan."
+      title={t("Aturan untuk semua kelompok", "Rules for every kelompok")}
+      lead={t("Batas kirim dan bulan pertama diatur di halaman Bulan.", "The deadlines and the first month are set on the Months page.")}
     >
       <div data-enter="each" className={styles.groups}>
         <section>
-          <h2 className={styles.heading}>Kunci sistem: {settings.systemLocked ? "terkunci" : "terbuka"}</h2>
+          <h2 className={styles.heading}>{t("Kunci sistem:", "System lock:")} {settings.systemLocked ? "terkunci" : "terbuka"}</h2>
           <p className={styles.intro}>
             {settings.systemLocked
-              ? `Selain admin, semua orang hanya bisa melihat laporan dan PDF. Pesan WhatsApp juga berhenti.${settings.systemLockReason ? ` Alasan yang mereka baca: ${settings.systemLockReason}` : ""}`
-              : "Menghentikan semua pengisian, pengiriman, persetujuan, dan unggahan selain oleh admin. Laporan dan PDF tetap bisa dilihat."}
+              ? t(`Selain admin, semua orang hanya bisa melihat laporan dan PDF. Pesan WhatsApp juga berhenti.${settings.systemLockReason ? ` Alasan yang mereka baca: ${settings.systemLockReason}` : ""}`, `Everyone but admin can only look at reports and PDFs. WhatsApp messages stop too.${settings.systemLockReason ? ` The reason they read: ${settings.systemLockReason}` : ""}`)
+              : t("Menghentikan semua pengisian, pengiriman, persetujuan, dan unggahan selain oleh admin. Laporan dan PDF tetap bisa dilihat.", "Stops all filling in, sending, approving and uploading by anyone but admin. Reports and PDFs can still be seen.")}
           </p>
           <div className={styles.actions}>
             {settings.systemLocked ? (
               <ActionForm
                 key="open"
                 action={setLockedAction.bind(null, false)}
-                submit="Buka kunci sistem"
-                pending="Sedang membuka kunci"
+                submit={t("Buka kunci sistem", "Unlock the system")}
+                pending={t("Sedang membuka kunci", "Unlocking")}
                 icon="lock-open"
               />
             ) : (
               <Sheet
                 key="lock"
-                title="Kunci sistem sekarang?"
-                description="Langsung berlaku untuk semua orang selain admin. Pengingat WhatsApp berhenti, tapi batas kirim tetap berjalan."
+                title={t("Kunci sistem sekarang?", "Lock the system now?")}
+                description={t("Langsung berlaku untuk semua orang selain admin. Pengingat WhatsApp berhenti, tapi batas kirim tetap berjalan.", "It applies to everyone but admin at once. WhatsApp reminders stop, but the deadlines keep running.")}
                 trigger={
                   <Button tone="outline" icon="lock">
-                    Kunci sistem
+                    {t("Kunci sistem", "Lock the system")}
                   </Button>
                 }
               >
                 <div className={styles.actions}>
-                  <ActionForm action={setLockedAction.bind(null, true)} submit="Kunci sekarang" pending="Sedang mengunci">
-                    <TextField label="Alasan" optional name="reason" hint="Dibaca semua orang." maxLength={200} autoComplete="off" />
+                  <ActionForm action={setLockedAction.bind(null, true)} submit={t("Kunci sekarang", "Lock now")} pending={t("Sedang mengunci", "Locking")}>
+                    <TextField label={t("Alasan", "Reason")} optional name="reason" hint={t("Dibaca semua orang.", "Everyone can read it.")} maxLength={200} autoComplete="off" />
                   </ActionForm>
                   <SheetClose>
-                    <Button tone="quiet">Batal</Button>
+                    <Button tone="quiet">{t("Batal", "Cancel")}</Button>
                   </SheetClose>
                 </div>
               </Sheet>
@@ -69,22 +71,22 @@ export default async function SettingsPage() {
           </div>
         </section>
         <section>
-          <h2 className={styles.heading}>Kata sandi awal</h2>
+          <h2 className={styles.heading}>{t("Kata sandi awal", "First password")}</h2>
           <PatternForm pattern={settings.defaultPasswordPattern ?? ""} />
         </section>
         <section>
           <h2 className={styles.heading}>
-            Pengiriman WhatsApp: {settings.whatsappSending ? "menyala" : "mati"}
+            {t("Pengiriman WhatsApp:", "Sending by WhatsApp:")} {settings.whatsappSending ? "menyala" : "mati"}
           </h2>
           <p className={styles.intro}>
             {settings.whatsappSending
-              ? "Pengingat dan pemberitahuan dikirim ke nomor HP di akun."
-              : "Pesan hanya dicatat, tidak ada yang dikirim. Pesan yang tercatat tidak dikirim belakangan."}
+              ? t("Pengingat dan pemberitahuan dikirim ke nomor HP di akun.", "Reminders and notices go to the phone numbers in the accounts.")
+              : t("Pesan hanya dicatat, tidak ada yang dikirim. Pesan yang tercatat tidak dikirim belakangan.", "Messages are only recorded and none is sent. Recorded messages are not sent later.")}
           </p>
           <div className={styles.actions}>
             <SendingSwitch on={settings.whatsappSending} />
             <ButtonLink tone="quiet" href={routes.admin.whatsapp}>
-              Nomor pengirim dan catatan pesan
+              {t("Nomor pengirim dan catatan pesan", "Sending number and message log")}
             </ButtonLink>
           </div>
         </section>

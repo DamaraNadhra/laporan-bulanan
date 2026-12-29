@@ -1,8 +1,10 @@
+import { useT } from "#use-t";
 import clsx from "clsx";
 import Link from "next/link";
 import type { ReactNode } from "react";
 import { AccountMenu, type Account } from "./account-menu";
 import { Icon, type IconName } from "./icons";
+import { LanguageButton } from "./language-button";
 import { LogoMark } from "./logo";
 import { Notice } from "./notice";
 import { RequiredMark } from "./required";
@@ -70,6 +72,7 @@ export function AppShell({
   step?: string;
   children: ReactNode;
 }) {
+  const t = useT();
   const place = (
     <>
       <Icon name="chevron-left" size={26} />
@@ -82,11 +85,11 @@ export function AppShell({
       <header className={styles.bar}>
         <div className={styles.left}>
           {back ? (
-            <Link className={styles.back} href={back} data-nav="back" aria-label={`Kembali dari ${left}`}>
+            <Link className={styles.back} href={back} data-nav="back" aria-label={t(`Kembali dari ${left}`, `Back from ${left}`)}>
               {place}
             </Link>
           ) : onBack ? (
-            <button type="button" className={styles.back} onClick={onBack} aria-label={`Kembali dari ${left}`}>
+            <button type="button" className={styles.back} onClick={onBack} aria-label={t(`Kembali dari ${left}`, `Back from ${left}`)}>
               {place}
             </button>
           ) : (
@@ -97,6 +100,7 @@ export function AppShell({
           )}
         </div>
         {right && <span className={styles.right}>{right}</span>}
+        <LanguageButton className={account && styles.beside} />
         {account && <AccountMenu account={account} />}
       </header>
       <main style={{ display: "contents" }}>
@@ -136,9 +140,9 @@ export function AppShell({
           <div className={styles.inner}>
             {account?.lock && (
               <div className={styles.lock}>
-                <Notice icon="lock" title="Sistem sedang dikunci admin">
-                  {account.lock.reason && <p>Alasan: {account.lock.reason}</p>}
-                  <p>Laporan dan PDF tetap bisa dilihat. Mengisi, mengirim, menyetujui, dan mengunggah berhenti dulu.</p>
+                <Notice icon="lock" title={t("Sistem sedang dikunci admin", "Admin has locked the system")}>
+                  {account.lock.reason && <p>{t("Alasan:", "Reason:")} {account.lock.reason}</p>}
+                  <p>{t("Laporan dan PDF tetap bisa dilihat. Mengisi, mengirim, menyetujui, dan mengunggah berhenti dulu.", "Reports and PDFs can still be seen. Filling in, sending, approving and uploading stop for now.")}</p>
                 </Notice>
               </div>
             )}

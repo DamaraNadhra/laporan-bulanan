@@ -1,6 +1,7 @@
 import { canDoReportAction, canEditReport, type Viewer } from "@/lib/permissions";
 import type { ReportEvent } from "@/lib/db/schema";
-import { formatDateTime, deadlineText, SYDNEY } from "@/lib/time";
+import { formatDateTime, deadlineText, monthLabel, SYDNEY, type Month } from "@/lib/time";
+import { indonesian, type Translate } from "@/lib/language";
 import type { Progress } from "./progress";
 import { isEditable, type PeriodTimes, type ReportState } from "./state";
 
@@ -8,7 +9,7 @@ import { isEditable, type PeriodTimes, type ReportState } from "./state";
 export interface Situation {
   state: ReportState;
   kelompok: { id: number; name: string; timezone: string };
-  period: PeriodTimes & { label: string };
+  period: PeriodTimes & Month;
   progress: Progress;
   submittedAt: Date | null;
   approvedAt: Date | null;
@@ -58,65 +59,71 @@ export function reportToShow<T extends Pick<Situation, "state" | "period">>(all:
 }
 
 /** The page title: where things stand, for this person. */
-export function reportTitle(r: Situation, viewer: Viewer): string {
+export function reportTitle(r: Situation, viewer: Viewer, t: Translate = indonesian): string {
+  const month = monthLabel(r.period, t);
+  const { name } = r.kelompok;
   const { done, total, complete } = r.progress;
   if (viewer.level !== "kelompok") {
-    if (r.state === "submitted") return `Laporan ${r.kelompok.name} menunggu KI`;
-    if (r.state === "approved") return `Laporan ${r.kelompok.name} sudah disetujui KI`;
-    if (r.state === "closed") return `Laporan ${r.kelompok.name} tidak dikirim`;
-    return `Laporan ${r.kelompok.name} baru terisi ${done} dari ${total}`;
+    if (r.state === "submitted") return t(`Laporan ${name} menunggu KI`, `The ${name} report is waiting for the KI`);
+    if (r.state === "approved") return t(`Laporan ${name} sudah disetujui KI`, `The KI has approved the ${name} report`);
+    if (r.state === "closed") return t(`Laporan ${name} tidak dikirim`, `The ${name} report was never sent`);
+    return t(`Laporan ${name} baru terisi ${done} dari ${total}`, `The ${name} report has ${done} of ${total} parts filled in`);
   }
   const isKi = viewer.role === "ki";
   switch (r.state) {
     case "upcoming":
-      return `${r.period.label} belum bisa diisi`;
+      return t(`${month} belum bisa diisi`, `${month} is not open yet`);
     case "closed":
-      return `${r.period.label} sudah ditutup`;
+      return t(`${month} sudah ditutup`, `${month} is closed`);
     case "submitted":
-      return isKi ? "Laporan siap Anda periksa" : "Laporan sudah di tangan KI";
+      return isKi ? t("Laporan siap Anda periksa", "The report is ready for you to check") : t("Laporan sudah di tangan KI", "The report is with the KI");
     case "approved":
-      return isKi ? "Laporan sudah Anda setujui" : "Laporan sudah disetujui KI";
+      return isKi ? t("Laporan sudah Anda setujui", "You have approved the report") : t("Laporan sudah disetujui KI", "The KI has approved the report");
     case "returned":
-      return isKi ? "Laporan sedang diperbaiki" : "KI minta laporan diperbaiki";
+      return isKi ? t("Laporan sedang diperbaiki", "The report is being fixed") : t("KI minta laporan diperbaiki", "The KI asks you to fix the report");
     case "reopened":
-      return isKi ? "Laporan belum dikirim ke Anda" : "Laporan dibuka lagi oleh admin";
+      return isKi ? t("Laporan belum dikirim ke Anda", "The report has not been sent to you yet") : t("Laporan dibuka lagi oleh admin", "Admin reopened the report");
     default:
-      if (isKi) return "Laporan belum dikirim ke Anda";
-      if (done === 0) return `Laporan ${r.period.label} belum diisi`;
-      if (!complete) return `Tinggal ${total - done} lagi, lalu kirim`;
-      return viewer.role === "penerobos" ? "Semua terisi, tinggal kirim" : "Semua terisi, tunggu dikirim penerobos";
+      if (isKi) return t("Laporan belum dikirim ke Anda", "The report has not been sent to you yet");
+      if (done === 0) return t(`Laporan ${month} belum diisi`, `The ${month} report is still empty`);
+      if (!complete) return t(`Tinggal ${total - done} lagi, lalu kirim`, `Only ${total - done} to go, then send it`);
+      return viewer.role === "penerobos" ? t("Semua terisi, tinggal kirim", "All filled in, ready to send") : t("Semua terisi, tunggu dikirim penerobos", "All filled in, the penerobos can send it");
   }
 }
 
 /** What a report that admin opened again still needs, and why. `events` is oldest first. */
-export function reopenedNotice(state: ReportState, events: Pick<ReportEvent, "type" | "fromStatus" | "note">[]) {
+export function reopenedNotice(state: ReportState, events: Pick<ReportEvent, "type" | "fromStatus" | "note">[], t: Translate = indonesian) {
   const last = state === "reopened" && events.findLast((e) => e.type === "reopened");
   if (!last) return null;
   const signed = last.fromStatus === "approved";
   return {
-    title: signed ? "Perlu dikirim dan ditandatangani lagi" : "Perlu dikirim ke KI",
-    text: signed ? "Persetujuan KI yang lama sudah tidak berlaku." : "Setelah lengkap, laporan dikirim ke KI untuk ditandatangani.",
+    title: signed ? t("Perlu dikirim dan ditandatangani lagi", "It has to be sent and signed again") : t("Perlu dikirim ke KI", "It has to be sent to the KI"),
+    text: signed ? t("Persetujuan KI yang lama sudah tidak berlaku.", "The earlier approval of the KI no longer counts.") : t("Setelah lengkap, laporan dikirim ke KI untuk ditandatangani.", "Once it is complete, send it to the KI to sign."),
     reason: last.note,
   };
 }
 
 /** The line below the title. */
-export function reportLead(r: Situation, now: Date): string {
-  const local = (date: Date) => `${formatDateTime(date, r.kelompok.timezone)} waktu setempat`;
+export function reportLead(r: Situation, now: Date, t: Translate = indonesian): string {
+  const local = (date: Date) => `${formatDateTime(date, r.kelompok.timezone, t)} ${t("waktu setempat", "local time")}`;
+  const sydney = (date: Date) => formatDateTime(date, SYDNEY, t);
   switch (r.state) {
     case "upcoming":
-      return `Bisa diisi mulai ${formatDateTime(r.period.opensAt, SYDNEY)} waktu Sydney.`;
+      return t(`Bisa diisi mulai ${sydney(r.period.opensAt)} waktu Sydney.`, `You can fill it in from ${sydney(r.period.opensAt)} Sydney time.`);
     case "closed":
-      return "Laporan tidak sempat dikirim dan tidak bisa diubah lagi. Minta admin kalau perlu dibuka.";
+      return t("Laporan tidak sempat dikirim dan tidak bisa diubah lagi. Minta admin kalau perlu dibuka.", "The report was not sent in time and can no longer be changed. Ask admin if it needs to be opened.");
     case "submitted":
-      return r.submittedAt ? `Terkirim ${local(r.submittedAt)}.` : "";
+      return r.submittedAt ? t(`Terkirim ${local(r.submittedAt)}.`, `Sent ${local(r.submittedAt)}.`) : "";
     case "approved":
-      return r.approvedAt ? `Disetujui ${local(r.approvedAt)}. Laporan sudah terkunci, hanya admin yang bisa membukanya.` : "";
+      return r.approvedAt ? t(`Disetujui ${local(r.approvedAt)}. Laporan sudah terkunci, hanya admin yang bisa membukanya.`, `Approved ${local(r.approvedAt)}. The report is locked, and only admin can open it.`) : "";
     default: {
-      if (now >= r.period.closesAt) return `${r.period.label} sudah ditutup, tapi laporan ini masih bisa diperbaiki dan dikirim ke KI.`;
-      const text = deadlineText(r.period.deadlineAt, now);
+      if (now >= r.period.closesAt) {
+        const month = monthLabel(r.period, t);
+        return t(`${month} sudah ditutup, tapi laporan ini masih bisa diperbaiki dan dikirim ke KI.`, `${month} is closed, but this report can still be fixed and sent to the KI.`);
+      }
+      const text = deadlineText(r.period.deadlineAt, now, t);
       const extra = now >= r.period.deadlineAt && now < r.period.closesAt;
-      return extra ? `${text} Masih bisa dikirim sampai ${formatDateTime(r.period.closesAt, SYDNEY)}.` : text;
+      return extra ? `${text} ${t(`Masih bisa dikirim sampai ${sydney(r.period.closesAt)}.`, `You can still send it until ${sydney(r.period.closesAt)}.`)}` : text;
     }
   }
 }

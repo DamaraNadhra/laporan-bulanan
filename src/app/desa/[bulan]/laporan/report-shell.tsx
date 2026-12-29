@@ -1,3 +1,5 @@
+import { getT } from "@/lib/language/server";
+import { monthLabel } from "@/lib/time";
 import Link from "next/link";
 import { DesaTabs } from "@/components/desa/desa-tabs";
 import { desaMonthPicker } from "@/components/desa/month-picker";
@@ -37,6 +39,7 @@ export async function ReportShell({
   form: "one-page" | "items";
   children: React.ReactNode;
 }) {
+  const t = await getT();
   const { period, approved, rows } = data;
   const onePage = form === "one-page";
   const account = await getAccount(getDb(), viewer);
@@ -44,7 +47,7 @@ export async function ReportShell({
     <AppShell
       wide
       papers={approved > 0}
-      left={viewer.level === "admin" && !chosen ? "Beranda" : data.name}
+      left={viewer.level === "admin" && !chosen ? t("Beranda", "Home") : data.name}
       back={viewer.level === "admin" ? routes.home : undefined}
       right={
         onePage ? (
@@ -54,8 +57,8 @@ export async function ReportShell({
         )
       }
       account={account}
-      title={approved === 0 ? `Belum ada laporan ${period.label}` : approved === rows.length ? "Laporan desa sudah lengkap" : "Laporan desa belum lengkap"}
-      lead={approved === 0 ? "Laporan desa dibuat dari laporan kelompok yang sudah disetujui KI." : counted(data)}
+      title={approved === 0 ? t(`Belum ada laporan ${monthLabel(period, t)}`, `No ${monthLabel(period, t)} report yet`) : approved === rows.length ? t("Laporan desa sudah lengkap", "The desa report is complete") : t("Laporan desa belum lengkap", "The desa report is not complete yet")}
+      lead={approved === 0 ? t("Laporan desa dibuat dari laporan kelompok yang sudah disetujui KI.", "The desa report is made from the kelompok reports the KI has approved.") : counted(data, t)}
       aside={<DesaTabs current="laporan" month={period.key} desa={chosen} />}
       hero={
         approved > 0 && (
@@ -63,18 +66,18 @@ export async function ReportShell({
             {onePage ? (
               <PdfChoices href={routes.desaReportPdf(period.key, chosen)} send={account.lock ? undefined : sendDesaAction.bind(null, period.key, chosen)} />
             ) : (
-              <PdfLink href={routes.desaItemsPdf(period.key, chosen)}>Unduh PDF per bagian</PdfLink>
+              <PdfLink href={routes.desaItemsPdf(period.key, chosen)}>{t("Unduh PDF per bagian", "Download PDF by part")}</PdfLink>
             )}
             <Link className={styles.other} href={(onePage ? routes.desaItems : routes.desaReport)(period.key, chosen)}>
-              {onePage ? "Lihat laporan per bagian" : "Lihat laporan satu lembar"}
+              {onePage ? t("Lihat laporan per bagian", "See the report by part") : t("Lihat laporan satu lembar", "See the report on one page")}
               <Icon name="chevron-right" size={20} />
             </Link>
           </div>
         )
       }
     >
-      {PDF_FAILED in search && <Warning title="PDF belum bisa dibuat">Coba unduh lagi sebentar lagi.</Warning>}
-      {approved > 0 ? children : <p>Lihat tab Papan untuk tahu kelompok mana yang belum selesai.</p>}
+      {PDF_FAILED in search && <Warning title={t("PDF belum bisa dibuat", "The PDF cannot be made yet")}>{t("Coba unduh lagi sebentar lagi.", "Try to download it again in a moment.")}</Warning>}
+      {approved > 0 ? children : <p>{t("Lihat tab Papan untuk tahu kelompok mana yang belum selesai.", "See the Board tab to find out which kelompok are not done yet.")}</p>}
     </AppShell>
   );
 }

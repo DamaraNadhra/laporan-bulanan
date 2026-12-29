@@ -41,7 +41,7 @@ Run `pnpm dev:local` to start (no Docker needed) and `pnpm check` before you pus
 - Over several months absensi and infaq add up, with each month's percentages weighed by its people. Sensus never does: it is the last approved month of each kelompok, compared with the month before the period. See `periodTotals`.
 - Do not link to a `/pdf` address with `next/link`: it prefetches, which makes the PDF. Use `PdfLink`, or `PdfChoices` where people can also have it sent to their own WhatsApp.
 - Show times in the kelompok's timezone. Months and deadlines use Sydney time (`src/lib/time.ts`).
-- Interface text is Indonesian. Labels used in more than one place are in `src/lib/labels.ts`.
+- Every text of the app is in two languages, side by side: `t("Simpan", "Save")`. See "Texts in two languages" below. Labels used in more than one place are in `src/lib/labels.ts`.
 - No real names, phone numbers, passwords or password pattern anywhere in the repo.
 - Another kelompok's data answers 404, not 403. So does another desa's.
 - There can be several desa. A kelompok, a desa account and a notulen each belong to one. Put `desaScope()` in every list query with a desa column. Admin's lists hold every desa: use `listDesaReports` for the reports of one. Never write a desa's name in the code: the name and kelompok of one desa come from `getDesa` in `src/lib/data/desa.ts`.
@@ -49,6 +49,20 @@ Run `pnpm dev:local` to start (no Docker needed) and `pnpm check` before you pus
 - Until the right code is typed, nothing about a forgotten password (`src/lib/auth/reset.ts`, `src/app/masuk/lupa-sandi/`) may tell whether the account exists: not the words, not the time it takes. The code itself goes in no log, error, address or stored message.
 - The system lock stops every change by anyone but admin. Start a function that changes reports, photos or notulen with `assertUnlocked()` from `src/lib/settings.ts`, and hide its button with `account.lock` or `lockFor()`. Reading never asks.
 - An account can be in use, blocked (`blockedAt`, temporary, keeps its user ID) or deregistered (`active` false, frees its user ID).
+
+## Texts in two languages
+
+Indonesian is the default. The flag button (`LanguageButton`) stores the choice with the account, and in a cookie for pages without one. `pnpm test` fails on a text that has only one language (`tests/texts.test.ts`), and says where it is.
+
+- In a component: `const t = useT()` from `#use-t`, for server and client components alike. In a page or action that waits: `const t = await getT()` from `src/lib/language/server.ts`. Then `t("Belum diisi", "Not filled in yet")`. The name of a page: `titled(both("Masuk", "Log in"))`.
+- Outside a component, or for something that may still be on screen when the language changes (an error, a label, the answer of an action): `both("...", "...")` gives a `Text`, and whoever shows it calls `t(text)`. Every `RuleError` takes one.
+- Write a whole sentence in each language, with its values in it. Do not build one from translated pieces: the order of words differs. `plural(3, "photo")` is for English.
+- Functions that make sentences, dates or numbers take `t` as their last argument, and speak Indonesian without it. Pass it on for the interface. Leave it out for the report and WhatsApp.
+- Always in Indonesian: the report itself (everything inside `Papers`), its PDF, and WhatsApp messages. The files are listed in `tests/loose-texts.ts`. A single text like that elsewhere is `onlyIndonesian("...")`.
+- What people type is never translated. User IDs and addresses do not change.
+- Kelompok, desa, daerah, penerobos, KI, KU, infaq, notulen and musyawarah stay as they are in English. They are explained in `src/lib/words.ts`. Use the words English already has for the rest: attendance, census, problems, suggestions.
+- A line in admin's history is one of the `LINES` in `src/lib/history-lines.ts`. It is stored in Indonesian and translated when shown, so never change the Indonesian of an existing one.
+- A starting answer of the FAQ has its English in `src/lib/faq-english.ts`, under a key made from the Indonesian text. A migration that changes such an answer needs a new key and a new English text there; `tests/language.test.ts` says which one is missing.
 
 ## Where features go
 
@@ -61,6 +75,7 @@ Run `pnpm dev:local` to start (no Docker needed) and `pnpm check` before you pus
 | Notulen | `src/app/notulen/`, data in `src/lib/data/notulen.ts` |
 | Questions and answers (FAQ) | `src/app/faq/` to read, `src/app/admin/faq/` to change, data in `src/lib/data/faq.ts`. The first ones come from a migration; admin's changes are never overwritten |
 | Accounts, desa and kelompok, deadlines, unlocking, settings, system lock | `src/app/admin/` |
+| Languages | `src/lib/language/`, the button in `src/components/ui/language-button.tsx`, its action in `src/app/bahasa/` |
 | Photos | `src/lib/photos/`, `src/lib/data/photos.ts`, `src/components/photos/`. Limits and results in docs/foto.md |
 | Server, deploys, backups | `deploy/`, `docker-compose.prod.yml` and `src/start.ts`. Explained in docs/deploy.md, tested by `deploy/test/run.sh`. A new place for files or data must be added to `backup` and `restore` in `deploy/laporan` |
 | WhatsApp and reminders | `src/lib/whatsapp/`. `changeReport` queues the notice itself, in the same transaction. Nothing else sends. Which PDF goes out, and whether it may, is `attachment.ts`. Setup in docs/whatsapp.md |

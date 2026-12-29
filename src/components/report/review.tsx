@@ -1,8 +1,9 @@
+import { useT } from "#use-t";
 import clsx from "clsx";
 import { Icon, ITEM_ICON } from "@/components/ui/icons";
 import { Warning } from "@/components/ui/warning";
 import { absensi, change, sensusTotal } from "@/lib/report/calc";
-import { formatFigure, movedText, type Earlier } from "@/lib/report/compare";
+import { formatFigure, movedText, type Earlier, peopleText } from "@/lib/report/compare";
 import { formatNumber } from "@/lib/report/format";
 import type { ItemKey, ReportFigures } from "@/lib/report/types";
 import { WARNING_NAME, type Warning as Check, type WarningField } from "@/lib/report/warnings";
@@ -14,6 +15,7 @@ const REMARKS = { absensi: "absensiRemarks", infaq: "infaqRemarks", sensus: "sen
 
 /** One figure that moved a lot, last month above this month. */
 function Moved({ item, field, figures, previous, monthName }: { item: ItemKey; field: Exclude<WarningField, "absensiSum">; figures: ReportFigures; previous: Earlier; monthName: string }) {
+  const t = useT();
   const c = change(pick(figures, field), pick(previous.figures, field));
   if (!c) return null;
   const kind = field.endsWith("Pct") ? "percent" : "count";
@@ -22,19 +24,19 @@ function Moved({ item, field, figures, previous, monthName }: { item: ItemKey; f
     <>
       <h3 className={styles.checkTitle}>
         <Icon name={ITEM_ICON[item]} />
-        {WARNING_NAME[field]} {movedText(field === "sensusTotal" ? "sensus" : kind, c.to, c.from)}
+        {t(WARNING_NAME[field])} {movedText(field === "sensusTotal" ? "sensus" : kind, c.to, c.from, t)}
       </h3>
       <div className={styles.bars} aria-hidden>
         <span className={styles.barName}>{previous.name}</span>
         <span className={styles.bar}>
           <span data-grow className={styles.barFill} style={{ width: `${(c.from / full) * 100}%` }} />
         </span>
-        <strong className={styles.barValue}>{formatFigure(kind, c.from)}</strong>
+        <strong className={styles.barValue}>{formatFigure(kind, c.from, t)}</strong>
         <span className={styles.barName}>{monthName}</span>
         <span className={styles.bar}>
           <span data-grow className={clsx(styles.barFill, styles.barNow)} style={{ width: `${(c.to / full) * 100}%` }} />
         </span>
-        <strong className={styles.barValue}>{formatFigure(kind, c.to)}</strong>
+        <strong className={styles.barValue}>{formatFigure(kind, c.to, t)}</strong>
       </div>
     </>
   );
@@ -42,6 +44,7 @@ function Moved({ item, field, figures, previous, monthName }: { item: ItemKey; f
 
 /** Everything behind "2 hal perlu Anda lihat", one group per item, with the explanation the kelompok wrote. */
 export function ReviewChecks({ checks, figures, previous, monthName }: { checks: Check[]; figures: ReportFigures; previous: Earlier | null; monthName: string }) {
+  const t = useT();
   const items = [...new Set(checks.map((c) => c.item))];
   const sums = absensi(figures);
   return items.map((item) => {
@@ -54,14 +57,14 @@ export function ReviewChecks({ checks, figures, previous, monthName }: { checks:
             c.field === "absensiSum" ? (
               <Warning key={c.field} title={c.message.replace(/\.$/, "")}>
                 {sums && sums.unrecorded > 0
-                  ? `Dari hadir, terlambat, izin dan tanpa keterangan. Ada ${formatNumber(sums.unrecorded)} orang yang belum tercatat.`
-                  : "Hadir, terlambat, izin dan tanpa keterangan kalau dijumlah lebih dari seluruh jamaah."}
+                  ? t(`Dari hadir, terlambat, izin dan tanpa keterangan. Ada ${formatNumber(sums.unrecorded, t)} orang yang belum tercatat.`, `From present, late, excused and no reason given. ${peopleText(sums.unrecorded, t)} not recorded yet.`)
+                  : t("Hadir, terlambat, izin dan tanpa keterangan kalau dijumlah lebih dari seluruh jamaah.", "Present, late, excused and no reason given add up to more than all members.")}
               </Warning>
             ) : (
               previous && <Moved key={c.field} item={item} field={c.field} figures={figures} previous={previous} monthName={monthName} />
             ),
           )}
-        <Remarks>{remarks ? `Penjelasan: ${remarks}` : "Tidak ada penjelasan yang ditulis."}</Remarks>
+        <Remarks>{remarks ? t(`Penjelasan: ${remarks}`, `Explanation: ${remarks}`) : t("Tidak ada penjelasan yang ditulis.", "No explanation was written.")}</Remarks>
       </section>
     );
   });

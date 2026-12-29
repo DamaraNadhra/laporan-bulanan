@@ -1,3 +1,4 @@
+import { indonesian, type Translate } from "@/lib/language";
 import type { UserLevel, UserRole } from "@/lib/db/schema";
 import { countryCode } from "@/lib/timezones";
 import { baseUsername, freeUsername } from "./username";
@@ -58,7 +59,7 @@ function cells(line: string) {
 }
 
 /** Reads rows of kelompok, role, name and phone, and says for each what is wrong with it. Saves nothing. */
-export function readPaste(text: string, context: PasteContext): PasteRow[] {
+export function readPaste(text: string, context: PasteContext, t: Translate = indonesian): PasteRow[] {
   const desas = context.desa ?? [];
   const taken = new Set(context.accounts.map((a) => a.username));
   const seen = context.accounts.filter((a) => a.active).map((a) => ({ ...a, line: 0 }));
@@ -77,37 +78,38 @@ export function readPaste(text: string, context: PasteContext): PasteRow[] {
     const desa = desas.find((d) => plain(d.name) === plain(where)) ?? (plain(where) === "desa" && desas.length === 1 ? desas[0] : undefined);
     const isDesa = desa !== undefined || plain(where) === "desa";
     const found = context.kelompok.find((k) => plain(k.name) === plain(where) || plain(k.slug) === plain(where));
-    if (!where) errors.push("Kelompok kosong.");
-    else if (isDesa && !desa && desas.length > 1) errors.push(`Tulis nama desanya, misalnya ${desas[0]?.name}.`);
-    else if (!isDesa && !found) errors.push(`Kelompok "${where}" belum ada.`);
+    if (!where) errors.push(t("Kelompok kosong.", "The kelompok is empty."));
+    else if (isDesa && !desa && desas.length > 1) errors.push(t(`Tulis nama desanya, misalnya ${desas[0]?.name}.`, `Write the name of the desa, such as ${desas[0]?.name}.`));
+    else if (!isDesa && !found) errors.push(t(`Kelompok "${where}" belum ada.`, `There is no kelompok "${where}" yet.`));
     const level: UserLevel | null = isDesa ? "desa" : found ? "kelompok" : null;
 
     const role = ROLES[plain(what)] ?? null;
-    if (!what) errors.push("Peran kosong.");
-    else if (!role) errors.push(`Peran "${what}" tidak dikenal.`);
-    else if (isDesa && role !== "ku" && role !== "pengurus") errors.push("Di desa hanya ada KU dan pengurus.");
+    if (!what) errors.push(t("Peran kosong.", "The role is empty."));
+    else if (!role) errors.push(t(`Peran "${what}" tidak dikenal.`, `"${what}" is not a known role.`));
+    else if (isDesa && role !== "ku" && role !== "pengurus") errors.push(t("Di desa hanya ada KU dan pengurus.", "A desa only has a KU and pengurus."));
 
-    if (!name) errors.push("Nama kosong.");
-    else if (name.length > 80) errors.push("Nama terlalu panjang.");
-    if (extra.some(Boolean)) errors.push("Kolomnya lebih dari empat.");
+    if (!name) errors.push(t("Nama kosong.", "The name is empty."));
+    else if (name.length > 80) errors.push(t("Nama terlalu panjang.", "The name is too long."));
+    if (extra.some(Boolean)) errors.push(t("Kolomnya lebih dari empat.", "There are more than four columns."));
 
     const phone = number ? parsePhone(number, countryCode(found?.timezone)) : null;
-    if (number && !phone) errors.push(PHONE_ERROR);
-    if (!number && (role === "penerobos" || role === "ki")) notes.push("Tanpa nomor HP, pesan WhatsApp tidak sampai.");
+    if (number && !phone) errors.push(t(PHONE_ERROR));
+    if (!number && (role === "penerobos" || role === "ki")) notes.push(t("Tanpa nomor HP, pesan WhatsApp tidak sampai.", "Without a phone number, WhatsApp messages do not arrive."));
 
     const kelompokId = found?.id ?? null;
     const desaId = desa?.id ?? null;
     const same = seen.filter(
       (a) => level !== null && a.level === level && a.role === role && a.kelompokId === kelompokId && (a.desaId ?? null) === desaId,
     );
-    const place = (a: { line: number }) => (a.line ? `di baris ${a.line}` : "di daftar akun");
+    const place = (a: { line: number }) => (a.line ? t(`di baris ${a.line}`, `on line ${a.line}`) : t("di daftar akun", "in the list of accounts"));
     const twin = same.find((a) => plain(a.name) === plain(name));
-    if (twin) errors.push(`Sudah ada ${place(twin)}.`);
+    if (twin) errors.push(t(`Sudah ada ${place(twin)}.`, `Already ${place(twin)}.`));
     else if (same[0] && (role === "penerobos" || role === "ki" || role === "ku")) {
-      notes.push(`${isDesa ? (desa?.name ?? "Desa") : found?.name} sudah punya ${role === "penerobos" ? "penerobos" : role.toUpperCase()}: ${same[0].name}.`);
+      const [where, who] = [isDesa ? (desa?.name ?? "Desa") : found?.name, role === "penerobos" ? "penerobos" : role.toUpperCase()];
+      notes.push(t(`${where} sudah punya ${who}: ${same[0].name}.`, `${where} already has a ${who}: ${same[0].name}.`));
     }
     const samePhone = phone ? seen.find((a) => a.phone === phone && a !== twin) : undefined;
-    if (samePhone) notes.push(`Nomor HP sama dengan ${samePhone.name}. Keduanya harus masuk dengan user ID.`);
+    if (samePhone) notes.push(t(`Nomor HP sama dengan ${samePhone.name}. Keduanya harus masuk dengan user ID.`, `Same phone number as ${samePhone.name}. Both have to log in with their user ID.`));
 
     let username: string | null = null;
     if (!errors.length && level && role) {

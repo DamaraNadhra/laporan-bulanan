@@ -52,6 +52,21 @@
   white-space: pre-line;
 }
 
+.words {
+  display: grid;
+  gap: 12px;
+  max-width: 65ch;
+  padding: 0 36px 20px 0;
+}
+
+.words dt {
+  font-weight: 700;
+}
+
+.words dd {
+  margin: 0;
+}
+
 .more {
   margin-top: 24px;
   color: var(--muted);

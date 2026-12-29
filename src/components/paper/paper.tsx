@@ -1,5 +1,6 @@
+import { useT } from "#use-t";
 import type { ReactNode } from "react";
-import { DRAFT_MARK, NO_POINTS } from "@/lib/labels";
+import { ALWAYS_INDONESIAN, DRAFT_MARK, NO_POINTS } from "@/lib/labels";
 import { Icon, type IconName } from "@/components/ui/icons";
 import { Logo } from "@/components/ui/logo";
 import { FitPage } from "./fit-page";
@@ -57,9 +58,22 @@ export function Paper({
   );
 }
 
-/** Holds the pages, with space between them on screen. */
+/** Holds the pages, with space between them on screen. They are in Indonesian for everyone, which someone who reads English is told first. */
 export function Papers({ children }: { children: ReactNode }) {
-  return <div className={styles.papers}>{children}</div>;
+  const t = useT();
+  return (
+    <>
+      {t.lang === "en" && (
+        <p className={styles.language}>
+          <Icon name="circle-question" size={20} />
+          <span>{ALWAYS_INDONESIAN.en}</span>
+        </p>
+      )}
+      <div lang="id" className={styles.papers}>
+        {children}
+      </div>
+    </>
+  );
 }
 
 /** What was counted on the left, what was written on the right. Below each other on a phone. */
@@ -94,7 +108,7 @@ export function Remark({ children }: { children: ReactNode }) {
 
 /** A bullet item: its points, "Belum ada." when there are none, or "Belum diisi". */
 export function Points({ item }: { item: { none: boolean; points: string[] } }) {
-  if (item.none) return <p>{NO_POINTS}.</p>;
+  if (item.none) return <p>{NO_POINTS.id}.</p>;
   if (item.points.length === 0) return <Missing />;
   return (
     <ul className={styles.points}>

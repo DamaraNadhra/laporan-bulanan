@@ -27,7 +27,7 @@ Atkinson Hyperlegible Next, self-hosted, with tabular figures. Titles are 800 we
 
 ## Components (`src/components/ui`)
 
-`AppShell`, `Button` / `ButtonLink` / `SubmitButton`, `TextField`, `PasswordField`, `TextArea`, `NumberField`, `ItemCard` (unfinished), `SummaryLine` (finished), `ProgressDots`, `Warning`, `Tag`, `Sheet`, `Icon`, `Logo`, `SelectField`, `ChoiceField`, `MonthFields`, `Rows` / `Row`, `IconButton`, `Notice`, `CopyButton`, `ActionForm`, `StatusButton`, `Slide`. See them at `/komponen`.
+`AppShell`, `Button` / `ButtonLink` / `SubmitButton`, `TextField`, `PasswordField`, `TextArea`, `NumberField`, `ItemCard` (unfinished), `SummaryLine` (finished), `ProgressDots`, `Warning`, `Tag`, `Sheet`, `Icon`, `Logo`, `SelectField`, `ChoiceField`, `MonthFields`, `Rows` / `Row`, `IconButton`, `Notice`, `CopyButton`, `ActionForm`, `StatusButton`, `Slide`, `LanguageButton`. See them at `/komponen`.
 
 - Icons are Lucide through `Icon`, one stroke weight. Each report item has its own in `ITEM_ICON`.
 - `Sheet` slides up on a phone and is a centred dialog from 800px. Use it for a short decision, not for a form step.
@@ -37,6 +37,8 @@ Atkinson Hyperlegible Next, self-hosted, with tabular figures. Titles are 800 we
 - `ActionForm` keeps what was typed when something is wrong, and says so above its button.
 - A code from a message is one field with wide figures, not six boxes, so a phone can fill it in and pasting works.
 - Touch targets are at least 44px.
+- `LanguageButton` stands at the top right of every page, before the account button. It shows the language in use, as a flag and as ID or EN: a flag alone is not clear to everyone. One tap changes it. The button answers at once and the page follows as a whole, in place and without an entrance: what is typed, open or scrolled stays.
+- The bar of a phone holds the place, the month and two buttons, so the month is short there ("Des 2026", `BarMonth`). When it is still too full, the month goes on two lines before the name of the place does.
 
 ## A4 pages (`src/components/paper`)
 
@@ -115,3 +117,5 @@ Shared motion is in `src/app/motion.css`, with one attribute per job, so a page 
 ## Words
 
 Plain Indonesian, "Anda". A button names what it does ("Kirim ke KI"). An error says what is wrong and what to do next.
+
+English says the same just as plainly, for young people who read it more easily: short sentences, "you", no word that needs a dictionary. Words of the community stay (kelompok, penerobos, KI, infaq). The report itself stays Indonesian, and says so above its pages.

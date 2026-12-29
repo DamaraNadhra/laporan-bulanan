@@ -1,3 +1,4 @@
+import type { Lang } from "@/lib/language";
 import { eq, sql, type AnyColumn, type SQL } from "drizzle-orm";
 import type { NotulenVisibility, ReportStatus, UserLevel, UserRole } from "@/lib/db/schema";
 import type { ReportAction } from "@/lib/report/state";
@@ -19,6 +20,8 @@ export interface Viewer {
   /** The desa this account belongs to, for a kelompok account that of its kelompok. Null for admin. */
   desaId: number | null;
   mustChangePassword: boolean;
+  /** Null until they choose. */
+  language?: Lang | null;
 }
 
 /** What the rules need to know about a kelompok. */
@@ -145,12 +148,12 @@ export function canViewHistory(v: Viewer) {
 
 /** Throws ForbiddenError unless `allowed`. */
 export function assertAllowed(allowed: boolean): asserts allowed {
-  if (!allowed) throw new ForbiddenError("Akun ini tidak boleh melakukan itu.");
+  if (!allowed) throw new ForbiddenError();
 }
 
 /** Throws NotFoundError for another kelompok, so its data looks the same as data that does not exist. */
 export function assertCanViewKelompok(v: Viewer, kelompok: KelompokPlace) {
-  if (!canViewKelompok(v, kelompok)) throw new NotFoundError("Tidak ditemukan.");
+  if (!canViewKelompok(v, kelompok)) throw new NotFoundError();
 }
 
 /** For the `where` of any list with a kelompok column. Add it to every such query. */

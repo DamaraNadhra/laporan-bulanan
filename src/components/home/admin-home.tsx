@@ -1,3 +1,7 @@
+import { getT } from "@/lib/language/server";
+import { BarMonth } from "@/components/report/bar-month";
+import { useT } from "#use-t";
+import { plural } from "@/lib/language";
 import { Fragment } from "react";
 import styles from "@/components/admin/admin.module.css";
 import { ReportRows } from "@/components/admin/report-rows";
@@ -14,11 +18,12 @@ import { getDb } from "@/lib/db/client";
 import type { Viewer } from "@/lib/permissions";
 import { routes } from "@/lib/routes";
 import { getSettings } from "@/lib/settings";
-import { deadlineText, formatDateTime } from "@/lib/time";
+import { deadlineText, formatDateTime, monthLabel } from "@/lib/time";
 import { getWhatsApp } from "@/lib/whatsapp/client";
 import { isConnected } from "@/lib/whatsapp/review-link";
 
 function AttentionRow({ item }: { item: Attention }) {
+  const t = useT();
   switch (item.kind) {
     case "late":
       return (
@@ -26,7 +31,7 @@ function AttentionRow({ item }: { item: Attention }) {
           href={routes.admin.month(item.period.key)}
           icon="calendar-clock"
           tone="danger"
-          name={`${item.reports.length} laporan ${item.period.label} terlambat`}
+          name={t(`${item.reports.length} laporan ${monthLabel(item.period, t)} terlambat`, `${plural(item.reports.length, "report")} for ${monthLabel(item.period, t)} late`)}
           detail={item.reports.map((r) => r.kelompok.name).join(", ")}
         />
       );
@@ -36,8 +41,8 @@ function AttentionRow({ item }: { item: Attention }) {
           href={routes.admin.report(item.report.kelompok.slug, item.report.period.key)}
           icon="lock-open"
           tone="warn"
-          name={`${item.report.kelompok.name} ${item.report.period.label} masih dibuka`}
-          detail="Anda membukanya lagi, dan laporannya belum dikirim ulang."
+          name={t(`${item.report.kelompok.name} ${monthLabel(item.report.period, t)} masih dibuka`, `${item.report.kelompok.name} is still open for ${monthLabel(item.report.period, t)}`)}
+          detail={t("Anda membukanya lagi, dan laporannya belum dikirim ulang.", "You reopened it, and the report has not been sent again.")}
         />
       );
     case "waiting":
@@ -46,23 +51,23 @@ function AttentionRow({ item }: { item: Attention }) {
           href={routes.admin.report(item.report.kelompok.slug, item.report.period.key)}
           icon="clock"
           tone="warn"
-          name={`KI ${item.report.kelompok.name} belum memeriksa`}
+          name={t(`KI ${item.report.kelompok.name} belum memeriksa`, `The KI of ${item.report.kelompok.name} has not checked it yet`)}
           detail={
             item.report.submittedAt &&
-            `Laporan ${item.report.period.label} menunggu sejak ${formatDateTime(item.report.submittedAt, item.report.kelompok.timezone)}`
+            t(`Laporan ${monthLabel(item.report.period, t)} menunggu sejak ${formatDateTime(item.report.submittedAt, item.report.kelompok.timezone, t)}`, `The ${monthLabel(item.report.period, t)} report has been waiting since ${formatDateTime(item.report.submittedAt, item.report.kelompok.timezone, t)}`)
           }
         />
       );
     case "no_kelompok":
-      return <Row href={routes.admin.newKelompok} icon="plus" tone="warn" name="Tambah kelompok pertama" detail="Setelah itu buatkan akunnya." />;
+      return <Row href={routes.admin.newKelompok} icon="plus" tone="warn" name={t("Tambah kelompok pertama", "Add the first kelompok")} detail={t("Setelah itu buatkan akunnya.", "Then create its accounts.")} />;
     case "no_account":
       return (
         <Row
           href={`${routes.admin.newAccount}?kelompok=${item.kelompok.slug}&peran=${item.role}`}
           icon="user-plus"
           tone="warn"
-          name={`${item.kelompok.name} belum punya ${item.role === "ki" ? "KI" : "penerobos"}`}
-          detail="Buatkan akunnya"
+          name={t(`${item.kelompok.name} belum punya ${item.role === "ki" ? "KI" : "penerobos"}`, `${item.kelompok.name} has no ${item.role === "ki" ? "KI" : "penerobos"} yet`)}
+          detail={t("Buatkan akunnya", "Create the account")}
         />
       );
     case "no_phone":
@@ -71,8 +76,8 @@ function AttentionRow({ item }: { item: Attention }) {
           href={routes.admin.accounts}
           icon="users-round"
           tone="warn"
-          name={`${item.count} akun belum punya nomor HP`}
-          detail="Penerobos dan KI tanpa nomor HP tidak mendapat pesan WhatsApp."
+          name={t(`${item.count} akun belum punya nomor HP`, `${plural(item.count, "account has", "accounts have")} no phone number yet`)}
+          detail={t("Penerobos dan KI tanpa nomor HP tidak mendapat pesan WhatsApp.", "A penerobos or KI without a phone number gets no WhatsApp messages.")}
         />
       );
   }
@@ -80,6 +85,7 @@ function AttentionRow({ item }: { item: Attention }) {
 
 /** Where this month stands, what needs admin, and the way to everything admin sets up. */
 export async function AdminHome({ viewer }: { viewer: Viewer }) {
+  const t = await getT();
   const db = getDb();
   const now = new Date();
   const period = await currentPeriod(db, now);
@@ -94,19 +100,19 @@ export async function AdminHome({ viewer }: { viewer: Viewer }) {
   const cutOff = settings.whatsappSending && !(await isConnected(getWhatsApp()));
   const arrived = reports.filter((r) => r.status === "approved").length;
   const title = !kelompok
-    ? "Mulai dengan menambah kelompok"
+    ? t("Mulai dengan menambah kelompok", "Start by adding a kelompok")
     : !period
-      ? "Belum ada bulan yang dibuka"
+      ? t("Belum ada bulan yang dibuka", "No month is open yet")
       : arrived === reports.length
-        ? "Semua laporan sudah masuk"
-        : `${arrived} dari ${reports.length} laporan sudah masuk`;
+        ? t("Semua laporan sudah masuk", "Every report is in")
+        : t(`${arrived} dari ${reports.length} laporan sudah masuk`, `${arrived} of ${reports.length} reports are in`);
   return (
     <AppShell
-      left="Admin"
-      right={period?.label}
+      left={t("Admin", "Admin")}
+      right={period && <BarMonth month={period} />}
       account={await getAccount(db, viewer)}
       title={title}
-      lead={period ? deadlineText(period.deadlineAt, now) : await firstMonthText(db, now)}
+      lead={period ? deadlineText(period.deadlineAt, now, t) : await firstMonthText(db, now, t)}
       leadIcon="calendar-clock"
       wide
     >
@@ -114,15 +120,15 @@ export async function AdminHome({ viewer }: { viewer: Viewer }) {
         <div data-enter="each" className={styles.groups}>
           {(attention.length > 0 || heldPhotos > 0 || cutOff || settings.systemLocked) && (
             <section>
-              <h2 className={styles.heading}>Perlu perhatian</h2>
+              <h2 className={styles.heading}>{t("Perlu perhatian", "Needs attention")}</h2>
               <Rows>
                 {settings.systemLocked && (
                   <Row
                     href={routes.admin.settings}
                     icon="lock"
                     tone="danger"
-                    name="Sistem sedang dikunci"
-                    detail="Selain admin, semua orang hanya bisa melihat. Buka kuncinya di Pengaturan."
+                    name={t("Sistem sedang dikunci", "The system is locked")}
+                    detail={t("Selain admin, semua orang hanya bisa melihat. Buka kuncinya di Pengaturan.", "Everyone but admin can only look. Unlock it in Settings.")}
                   />
                 )}
                 {cutOff && (
@@ -130,8 +136,8 @@ export async function AdminHome({ viewer }: { viewer: Viewer }) {
                     href={routes.admin.whatsapp}
                     icon="link"
                     tone="danger"
-                    name="WhatsApp tidak tersambung"
-                    detail="Pesan menunggu paling lama sehari, lalu gagal."
+                    name={t("WhatsApp tidak tersambung", "WhatsApp is not connected")}
+                    detail={t("Pesan menunggu paling lama sehari, lalu gagal.", "Messages wait for up to a day, then fail.")}
                   />
                 )}
                 {heldPhotos > 0 && (
@@ -139,8 +145,8 @@ export async function AdminHome({ viewer }: { viewer: Viewer }) {
                     href={routes.admin.photos}
                     icon="image"
                     tone="warn"
-                    name={`${heldPhotos} foto menunggu keputusan Anda`}
-                    detail="Pemeriksaan otomatis tidak yakin."
+                    name={t(`${heldPhotos} foto menunggu keputusan Anda`, `${plural(heldPhotos, "photo is", "photos are")} waiting for your decision`)}
+                    detail={t("Pemeriksaan otomatis tidak yakin.", "The automatic check is not sure.")}
                   />
                 )}
                 {attention.map((item, i) => (
@@ -151,7 +157,7 @@ export async function AdminHome({ viewer }: { viewer: Viewer }) {
           )}
           {period && reports.length > 0 && (
             <section>
-              <h2 className={styles.heading}>Laporan {period.label}</h2>
+              <h2 className={styles.heading}>{t(`Laporan ${monthLabel(period, t)}`, `${monthLabel(period, t)} reports`)}</h2>
               <ReportRows reports={reports} desas={desas} />
             </section>
           )}
@@ -162,14 +168,14 @@ export async function AdminHome({ viewer }: { viewer: Viewer }) {
                   <Row
                     href={routes.desaStatus(period.key, several ? d.slug : undefined)}
                     icon="chart-column"
-                    name={several ? `Papan ${d.name}` : "Papan desa"}
-                    detail="Semua kelompok dalam satu lembar, dan laporan desa"
+                    name={several ? t(`Papan ${d.name}`, `${d.name} board`) : t("Papan desa", "Desa board")}
+                    detail={t("Semua kelompok dalam satu lembar, dan laporan desa", "Every kelompok on one sheet, and the desa report")}
                   />
                   <Row
                     href={routes.desaPeriods(several ? d.slug : undefined)}
                     icon="file-text"
-                    name={several ? `Laporan beberapa bulan ${d.name}` : "Laporan beberapa bulan"}
-                    detail="Kuartal, semester, sejak Januari, atau pilih sendiri"
+                    name={several ? t(`Laporan beberapa bulan ${d.name}`, `${d.name} report over several months`) : t("Laporan beberapa bulan", "Report over several months")}
+                    detail={t("Kuartal, semester, sejak Januari, atau pilih sendiri", "Quarter, half-year, since January, or choose your own")}
                   />
                 </Fragment>
               ))}
@@ -177,21 +183,21 @@ export async function AdminHome({ viewer }: { viewer: Viewer }) {
           )}
         </div>
         <section data-enter="each">
-          <h2 className={styles.heading}>Atur</h2>
+          <h2 className={styles.heading}>{t("Atur", "Manage")}</h2>
           <Rows>
-            <Row href={routes.admin.accounts} icon="users-round" name="Akun" detail={`${accounts} akun terdaftar`} />
-            <Row href={routes.admin.kelompok} icon="map-pin" name={several ? "Desa dan kelompok" : "Kelompok"} detail={`${several ? `${desas.length} desa, ` : ""}${kelompok} kelompok`} />
-            <Row href={routes.admin.months} icon="calendar-clock" name="Bulan" detail="Batas kirim, tutup, dan buka lagi" />
-            <Row href={routes.notulen} icon="file-text" name="Notulen" detail="Baca dan unggah PDF" />
-            <Row href={routes.admin.faq} icon="circle-question" name="Tanya jawab (FAQ)" detail="Tulis, urutkan, dan sembunyikan" />
-            <Row href={routes.admin.whatsapp} icon="send" name="WhatsApp" detail="Nomor pengirim, pesan uji, dan catatan pesan" />
-            <Row href={routes.admin.photos} icon="image" name="Foto" detail="Yang ditahan, diterima, dan ditolak" />
-            <Row href={routes.admin.history} icon="history" name="Riwayat" detail="Siapa melakukan apa" />
+            <Row href={routes.admin.accounts} icon="users-round" name={t("Akun", "Accounts")} detail={t(`${accounts} akun terdaftar`, `${plural(accounts, "account")} in use`)} />
+            <Row href={routes.admin.kelompok} icon="map-pin" name={several ? t("Desa dan kelompok", "Desa and kelompok") : t("Kelompok", "Kelompok")} detail={t(`${several ? `${desas.length} desa, ` : ""}${kelompok} kelompok`, `${several ? `${desas.length} desa, ` : ""}${kelompok} kelompok`)} />
+            <Row href={routes.admin.months} icon="calendar-clock" name={t("Bulan", "Months")} detail={t("Batas kirim, tutup, dan buka lagi", "Deadline, close and reopen")} />
+            <Row href={routes.notulen} icon="file-text" name={t("Notulen", "Notulen")} detail={t("Baca dan unggah PDF", "Read and upload PDFs")} />
+            <Row href={routes.admin.faq} icon="circle-question" name={t("Tanya jawab (FAQ)", "Questions and answers (FAQ)")} detail={t("Tulis, urutkan, dan sembunyikan", "Write, sort and hide")} />
+            <Row href={routes.admin.whatsapp} icon="send" name="WhatsApp" detail={t("Nomor pengirim, pesan uji, dan catatan pesan", "Sending number, test message and message log")} />
+            <Row href={routes.admin.photos} icon="image" name={t("Foto", "Photos")} detail={t("Yang ditahan, diterima, dan ditolak", "Held, accepted and refused")} />
+            <Row href={routes.admin.history} icon="history" name={t("Riwayat", "History")} detail={t("Siapa melakukan apa", "Who did what")} />
             <Row
               href={routes.admin.settings}
               icon="settings"
-              name="Pengaturan"
-              detail={`Kunci sistem, ${settings.defaultPasswordPattern ? "pola kata sandi terisi" : "pola kata sandi belum diisi"}, WhatsApp ${settings.whatsappSending ? "menyala" : "mati"}`}
+              name={t("Pengaturan", "Settings")}
+              detail={t(`Kunci sistem, ${settings.defaultPasswordPattern ? "pola kata sandi terisi" : "pola kata sandi belum diisi"}, WhatsApp ${settings.whatsappSending ? "menyala" : "mati"}`, `System lock, ${settings.defaultPasswordPattern ? "password pattern set" : "no password pattern yet"}, WhatsApp ${settings.whatsappSending ? "on" : "off"}`)}
             />
           </Rows>
         </section>

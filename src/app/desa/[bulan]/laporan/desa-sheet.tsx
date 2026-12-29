@@ -99,13 +99,13 @@ export function DesaPaper({ content }: { content: DesaSheetContent }) {
               )}
               {BULLET_SECTIONS.map((section) => (
                 <section key={section}>
-                  <PaperHeading icon={ITEM_ICON[section]}>{ITEM_LABEL[section]}</PaperHeading>
+                  <PaperHeading icon={ITEM_ICON[section]}>{ITEM_LABEL[section].id}</PaperHeading>
                   <MergedPoints wide points={mergePoints(sources, section)} />
                 </section>
               ))}
               {extra.length > 0 && (
                 <section>
-                  <PaperHeading icon={ITEM_ICON[EXTRA_ITEM]}>{ITEM_LABEL[EXTRA_ITEM]}</PaperHeading>
+                  <PaperHeading icon={ITEM_ICON[EXTRA_ITEM]}>{ITEM_LABEL[EXTRA_ITEM].id}</PaperHeading>
                   <MergedPoints wide points={extra} />
                 </section>
               )}

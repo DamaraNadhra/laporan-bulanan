@@ -1,8 +1,9 @@
-import type { Metadata } from "next";
+import { titled } from "@/lib/language/server";
+import { both } from "@/lib/language";
 import { notFound } from "next/navigation";
 import { Gallery } from "./gallery";
 
-export const metadata: Metadata = { title: "Komponen" };
+export const generateMetadata = titled(both("Komponen", "Components"));
 export const dynamic = "force-dynamic";
 
 /** Every base component with example values, for people building pages. Development only. */

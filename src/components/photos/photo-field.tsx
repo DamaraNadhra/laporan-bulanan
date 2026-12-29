@@ -1,5 +1,7 @@
 "use client";
 
+import { useT } from "#use-t";
+import { both, type Text } from "@/lib/language";
 import { useRouter } from "next/navigation";
 import { useRef, useState, useTransition } from "react";
 import { describePhotoAction, removePhotoAction, type ReportAddress } from "@/app/laporan/[kelompok]/[bulan]/foto/actions";
@@ -21,13 +23,22 @@ interface Upload {
   name: string;
   /** 0 to 1 while sending, null while the server checks the photo. */
   sent: number | null;
-  error: string | null;
+  error: Text | null;
 }
 
 const REFUSED = {
-  explicit: "Foto ini ditolak otomatis karena tampak memuat ketelanjangan. Fotonya tidak disimpan.",
-  gore: "Foto ini ditolak otomatis karena tampak memuat darah atau luka. Fotonya tidak disimpan.",
+  explicit: both("Foto ini ditolak otomatis karena tampak memuat ketelanjangan. Fotonya tidak disimpan.", "This photo was refused automatically because it seems to show nudity. It was not kept."),
+  gore: both("Foto ini ditolak otomatis karena tampak memuat darah atau luka. Fotonya tidak disimpan.", "This photo was refused automatically because it seems to show blood or a wound. It was not kept."),
 };
+
+const NOT_SENT = both("Foto belum terkirim. Coba lagi.", "The photo was not sent. Try again.");
+
+/** An upload that failed, with what to tell the person. */
+class UploadError extends Error {
+  constructor(readonly text: Text) {
+    super(text.id);
+  }
+}
 
 /** Sends one file and follows its progress, which `fetch` cannot do. */
 function send(url: string, file: File, onProgress: (part: number | null) => void): Promise<UploadResult> {
@@ -37,14 +48,14 @@ function send(url: string, file: File, onProgress: (part: number | null) => void
     request.setRequestHeader("content-type", "application/octet-stream");
     request.setRequestHeader("x-nama", encodeURIComponent(file.name));
     request.upload.onprogress = (e) => onProgress(e.lengthComputable && e.loaded < e.total ? e.loaded / e.total : null);
-    request.onerror = () => reject(new Error("Sambungan terputus. Pilih fotonya lagi."));
+    request.onerror = () => reject(new UploadError(both("Sambungan terputus. Pilih fotonya lagi.", "The connection dropped. Choose the photo again.")));
     request.onload = () => {
       try {
         const body = JSON.parse(request.responseText);
         if (request.status === 200) resolve(body);
-        else reject(new Error(body.error));
+        else reject(new UploadError(body.error));
       } catch {
-        reject(new Error("Foto belum terkirim. Coba lagi."));
+        reject(new UploadError(NOT_SENT));
       }
     };
     request.send(file);
@@ -53,6 +64,7 @@ function send(url: string, file: File, onProgress: (part: number | null) => void
 
 /** Adding, describing and removing photos while a report is being filled in. */
 export function PhotoField({ address, photos }: { address: ReportAddress; photos: PhotoView[] }) {
+  const t = useT();
   const router = useRouter();
   const input = useRef<HTMLInputElement>(null);
   const [uploads, setUploads] = useState<Upload[]>([]);
@@ -69,9 +81,9 @@ export function PhotoField({ address, photos }: { address: ReportAddress; photos
       key: randomId(),
       error:
         file.size > MAX_PHOTO_BYTES
-          ? "Lebih dari 10 MB. Pilih foto yang lebih kecil."
+          ? both("Lebih dari 10 MB. Pilih foto yang lebih kecil.", "Over 10 MB. Choose a smaller photo.")
           : i >= left
-            ? `Paling banyak ${MAX_PHOTOS} foto per laporan.`
+            ? both(`Paling banyak ${MAX_PHOTOS} foto per laporan.`, `At most ${MAX_PHOTOS} photos per report.`)
             : null,
     }));
     setUploads((all) => [
@@ -90,7 +102,7 @@ export function PhotoField({ address, photos }: { address: ReportAddress; photos
           router.refresh();
         }
       } catch (failure) {
-        update(key, { error: failure instanceof Error ? failure.message : "Foto belum terkirim. Coba lagi." });
+        update(key, { error: failure instanceof UploadError ? failure.text : NOT_SENT });
       }
     }
   }
@@ -110,10 +122,10 @@ export function PhotoField({ address, photos }: { address: ReportAddress; photos
             .filter((u) => u.error === null)
             .map((u) => (
               <li key={u.key} className={styles.waiting}>
-                <span className={styles.bar} role="progressbar" aria-label={`Mengirim ${u.name}`} aria-valuenow={Math.round((u.sent ?? 1) * 100)}>
+                <span className={styles.bar} role="progressbar" aria-label={t(`Mengirim ${u.name}`, `Sending ${u.name}`)} aria-valuenow={Math.round((u.sent ?? 1) * 100)}>
                   <span style={{ transform: `scaleX(${u.sent ?? 1})` }} />
                 </span>
-                {u.sent === null ? "Sedang diperiksa" : u.sent === 0 ? "Menunggu" : "Mengirim"}
+                {u.sent === null ? t("Sedang diperiksa", "Being checked") : u.sent === 0 ? t("Menunggu", "Waiting") : t("Mengirim", "Sending")}
               </li>
             ))}
         </ul>
@@ -127,9 +139,9 @@ export function PhotoField({ address, photos }: { address: ReportAddress; photos
             <p>
               <strong>{u.name}</strong>
               <br />
-              {u.error}
+              {u.error && t(u.error)}
             </p>
-            <button type="button" className={styles.dismiss} aria-label="Tutup" onClick={() => setUploads((all) => all.filter((x) => x.key !== u.key))}>
+            <button type="button" className={styles.dismiss} aria-label={t("Tutup", "Close")} onClick={() => setUploads((all) => all.filter((x) => x.key !== u.key))}>
               <Icon name="x" />
             </button>
           </div>
@@ -141,7 +153,7 @@ export function PhotoField({ address, photos }: { address: ReportAddress; photos
         accept={PHOTO_ACCEPT}
         multiple
         hidden
-        aria-label="Pilih foto"
+        aria-label={t("Pilih foto", "Choose photos")}
         onChange={(e) => {
           const files = [...(e.target.files ?? [])];
           e.target.value = "";
@@ -151,14 +163,17 @@ export function PhotoField({ address, photos }: { address: ReportAddress; photos
       {left > 0 ? (
         <button type="button" className={styles.add} onClick={() => input.current?.click()}>
           <Icon name="camera" />
-          Tambah foto
+          {t("Tambah foto", "Add a photo")}
         </button>
       ) : (
-        <p className={styles.hint}>Sudah {MAX_PHOTOS} foto, jumlah paling banyak.</p>
+        <p className={styles.hint}>{t(`Sudah ${MAX_PHOTOS} foto, jumlah paling banyak.`, `There are ${MAX_PHOTOS} photos, which is the most you can add.`)}</p>
       )}
-      <p className={styles.hint}>Boleh dikosongkan. Paling banyak {MAX_PHOTOS} foto, 10 MB per foto. Data lokasi dihapus otomatis.{photos.length > 0 && " Tekan foto untuk memberi keterangan."}</p>
+      <p className={styles.hint}>
+        {t(`Boleh dikosongkan. Paling banyak ${MAX_PHOTOS} foto, 10 MB per foto. Data lokasi dihapus otomatis.`, `May be left empty. At most ${MAX_PHOTOS} photos, 10 MB each. Location data is removed automatically.`)}
+        {photos.length > 0 && ` ${t("Tekan foto untuk memberi keterangan.", "Press a photo to write a caption.")}`}
+      </p>
 
-      <Sheet title="Foto" open={open !== null} onOpenChange={(next) => !next && setOpen(null)}>
+      <Sheet title={t("Foto", "Photos")} open={open !== null} onOpenChange={(next) => !next && setOpen(null)}>
         {open && <PhotoEditor key={open.id} address={address} photo={open} onDone={() => setOpen(null)} />}
       </Sheet>
     </div>
@@ -166,11 +181,12 @@ export function PhotoField({ address, photos }: { address: ReportAddress; photos
 }
 
 function PhotoEditor({ address, photo, onDone }: { address: ReportAddress; photo: PhotoView; onDone: () => void }) {
+  const t = useT();
   const [caption, setCaption] = useState(photo.caption ?? "");
   const [item, setItem] = useState<ItemKey | "">(photo.item ?? "");
-  const [error, setError] = useState<string | null>(null);
+  const [error, setError] = useState<Text | null>(null);
   const [pending, start] = useTransition();
-  const run = (action: () => Promise<string | null>) =>
+  const run = (action: () => Promise<Text | null>) =>
     start(async () => {
       const problem = await action();
       setError(problem);
@@ -186,25 +202,25 @@ function PhotoEditor({ address, photo, onDone }: { address: ReportAddress; photo
     >
       <PhotoTile photo={photo} large />
       <TextField
-        label="Keterangan"
+        label={t("Keterangan", "Caption")}
         optional
         value={caption}
         onChange={(e) => setCaption(e.target.value)}
         maxLength={MAX_CAPTION}
-        placeholder="Misalnya: rak buku baru"
-        error={error}
+        placeholder={t("Misalnya: rak buku baru", "For example: new bookshelves")}
+        error={error && t(error)}
       />
       <SelectField
-        label="Bagian laporan"
+        label={t("Bagian laporan", "Part of the report")}
         value={item}
         onChange={(e) => setItem(e.target.value as ItemKey | "")}
-        options={[{ value: "", label: "Umum" }, ...ALL_ITEMS.map((value) => ({ value, label: ITEM_LABEL[value] }))]}
+        options={[{ value: "", label: t("Umum", "General") }, ...ALL_ITEMS.map((value) => ({ value, label: t(ITEM_LABEL[value]) }))]}
       />
       <Button type="submit" disabled={pending}>
-        {pending ? "Sebentar" : "Simpan"}
+        {pending ? t("Sebentar", "One moment") : t("Simpan", "Save")}
       </Button>
       <Button tone="quiet" disabled={pending} onClick={() => run(() => removePhotoAction(address, photo.id))}>
-        Hapus foto ini
+        {t("Hapus foto ini", "Delete this photo")}
       </Button>
     </form>
   );

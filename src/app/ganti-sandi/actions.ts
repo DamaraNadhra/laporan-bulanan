@@ -1,5 +1,6 @@
 "use server";
 
+import { both, type Text } from "@/lib/language";
 import { redirect } from "next/navigation";
 import { changeOwnPassword, skipPasswordPrompt } from "@/lib/auth/account";
 import { requireViewer, sessionToken } from "@/lib/auth/current";
@@ -8,7 +9,7 @@ import { messageFor } from "@/lib/errors";
 import { RETURN_PARAM, routes, safePath } from "@/lib/routes";
 
 export interface PasswordState {
-  error: string | null;
+  error: Text | null;
   done: boolean;
 }
 
@@ -16,7 +17,7 @@ export async function changePasswordAction(_: PasswordState, form: FormData): Pr
   const viewer = await requireViewer({ allowPasswordPrompt: true });
   const next = String(form.get("next") ?? "");
   if (next !== String(form.get("repeat") ?? "")) {
-    return { error: "Kata sandi baru dan ulangannya tidak sama.", done: false };
+    return { error: both("Kata sandi baru dan ulangannya tidak sama.", "The new password and its repeat are not the same."), done: false };
   }
   try {
     await changeOwnPassword(getDb(), viewer, {

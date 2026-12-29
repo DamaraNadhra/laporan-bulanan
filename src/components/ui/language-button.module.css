@@ -1,0 +1,65 @@
+.button {
+  position: relative;
+  display: flex;
+  align-items: center;
+  flex: none;
+  gap: 6px;
+  min-width: 44px;
+  height: 44px;
+  padding-inline: 6px;
+  border-radius: var(--radius-small);
+  color: var(--paper);
+  font-size: var(--text-small);
+  font-weight: 700;
+  line-height: 1;
+  transition: var(--respond);
+}
+
+.button:active {
+  transform: scale(0.94);
+}
+
+.flag {
+  flex: none;
+  border-radius: 3px;
+  /* Holds the edge of a flag that is as dark as the ground. */
+  box-shadow: 0 0 0 1px var(--on-deep);
+}
+
+/* ID and EN take the same room, so nothing beside it moves. */
+.flag + span {
+  min-width: 1.4em;
+}
+
+.spoken {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: clip;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .button:hover {
+    background: var(--deep-press);
+  }
+}
+
+@media (max-width: 399px) {
+  .button {
+    gap: 4px;
+    padding-inline: 2px;
+  }
+
+  .flag {
+    width: 21px;
+    height: 14px;
+  }
+}
+
+@media print {
+  .button {
+    display: none;
+  }
+}

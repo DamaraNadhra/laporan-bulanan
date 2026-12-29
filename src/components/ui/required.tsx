@@ -1,3 +1,4 @@
+import { useT } from "#use-t";
 import clsx from "clsx";
 import styles from "./required.module.css";
 
@@ -6,22 +7,25 @@ import styles from "./required.module.css";
  * is for the ones that may not: a list to pick from, a group of choices and a file.
  */
 export function RequiredMark({ spoken = false }: { spoken?: boolean }) {
+  const t = useT();
   return (
-    <span className={clsx(styles.mark, styles.behind)} {...(spoken ? { role: "img", "aria-label": "wajib diisi" } : { "aria-hidden": true })}>
+    <span className={clsx(styles.mark, styles.behind)} {...(spoken ? { role: "img", "aria-label": t("wajib diisi", "required") } : { "aria-hidden": true })}>
       *
     </span>
   );
 }
 
 export function OptionalMark() {
-  return <span className={styles.optional}> (boleh dikosongkan)</span>;
+  const t = useT();
+  return <span className={styles.optional}> {t("(boleh dikosongkan)", "(may be left empty)")}</span>;
 }
 
 /** What the asterisk means, for the start of a form. */
 export function RequiredText() {
+  const t = useT();
   return (
     <>
-      <span className={styles.mark}>*</span> wajib diisi
+      <span className={styles.mark}>*</span> {t("wajib diisi", "required")}
     </>
   );
 }

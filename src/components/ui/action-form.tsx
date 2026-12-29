@@ -1,5 +1,6 @@
 "use client";
 
+import { useT } from "#use-t";
 import { useActionState, type ReactNode } from "react";
 import type { FormState } from "@/lib/form-state";
 import { NOT_SENT } from "@/lib/form-state";
@@ -18,8 +19,8 @@ export type FormAction = (state: FormState, form: FormData) => Promise<FormState
 export function ActionForm({
   action,
   submit,
-  pending = "Sedang menyimpan",
-  saved = "Tersimpan",
+  pending,
+  saved,
   icon,
   tone,
   children,
@@ -33,6 +34,7 @@ export function ActionForm({
   tone?: ComponentProps<typeof Button>["tone"];
   children?: ReactNode;
 }) {
+  const t = useT();
   const [state, run] = useActionState(action, NOT_SENT);
   return (
     // React empties a form after its action. Someone who made a mistake should not have to type it all again.
@@ -40,12 +42,12 @@ export function ActionForm({
       <RequiredNote />
       {children}
       {state.error && (
-        <Warning title="Belum tersimpan" tone="danger">
-          {state.error}
+        <Warning title={t("Belum tersimpan", "Not saved")} tone="danger">
+          {t(state.error)}
         </Warning>
       )}
-      {!state.error && state.saved > 0 && <Notice title={saved} />}
-      <SubmitButton pendingLabel={pending} icon={icon} tone={tone}>
+      {!state.error && state.saved > 0 && <Notice title={saved ?? t("Tersimpan", "Saved")} />}
+      <SubmitButton pendingLabel={pending ?? t("Sedang menyimpan", "Saving")} icon={icon} tone={tone}>
         {submit}
       </SubmitButton>
     </form>

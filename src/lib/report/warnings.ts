@@ -1,6 +1,8 @@
 import { absensi, change, sensusTotal } from "./calc";
 import { ABSENSI_FIELDS, type AbsensiField, type ReportFigures } from "./types";
 import { changeText } from "./compare";
+import { both, indonesian, type Text, type Translate } from "@/lib/language";
+import { FIGURE_LABEL } from "@/lib/labels";
 import { formatNumber, formatPercent } from "./format";
 
 /** When "Coba cek lagi" appears. It never blocks. */
@@ -24,15 +26,15 @@ export interface Warning {
 }
 
 /** How a warning names its figure. */
-export const WARNING_NAME: Record<Exclude<WarningField, "absensiSum">, string> = {
-  totalJamaah: "Total jamaah",
-  hadirPct: "Hadir",
-  terlambatPct: "Terlambat",
-  izinPct: "Izin",
-  tanpaKeteranganPct: "Tanpa keterangan",
-  wajibInfaq: "Wajib infaq",
-  infaqPct: "Infaq",
-  sensusTotal: "Total sensus",
+export const WARNING_NAME: Record<Exclude<WarningField, "absensiSum">, Text> = {
+  totalJamaah: FIGURE_LABEL.totalJamaah,
+  hadirPct: FIGURE_LABEL.hadirPct,
+  terlambatPct: FIGURE_LABEL.terlambatPct,
+  izinPct: FIGURE_LABEL.izinPct,
+  tanpaKeteranganPct: FIGURE_LABEL.tanpaKeteranganPct,
+  wajibInfaq: both("Wajib infaq", "Members who must give infaq"),
+  infaqPct: FIGURE_LABEL.infaqPct,
+  sensusTotal: both("Total sensus", "Census total"),
 };
 
 /**
@@ -42,6 +44,7 @@ export const WARNING_NAME: Record<Exclude<WarningField, "absensiSum">, string> =
 export function warnings(
   current: ReportFigures,
   previous: { figures: ReportFigures; monthName: string } | null,
+  t: Translate = indonesian,
 ): Warning[] {
   const found: Warning[] = [];
   const last = previous?.figures;
@@ -50,21 +53,25 @@ export function warnings(
     const c = change(now, before);
     if (!c || Math.abs(c.diff) < WARNING_LIMITS.countPeople) return;
     if (c.percent !== null && Math.abs(c.percent) < WARNING_LIMITS.countPercent) return;
-    const verb = c.direction === "up" ? "naik" : "turun";
+    const [name, size, from, month] = [t(WARNING_NAME[field]), formatNumber(Math.abs(c.diff), t), formatNumber(c.from, t), previous?.monthName];
+    const moved = changeText("sensus", now, before, t);
     const message =
       field === "sensusTotal"
-        ? `${WARNING_NAME[field]} ${changeText("sensus", now, before)} dari ${formatNumber(c.from)} jiwa di ${previous?.monthName}.`
-        : `${WARNING_NAME[field]} ${verb} ${formatNumber(Math.abs(c.diff))} orang dari ${previous?.monthName} (${formatNumber(c.from)}).`;
+        ? t(`${name} ${moved} dari ${from} jiwa di ${month}.`, `${name} ${moved} from ${from} people in ${month}.`)
+        : t(`${name} ${c.direction === "up" ? "naik" : "turun"} ${size} orang dari ${month} (${from}).`, `${name}: ${c.direction === "up" ? "up" : "down"} ${size} people from ${month} (${from}).`);
     found.push({ item, field, message });
   };
   const percent = (item: Warning["item"], field: AbsensiField | "infaqPct") => {
     const c = change(current[field], last?.[field]);
     if (!c || Math.abs(c.diff) < WARNING_LIMITS.percentPoints) return;
-    const verb = c.direction === "up" ? "naik" : "turun";
+    const [name, size, from, month] = [t(WARNING_NAME[field]), formatPercent(Math.abs(c.diff), t, ""), formatPercent(c.from, t), previous?.monthName];
     found.push({
       item,
       field,
-      message: `${WARNING_NAME[field]} ${verb} ${formatPercent(Math.abs(c.diff), "")} poin dari ${previous?.monthName} (${formatPercent(c.from)}).`,
+      message: t(
+        `${name} ${c.direction === "up" ? "naik" : "turun"} ${size} poin dari ${month} (${from}).`,
+        `${name}: ${c.direction === "up" ? "up" : "down"} ${size} points from ${month} (${from}).`,
+      ),
     });
   };
 
@@ -73,14 +80,15 @@ export function warnings(
 
   const a = absensi(current);
   if (a && a.total > 0 && Math.abs(a.recordedPct - 100) > WARNING_LIMITS.absensiSum) {
-    const gap = Math.abs(a.recordedPct - 100);
+    const gap = formatPercent(Math.abs(a.recordedPct - 100), t);
+    const sum = formatPercent(a.recordedPct, t);
     found.push({
       item: "absensi",
       field: "absensiSum",
       message:
         a.recordedPct < 100
-          ? `Jumlahnya baru ${formatPercent(a.recordedPct)}, kurang ${formatPercent(gap)}.`
-          : `Jumlahnya ${formatPercent(a.recordedPct)}, lebih ${formatPercent(gap)}.`,
+          ? t(`Jumlahnya baru ${sum}, kurang ${gap}.`, `They add up to only ${sum}, ${gap} short.`)
+          : t(`Jumlahnya ${sum}, lebih ${gap}.`, `They add up to ${sum}, ${gap} too much.`),
     });
   }
 

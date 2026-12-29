@@ -1,5 +1,7 @@
 "use client";
 
+import type { Translate } from "@/lib/language";
+import { useT } from "#use-t";
 import clsx from "clsx";
 import Link from "next/link";
 import { useState } from "react";
@@ -7,7 +9,8 @@ import { Icon } from "@/components/ui/icons";
 import { Sheet } from "@/components/ui/sheet";
 import { Slide } from "@/components/ui/slide";
 import { isEditable, type ReportState } from "@/lib/report/state";
-import { monthLabel, monthName, parseMonthKey } from "@/lib/time";
+import { monthName, parseMonthKey } from "@/lib/time";
+import { BarMonth } from "./bar-month";
 import styles from "./month-picker.module.css";
 
 export interface MonthChoice {
@@ -20,15 +23,16 @@ export interface MonthChoice {
   progress?: string;
 }
 
-function status({ state, progress }: MonthChoice) {
-  if (state === "submitted") return "Di KI";
-  if (state === "approved") return "Disetujui";
-  if (state === "closed") return "Ditutup";
+function status({ state, progress }: MonthChoice, t: Translate) {
+  if (state === "submitted") return t("Di KI", "With the KI");
+  if (state === "approved") return t("Disetujui", "Approved");
+  if (state === "closed") return t("Ditutup", "Closed");
   return progress;
 }
 
 /** One year, with the way to the years beside it. */
 export function YearTurner({ year, years, onTurn }: { year: number; years: number[]; onTurn: (year: number) => void }) {
+  const t = useT();
   const turn = (to: number, label: string, icon: "chevron-left" | "chevron-right") => (
     <button type="button" className={styles.turn} disabled={!years.includes(to)} onClick={() => onTurn(to)} aria-label={`${label}, ${to}`}>
       <Icon name={icon} />
@@ -36,20 +40,21 @@ export function YearTurner({ year, years, onTurn }: { year: number; years: numbe
   );
   return (
     <div className={styles.year}>
-      {turn(year - 1, "Tahun sebelumnya", "chevron-left")}
+      {turn(year - 1, t("Tahun sebelumnya", "Previous year"), "chevron-left")}
       <strong aria-live="polite">{year}</strong>
-      {turn(year + 1, "Tahun berikutnya", "chevron-right")}
+      {turn(year + 1, t("Tahun berikutnya", "Next year"), "chevron-right")}
     </div>
   );
 }
 
 /** The twelve months of a year. Only months that have begun lead somewhere. */
 export function MonthGrid({ year, current, months, onPick }: { year: number; current: string; months: MonthChoice[]; onPick?: () => void }) {
+  const t = useT();
   return (
     <ul className={styles.months}>
       {Array.from({ length: 12 }, (_, i) => {
         const choice = months.find((m) => m.key === `${year}-${String(i + 1).padStart(2, "0")}`);
-        const name = <strong>{monthName(i + 1)}</strong>;
+        const name = <strong>{monthName(i + 1, t)}</strong>;
         if (!choice) {
           return (
             <li key={i} className={clsx(styles.month, styles.none)}>
@@ -67,7 +72,7 @@ export function MonthGrid({ year, current, months, onPick }: { year: number; cur
               data-nav={choice.key < current ? "back" : "forward"}
             >
               {name}
-              <span className={clsx(choice.state && isEditable(choice.state) && styles.open)}>{status(choice)}</span>
+              <span className={clsx(choice.state && isEditable(choice.state) && styles.open)}>{status(choice, t)}</span>
             </Link>
           </li>
         );
@@ -80,6 +85,7 @@ export const yearsOf = (months: MonthChoice[]) => [...new Set(months.map((m) => 
 
 /** The month in the green bar. Opens every month so far, one year at a time. */
 export function MonthPicker({ current, months }: { current: string; months: MonthChoice[] }) {
+  const t = useT();
   const chosen = parseMonthKey(current);
   const years = yearsOf(months);
   const [year, setYear] = useState(chosen?.year ?? years.at(-1) ?? 0);
@@ -87,7 +93,7 @@ export function MonthPicker({ current, months }: { current: string; months: Mont
   if (!chosen) return null;
   return (
     <Sheet
-      title="Pilih bulan"
+      title={t("Pilih bulan", "Choose a month")}
       open={open}
       onOpenChange={(next) => {
         setOpen(next);
@@ -95,7 +101,7 @@ export function MonthPicker({ current, months }: { current: string; months: Mont
       }}
       trigger={
         <button type="button" className={styles.trigger}>
-          {monthLabel(chosen)}
+          <BarMonth month={chosen} />
           <Icon name="chevron-down" size={20} />
         </button>
       }

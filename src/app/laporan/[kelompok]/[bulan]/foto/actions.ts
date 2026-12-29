@@ -1,5 +1,6 @@
 "use server";
 
+import { both, type Text } from "@/lib/language";
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { requireViewer } from "@/lib/auth/current";
@@ -17,11 +18,11 @@ export interface ReportAddress {
   bulan: string;
 }
 
-async function run(at: ReportAddress, work: (viewer: Viewer, ref: ReportRef) => Promise<void>): Promise<string | null> {
+async function run(at: ReportAddress, work: (viewer: Viewer, ref: ReportRef) => Promise<void>): Promise<Text | null> {
   const viewer = await requireViewer();
   try {
     const month = parseMonthKey(at.bulan);
-    if (!month) throw new NotFoundError("Laporan tidak ditemukan.");
+    if (!month) throw new NotFoundError(both("Laporan tidak ditemukan.", "Report not found."));
     const { id } = await getKelompok(getDb(), viewer, { slug: at.kelompok });
     await work(viewer, { kelompokId: id, month });
   } catch (error) {

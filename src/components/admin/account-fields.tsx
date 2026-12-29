@@ -1,5 +1,7 @@
 "use client";
 
+import { useT } from "#use-t";
+import { both } from "@/lib/language";
 import { useState } from "react";
 import { TextField } from "@/components/ui/field";
 import { SelectField } from "@/components/ui/select-field";
@@ -22,14 +24,14 @@ export interface AccountValues {
 }
 
 const KELOMPOK_ROLES = [
-  { value: "penerobos", label: "Penerobos: mengisi dan mengirim" },
-  { value: "ki", label: "KI: memeriksa dan menyetujui" },
-  { value: "ku", label: "KU: membantu mengisi" },
-  { value: "pengurus", label: "Pengurus: membantu mengisi" },
+  { value: "penerobos", label: both("Penerobos: mengisi dan mengirim", "Penerobos: fills in and sends") },
+  { value: "ki", label: both("KI: memeriksa dan menyetujui", "KI: checks and approves") },
+  { value: "ku", label: both("KU: membantu mengisi", "KU: helps to fill in") },
+  { value: "pengurus", label: both("Pengurus: membantu mengisi", "Pengurus: helps to fill in") },
 ];
 const DESA_ROLES = [
-  { value: "pengurus", label: "Pengurus" },
-  { value: "ku", label: "KU" },
+  { value: "pengurus", label: both("Pengurus", "Pengurus") },
+  { value: "ku", label: both("KU", "KU") },
 ];
 
 /** The fields of an account, and the user ID that follows from them. */
@@ -51,6 +53,7 @@ export function AccountFields({
   /** Your own account keeps its role. */
   lockPlace?: boolean;
 }) {
+  const t = useT();
   const [place, setPlace] = useState(initial.place);
   const [role, setRole] = useState<UserRole | "">(initial.role);
   const desa = desas.find((d) => `desa-${d.id}` === place);
@@ -68,11 +71,11 @@ export function AccountFields({
         <input type="hidden" name="place" value={place} />
       ) : (
         <SelectField
-          label="Kelompok atau desa"
+          label={t("Kelompok atau desa", "Kelompok or desa")}
           name="place"
           required
           value={place}
-          placeholder="Pilih dulu"
+          placeholder={t("Pilih dulu", "Choose first")}
           onChange={(e) => {
             setPlace(e.target.value);
             if (e.target.value.startsWith("desa-") && role !== "ku") setRole(role && "pengurus");
@@ -80,36 +83,36 @@ export function AccountFields({
           options={[
             ...kelompok.map((k) => ({ value: String(k.id), label: k.name })),
             ...desas.map((d) => ({ value: `desa-${d.id}`, label: d.name })),
-            { value: "admin", label: "Admin" },
+            { value: "admin", label: t("Admin", "Admin") },
           ]}
         />
       )}
       {level !== "admin" && (
         <SelectField
-          label="Peran"
+          label={t("Peran", "Role")}
           name="role"
           required
           value={role}
-          placeholder="Pilih dulu"
+          placeholder={t("Pilih dulu", "Choose first")}
           onChange={(e) => setRole(e.target.value as UserRole)}
-          options={roles}
+          options={roles.map((r) => ({ value: r.value, label: t(r.label) }))}
         />
       )}
-      <TextField label="Nama" name="name" defaultValue={initial.name} maxLength={80} autoComplete="off" required />
+      <TextField label={t("Nama", "Name")} name="name" defaultValue={initial.name} maxLength={80} autoComplete="off" required />
       <TextField
-        label="Nomor HP"
+        label={t("Nomor HP", "Phone number")}
         name="phone"
         type="tel"
         optional
         inputMode="tel"
         defaultValue={initial.phone}
         autoComplete="off"
-        hint="Untuk pesan WhatsApp dan bisa dipakai masuk. Hanya admin yang melihatnya."
+        hint={t("Untuk pesan WhatsApp dan bisa dipakai masuk. Hanya admin yang melihatnya.", "For WhatsApp messages, and it can be used to log in. Only admin sees it.")}
       />
       {username && (
         <p className={styles.derived} aria-live="polite">
-          User ID <strong>{username}</strong>
-          {current && username !== current && `, sebelumnya ${current}. Beri tahu orangnya.`}
+          {t("User ID", "User ID")} <strong>{username}</strong>
+          {current && username !== current && t(`, sebelumnya ${current}. Beri tahu orangnya.`, `, was ${current}. Tell the person.`)}
         </p>
       )}
     </>

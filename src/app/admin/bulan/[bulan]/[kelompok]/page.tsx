@@ -1,4 +1,5 @@
-import type { Metadata } from "next";
+import { getT, titled } from "@/lib/language/server";
+import { both, type Translate } from "@/lib/language";
 import { notFound } from "next/navigation";
 import styles from "@/components/admin/admin.module.css";
 import { ActionForm } from "@/components/ui/action-form";
@@ -15,29 +16,30 @@ import { getReport, listReportEvents, type ReportView } from "@/lib/data/reports
 import { getDb } from "@/lib/db/client";
 import { STATE_LABEL } from "@/lib/labels";
 import { routes } from "@/lib/routes";
-import { formatDateTime, parseMonthKey } from "@/lib/time";
+import { formatDateTime, parseMonthKey, monthLabel } from "@/lib/time";
 import { orNotFound, requireAdmin } from "../../../access";
 import { reopenReportAction } from "../../actions";
 
-export const metadata: Metadata = { title: "Laporan kelompok" };
+export const generateMetadata = titled(both("Laporan kelompok", "Kelompok report"));
 
 /** Why there is nothing to open. Null when admin can open it. */
-function notNeeded(r: ReportView): string | null {
+function notNeeded(r: ReportView, t: Translate): string | null {
   switch (r.state) {
     case "upcoming":
-      return "Bulan ini belum dimulai.";
+      return t("Bulan ini belum dimulai.", "This month has not started yet.");
     case "submitted":
-      return "Laporan sedang di KI. Penerobos bisa menariknya lagi dengan Perbaiki, atau KI mengembalikannya.";
+      return t("Laporan sedang di KI. Penerobos bisa menariknya lagi dengan Perbaiki, atau KI mengembalikannya.", "The report is with the KI. The penerobos can take it back with Fix, or the KI can send it back.");
     case "draft":
     case "returned":
     case "reopened":
-      return "Laporan ini sudah bisa diisi. Setelah dikirim, KI memeriksanya lagi.";
+      return t("Laporan ini sudah bisa diisi. Setelah dikirim, KI memeriksanya lagi.", "This report can already be filled in. After it is sent, the KI checks it again.");
     default:
       return null;
   }
 }
 
 export default async function AdminReportPage({ params }: PageProps<"/admin/bulan/[bulan]/[kelompok]">) {
+  const t = await getT();
   const viewer = await requireAdmin();
   const { bulan, kelompok } = await params;
   const month = parseMonthKey(bulan) ?? notFound();
@@ -46,59 +48,59 @@ export default async function AdminReportPage({ params }: PageProps<"/admin/bula
   const report = await orNotFound(getReport(db, viewer, { kelompokId, month }));
   const events = await listReportEvents(db, viewer, { kelompokId, month });
   const names = new Map((await listAccounts(db, viewer)).map((a) => [a.id, a.name]));
-  const reason = notNeeded(report);
+  const reason = notNeeded(report, t);
   return (
     <AppShell
       wide
-      left={report.period.label}
+      left={monthLabel(report.period, t)}
       back={routes.admin.month(report.period.key)}
       account={await getAccount(db, viewer)}
-      title={`Laporan ${report.kelompok.name}`}
-      lead={`${report.late && report.state !== "closed" ? "Terlambat. " : ""}${STATE_LABEL[report.state]}.`}
+      title={t(`Laporan ${report.kelompok.name}`, `${report.kelompok.name} report`)}
+      lead={`${report.late && report.state !== "closed" ? t("Terlambat. ", "Late. ") : ""}${t(STATE_LABEL[report.state])}.`}
       hero={<ProgressDots id={`${report.kelompok.slug} ${report.period.key}`} progress={report.progress} />}
     >
       <div className={styles.columns}>
         <section>
-          <h2 className={styles.heading}>Riwayat</h2>
+          <h2 className={styles.heading}>{t("Riwayat", "History")}</h2>
           {events.length ? (
             <ol className={styles.entries} reversed>
               {events.toReversed().map((e) => (
                 <li key={e.id} className={styles.entry}>
                   <p>
-                    <strong>{names.get(e.actorId)}</strong> {EVENT_TEXT[e.type]}
+                    <strong>{names.get(e.actorId)}</strong> {t(EVENT_TEXT[e.type])}
                   </p>
-                  {e.note && <p className={styles.note}>{e.type === "reopened" ? `Alasan: ${e.note}` : `Catatan: ${e.note}`}</p>}
-                  <time dateTime={e.createdAt.toISOString()}>{formatDateTime(e.createdAt, report.kelompok.timezone)} waktu setempat</time>
+                  {e.note && <p className={styles.note}>{e.type === "reopened" ? t(`Alasan: ${e.note}`, `Reason: ${e.note}`) : t(`Catatan: ${e.note}`, `Note: ${e.note}`)}</p>}
+                  <time dateTime={e.createdAt.toISOString()}>{formatDateTime(e.createdAt, report.kelompok.timezone, t)} {t("waktu setempat", "local time")}</time>
                 </li>
               ))}
             </ol>
           ) : (
-            <p className={styles.empty}>Belum pernah dikirim.</p>
+            <p className={styles.empty}>{t("Belum pernah dikirim.", "Never sent yet.")}</p>
           )}
         </section>
         <div className={styles.groups}>
           <section>
-            <h2 className={styles.heading}>Buka lagi laporan ini</h2>
+            <h2 className={styles.heading}>{t("Buka lagi laporan ini", "Reopen this report")}</h2>
             {reason ? (
               <p className={styles.empty}>{reason}</p>
             ) : (
               <ActionForm
                 action={reopenReportAction.bind(null, kelompokId, report.period.key)}
-                submit="Buka lagi"
-                pending="Sedang membuka"
+                submit={t("Buka lagi", "Reopen")}
+                pending={t("Sedang membuka", "Opening")}
                 icon="lock-open"
               >
                 {report.status === "approved" && (
-                  <Warning title="Harus disetujui KI lagi">
-                    Selama dibuka, angkanya tidak ikut di halaman dan total desa.
+                  <Warning title={t("Harus disetujui KI lagi", "The KI has to approve it again")}>
+                    {t("Selama dibuka, angkanya tidak ikut di halaman dan total desa.", "While it is open, its numbers are left out of the desa pages and totals.")}
                   </Warning>
                 )}
                 <TextArea
-                  label="Alasannya"
+                  label={t("Alasannya", "The reason")}
                   name="reason"
                   maxLength={300}
-                  hint="Tersimpan di riwayat dan terlihat oleh kelompok ini."
-                  placeholder="Misalnya: total jamaah salah ketik"
+                  hint={t("Tersimpan di riwayat dan terlihat oleh kelompok ini.", "Kept in the history, and this kelompok can see it.")}
+                  placeholder={t("Misalnya: total jamaah salah ketik", "For example: a typo in the number of members")}
                   required
                 />
               </ActionForm>
@@ -106,7 +108,7 @@ export default async function AdminReportPage({ params }: PageProps<"/admin/bula
           </section>
           <div className={styles.actions}>
             <ButtonLink href={routes.report(report.kelompok.slug, report.period.key)} tone="outline" icon="file-text">
-              Lihat laporan
+              {t("Lihat laporan", "See the report")}
             </ButtonLink>
           </div>
         </div>

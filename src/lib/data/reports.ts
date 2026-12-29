@@ -186,7 +186,7 @@ const bulletItem = z
       .transform((points) => points.filter(Boolean))
       .pipe(z.array(z.string()).max(MAX_BULLETS)),
   })
-  .refine((b) => !b.none || b.points.length === 0, `Pilih "${NO_POINTS}" atau isi poinnya, jangan dua-duanya.`);
+  .refine((b) => !b.none || b.points.length === 0, `Pilih "${NO_POINTS.id}" atau isi poinnya, jangan dua-duanya.`);
 
 /** Any part of a report, so each item can be saved on its own. */
 export const reportPatch = z
@@ -305,7 +305,7 @@ export async function changeReport(
   const now = options.now ?? new Date();
   await getKelompok(db, viewer, { id: ref.kelompokId });
   if (!canDoReportAction(viewer, action.type, ref.kelompokId)) {
-    throw new ForbiddenError("Akun ini tidak boleh melakukan itu.");
+    throw new ForbiddenError();
   }
   const period = await getPeriod(db, ref.month, now);
 

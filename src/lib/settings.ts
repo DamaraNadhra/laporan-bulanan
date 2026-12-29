@@ -1,3 +1,4 @@
+import { both } from "@/lib/language";
 import { sql } from "drizzle-orm";
 import { z } from "zod";
 import { settings } from "@/lib/db/schema";
@@ -48,7 +49,10 @@ export async function lockFor(db: Db, viewer: Viewer): Promise<SystemLock | null
 export async function assertUnlocked(db: Db, viewer: Viewer) {
   const lock = await lockFor(db, viewer);
   if (!lock) return;
-  throw new RuleError("system_locked", `Sistem sedang dikunci admin, jadi belum bisa mengubah apa pun.${lock.reason ? ` Alasan: ${lock.reason}` : ""}`);
+  throw new RuleError("system_locked", both(
+    `Sistem sedang dikunci admin, jadi belum bisa mengubah apa pun.${lock.reason ? ` Alasan: ${lock.reason}` : ""}`,
+    `Admin has locked the system, so nothing can be changed for now.${lock.reason ? ` Reason: ${lock.reason}` : ""}`,
+  ));
 }
 
 export async function setSetting<K extends keyof Settings>(db: Db, viewer: Viewer, key: K, value: Settings[K]) {

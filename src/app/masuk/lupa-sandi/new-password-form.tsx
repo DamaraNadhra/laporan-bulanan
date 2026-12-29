@@ -1,5 +1,6 @@
 "use client";
 
+import { useT } from "#use-t";
 import { useActionState, useState } from "react";
 import { ChoiceField } from "@/components/ui/choice-field";
 import { heading } from "@/components/ui/direction";
@@ -20,6 +21,7 @@ export function NewPasswordForm({
   minLength: number;
   returnTo: string | null;
 }) {
+  const t = useT();
   const [state, action] = useActionState(finishAction, { error: null, answers: 0 });
   const [chosen, setChosen] = useState<string | null>(null);
   const [only] = accounts;
@@ -31,7 +33,7 @@ export function NewPasswordForm({
       <RequiredNote />
       {several ? (
         <ChoiceField
-          label="Nomor ini dipakai beberapa akun. Untuk akun yang mana?"
+          label={t("Nomor ini dipakai beberapa akun. Untuk akun yang mana?", "Several accounts use this number. Which account is it for?")}
           name="account"
           value={chosen}
           onChange={setChosen}
@@ -40,30 +42,30 @@ export function NewPasswordForm({
       ) : (
         only && (
           <p>
-            Untuk akun {only.role}, user ID <strong className={styles.typed}>{only.username}</strong>.
+            {t(`Untuk akun ${only.role}, user ID`, `For the account ${only.role}, user ID`)} <strong className={styles.typed}>{only.username}</strong>.
           </p>
         )
       )}
       {/* So the phone saves the new password under the right user ID. */}
       <input hidden readOnly type="text" name="username" autoComplete="username" value={username ?? ""} />
       <PasswordField
-        label="Kata sandi baru"
+        label={t("Kata sandi baru", "New password")}
         name="next"
-        hint={`Minimal ${minLength} karakter.`}
+        hint={t(`Minimal ${minLength} karakter.`, `At least ${minLength} characters.`)}
         minLength={minLength}
         autoComplete="new-password"
         enterKeyHint="next"
         autoFocus={!several}
         required
       />
-      <PasswordField label="Ulangi kata sandi baru" name="repeat" autoComplete="new-password" enterKeyHint="go" required />
-      <p className={styles.help}>Perangkat lain yang masih masuk dengan akun ini akan keluar.</p>
+      <PasswordField label={t("Ulangi kata sandi baru", "Repeat the new password")} name="repeat" autoComplete="new-password" enterKeyHint="go" required />
+      <p className={styles.help}>{t("Perangkat lain yang masih masuk dengan akun ini akan keluar.", "Other devices still logged in with this account are logged out.")}</p>
       {state.error && (
-        <Warning title={state.error.title} tone="danger">
-          {state.error.text}
+        <Warning title={t(state.error.title)} tone="danger">
+          {t(state.error.text)}
         </Warning>
       )}
-      <SubmitButton pendingLabel="Sedang menyimpan">Simpan dan masuk</SubmitButton>
+      <SubmitButton pendingLabel={t("Sedang menyimpan", "Saving")}>{t("Simpan dan masuk", "Save and log in")}</SubmitButton>
     </form>
   );
 }

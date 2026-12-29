@@ -3,6 +3,12 @@
   "version": "0.1.0",
   "private": true,
   "type": "module",
+  "imports": {
+    "#use-t": {
+      "react-server": "./src/lib/language/server.ts",
+      "default": "./src/lib/language/client.tsx"
+    }
+  },
   "scripts": {
     "dev": "next dev",
     "dev:local": "tsx scripts/dev-local.ts",

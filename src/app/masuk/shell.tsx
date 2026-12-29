@@ -1,4 +1,5 @@
 import type { ReactNode } from "react";
+import { LanguageButton } from "@/components/ui/language-button";
 import { Logo } from "@/components/ui/logo";
 import styles from "./masuk.module.css";
 
@@ -6,6 +7,7 @@ import styles from "./masuk.module.css";
 export function LoginShell({ title, step = "", children }: { title: string; step?: string; children: ReactNode }) {
   return (
     <main className={styles.page}>
+      <LanguageButton className={styles.language} />
       <div data-enter="" className={styles.intro}>
         <Logo />
         <div aria-live="polite">

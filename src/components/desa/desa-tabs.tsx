@@ -1,5 +1,7 @@
 "use client";
 
+import { useT } from "#use-t";
+import { both, type Text } from "@/lib/language";
 import clsx from "clsx";
 import Link, { useLinkStatus } from "next/link";
 import { useRef } from "react";
@@ -9,9 +11,9 @@ import { routes } from "@/lib/routes";
 import styles from "./desa-tabs.module.css";
 
 const TABS = [
-  { key: "papan", label: "Papan", icon: "chart-column", route: routes.desaStatus },
-  { key: "laporan", label: "Laporan", icon: "file-text", route: routes.desaReport },
-] as const satisfies { key: string; label: string; icon: IconName; route: (month: string, desa?: string) => string }[];
+  { key: "papan", label: both("Papan", "Board"), icon: "chart-column", route: routes.desaStatus },
+  { key: "laporan", label: both("Laporan", "Report"), icon: "file-text", route: routes.desaReport },
+] as const satisfies { key: string; label: Text; icon: IconName; route: (month: string, desa?: string) => string }[];
 
 /** Says that this tab was chosen and its page is on the way. */
 function Going() {
@@ -21,10 +23,11 @@ function Going() {
 
 /** The two desa pages of one month. For the green ground. `desa` is the slug admin chose. */
 export function DesaTabs({ current, month, desa }: { current: (typeof TABS)[number]["key"]; month: string; desa?: string }) {
+  const t = useT();
   const mark = useRef<HTMLSpanElement>(null);
   useCarriedPlace(mark);
   return (
-    <nav aria-label="Halaman desa" className={styles.tabs} data-current={current}>
+    <nav aria-label={t("Halaman desa", "Desa pages")} className={styles.tabs} data-current={current}>
       <span ref={mark} className={styles.mark} aria-hidden />
       {TABS.map((tab) => (
         <Link
@@ -35,7 +38,7 @@ export function DesaTabs({ current, month, desa }: { current: (typeof TABS)[numb
           aria-current={tab.key === current ? "page" : undefined}
         >
           <Icon name={tab.icon} size={20} />
-          {tab.label}
+          {t(tab.label)}
           <Going />
         </Link>
       ))}
