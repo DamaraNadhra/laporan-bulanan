@@ -265,18 +265,22 @@
     }
 
     & .entry {
-      display: grid;
-      grid-template-columns: 64px minmax(0, 1fr);
       padding: 9px 0;
     }
 
-    & .entry > * {
-      grid-column: 2;
-    }
+    /* Under a day, with only the time. The history of one report has the whole date. */
+    & .entries:not([reversed]) > .entry:has(> time) {
+      display: grid;
+      grid-template-columns: 64px minmax(0, 1fr);
 
-    & .entry > time {
-      grid-area: 1 / 1;
-      padding-top: 2px;
+      & > * {
+        grid-column: 2;
+      }
+
+      & > time {
+        grid-area: 1 / 1;
+        padding-top: 2px;
+      }
     }
   }
 }

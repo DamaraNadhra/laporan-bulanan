@@ -287,6 +287,12 @@
       padding-inline: 8px 3px;
     }
 
+    @media (max-width: 1279px) {
+      & .board {
+        --names: 112px;
+      }
+    }
+
     @media (max-width: 1359px) {
       & .board .status {
         font-size: 0.8125rem;
@@ -321,6 +327,13 @@
       border-top-color: color-mix(in srgb, var(--paper) 16%, var(--deep));
       background: var(--deep);
       color: var(--paper);
+    }
+
+    @media (max-width: 1279px) {
+      & .board .total,
+      & .board tbody tr:hover > .total {
+        padding-left: 10px;
+      }
     }
 
     & .board thead .total {
