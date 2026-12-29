@@ -291,6 +291,10 @@
       & .board .status {
         font-size: 0.8125rem;
       }
+
+      & .board .total .note {
+        white-space: normal;
+      }
     }
 
     & .board tbody tr:first-child > *,

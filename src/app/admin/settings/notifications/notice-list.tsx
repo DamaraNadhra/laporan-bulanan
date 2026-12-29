@@ -153,7 +153,7 @@ export function NoticeList({ sending, on, people, examples }: Omit<NoticeSetting
         <p className={styles.quiet}>{t(line.sent)}</p>
         {details}
       </aside>
-      <Sheet title={t(line.label)} description={t(line.sent)} open={open} onOpenChange={setOpen}>
+      <Sheet title={t(line.label)} description={t(line.sent)} open={open} onOpenChange={setOpen} beside>
         {details}
       </Sheet>
     </div>

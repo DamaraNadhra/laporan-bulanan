@@ -38,7 +38,7 @@
 
 .name {
   flex: 1;
-  min-width: 0;
+  min-width: min-content;
   font-weight: 700;
 }
 
@@ -72,6 +72,13 @@
 .todo,
 .todo svg {
   color: var(--danger);
+}
+
+/* "Suggestions / questions" needs the room more. */
+@media (max-width: 1359px) {
+  .todo:lang(en) .end {
+    max-width: 5rem;
+  }
 }
 
 .here {
