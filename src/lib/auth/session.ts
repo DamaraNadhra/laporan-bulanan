@@ -33,6 +33,7 @@ const VIEWER = {
   /** Needs `kelompok` joined. */
   desaId: sql<number | null>`coalesce(${users.desaId}, ${kelompok.desaId})`,
   mustChangePassword: users.mustChangePassword,
+  language: users.language,
 };
 /** Who may use the app at all: not deregistered and not blocked. */
 const inUse = and(eq(users.active, true), isNull(users.blockedAt));

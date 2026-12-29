@@ -1,3 +1,4 @@
+import type { Text } from "@/lib/language";
 import { sameValue, tidy, type Edit, type Field, type FieldValue } from "@/lib/report/edit";
 import { isEditable, type ReportState } from "@/lib/report/state";
 import type { ReportFigures } from "@/lib/report/types";
@@ -12,7 +13,7 @@ export interface ServerReport {
 export type SaveAnswer =
   | ({ kind: "saved"; conflicts: Field[] } & ServerReport)
   /** The server said no, for example because the report has been sent meanwhile. */
-  | { kind: "refused"; message: string }
+  | { kind: "refused"; message: Text }
   | { kind: "signed_out" }
   /** No connection, a timeout, or a server error. The edit may or may not have arrived. */
   | { kind: "unreachable" };
@@ -34,7 +35,7 @@ export interface SaveView {
   unsaved: Field[];
   conflicts: Field[];
   status: SaveStatus;
-  message: string | null;
+  message: Text | null;
 }
 
 interface Pending {
@@ -65,7 +66,7 @@ export class SaveQueue {
   #pending = new Map<Field, Pending>();
   #conflicts = new Set<Field>();
   #status: SaveStatus = "saved";
-  #message: string | null = null;
+  #message: Text | null = null;
   #view: SaveView;
   #listeners = new Set<() => void>();
   #timer: ReturnType<typeof setTimeout> | undefined;

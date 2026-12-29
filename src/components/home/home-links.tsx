@@ -1,13 +1,15 @@
+import { useT } from "#use-t";
 import { Row, Rows } from "@/components/ui/rows";
 import { routes } from "@/lib/routes";
 
 /** The way to the reports over several months, the notulen, and the questions and answers from a home page. */
 export function HomeLinks({ periods }: { periods?: string }) {
+  const t = useT();
   return (
     <Rows>
-      {periods && <Row href={periods} icon="chart-column" name="Laporan beberapa bulan" detail="Kuartal, semester, sejak Januari, atau pilih sendiri" />}
-      <Row href={routes.notulen} icon="file-text" name="Notulen" detail="Hasil musyawarah dalam PDF" />
-      <Row href={routes.faq} icon="circle-question" name="Tanya jawab (FAQ)" detail="Cara memakai aplikasi ini" />
+      {periods && <Row href={periods} icon="chart-column" name={t("Laporan beberapa bulan", "Report over several months")} detail={t("Kuartal, semester, sejak Januari, atau pilih sendiri", "Quarter, half-year, since January, or choose your own")} />}
+      <Row href={routes.notulen} icon="file-text" name={t("Notulen", "Notulen")} detail={t("Hasil musyawarah dalam PDF", "Minutes of the musyawarah as PDFs")} />
+      <Row href={routes.faq} icon="circle-question" name={t("Tanya jawab (FAQ)", "Questions and answers (FAQ)")} detail={t("Cara memakai aplikasi ini", "How to use this app")} />
     </Rows>
   );
 }

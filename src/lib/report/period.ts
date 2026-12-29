@@ -1,5 +1,6 @@
 import type { ReportView } from "@/lib/data/reports";
 import { addMonths, compareMonths, currentMonth, monthLabel, type Month } from "@/lib/time";
+import { indonesian, onlyIndonesian, type Translate } from "@/lib/language";
 import { desaTotals, type DesaTotals } from "./calc";
 import { monthCount, monthIn, monthList, monthsOf, type MonthRange } from "./range";
 import type { ReportFigures } from "./types";
@@ -98,16 +99,16 @@ const names = (list: string[]) => new Intl.ListFormat("id").format(list);
 export function desaSensusNotes(range: MonthRange, { month, older, before, notBefore }: DesaSensus): string[] {
   const from = monthLabel(addMonths(range.from, -1));
   return [
-    "Jamaah pada bulan terakhir, tidak dijumlah.",
-    ...(older.length ? [`${monthIn(range, month)} belum disetujui, jadi memakai bulan terakhirnya: ${names(older.map((o) => `${o.name} (${monthIn(range, o.month)})`))}.`] : []),
-    ...(before === null ? [`Tidak dibandingkan dengan ${from}: ${names(notBefore)} tidak punya laporan yang disetujui.`] : []),
+    onlyIndonesian("Jamaah pada bulan terakhir, tidak dijumlah."),
+    ...(older.length ? [onlyIndonesian(`${monthIn(range, month)} belum disetujui, jadi memakai bulan terakhirnya: ${names(older.map((o) => `${o.name} (${monthIn(range, o.month)})`))}.`)] : []),
+    ...(before === null ? [onlyIndonesian(`Tidak dibandingkan dengan ${from}: ${names(notBefore)} tidak punya laporan yang disetujui.`)] : []),
   ];
 }
 
 /** `13 dari 15 laporan terhitung. Belum disetujui KI: Auckland (Januari dan Februari).` Months nobody can have come once, without names. */
 export function desaCoverageText(range: MonthRange, rows: (PeriodFigures & { name: string })[]): string {
   const { counted, expected } = desaCoverage(range, rows);
-  if (counted === expected) return `Semua ${expected} laporan dari ${rows.length} kelompok terhitung.`;
+  if (counted === expected) return onlyIndonesian(`Semua ${expected} laporan dari ${rows.length} kelompok terhitung.`);
   const waiting = rows.filter((r) => r.missing.unapproved.length > 0).map((r) => `${r.name} (${monthList(range, r.missing.unapproved)})`);
   const shared = rows[0] ? missingText(range, { ...rows[0].missing, unapproved: [] }) : "";
   return [`${counted} dari ${expected} laporan terhitung.`, waiting.length > 0 && `Belum disetujui KI: ${waiting.join(", ")}.`, shared].filter(Boolean).join(" ");
@@ -120,37 +121,38 @@ export const desaCoverage = (range: MonthRange, rows: PeriodFigures[]) => ({
 });
 
 /** `jumlah 3 bulan`, after the name of figures that are added up. */
-export const summed = (months: number) => (months > 1 ? `jumlah ${months} bulan` : `${months} bulan`);
+export const summed = (months: number) => (months > 1 ? onlyIndonesian(`jumlah ${months} bulan`) : onlyIndonesian(`${months} bulan`));
 
 /** Says that absensi and infaq add up the months, so nobody reads them as that many people. Null when no kelompok has two months. */
 export function sumNote(parts: PeriodFigures[], what: "bulan" | "laporan bulanan"): string | null {
   if (parts.every((p) => p.months.length < 2)) return null;
   const count = parts.reduce((n, p) => n + p.months.length, 0);
-  return `Absensi dan infaq adalah jumlah ${count} ${what}. Orang yang sama dihitung lagi setiap bulan, jadi ini bukan jumlah orang.`;
+  return onlyIndonesian(`Absensi dan infaq adalah jumlah ${count} ${what}. Orang yang sama dihitung lagi setiap bulan, jadi ini bukan jumlah orang.`);
 }
 
 /** `2 dari 3 bulan` */
-export const monthCoverage = (range: MonthRange, { months }: PeriodFigures) => `${months.length} dari ${monthCount(range)} bulan`;
+export const monthCoverage = (range: MonthRange, { months }: PeriodFigures, t: Translate = indonesian) =>
+  t(`${months.length} dari ${monthCount(range)} bulan`, `${months.length} of ${monthCount(range)} months`);
 
 /** `Belum disetujui KI: Februari.` Empty when every month counts. */
-export function missingText(range: MonthRange, { unapproved, upcoming, unknown }: MissingMonths): string {
-  const list = (name: string, months: Month[]) => months.length > 0 && `${name}: ${monthList(range, months)}.`;
+export function missingText(range: MonthRange, { unapproved, upcoming, unknown }: MissingMonths, t: Translate = indonesian): string {
+  const list = (name: string, months: Month[]) => months.length > 0 && `${name}: ${monthList(range, months, t)}.`;
   return [
-    list("Belum disetujui KI", unapproved),
-    list("Belum dimulai", upcoming),
-    list("Belum memakai aplikasi ini", unknown),
+    list(t("Belum disetujui KI", "Not approved by the KI yet"), unapproved),
+    list(t("Belum dimulai", "Not started yet"), upcoming),
+    list(t("Belum memakai aplikasi ini", "Before this app was used"), unknown),
   ]
     .filter(Boolean)
     .join(" ");
 }
 
 /** `2 dari 3 bulan terhitung. Belum disetujui KI: Februari.` */
-export function coverageText(range: MonthRange, period: PeriodFigures): string {
+export function coverageText(range: MonthRange, period: PeriodFigures, t: Translate = indonesian): string {
   const all = monthCount(range);
-  if (period.months.length === all) return `Semua ${all} bulan terhitung.`;
-  return `${monthCoverage(range, period)} terhitung. ${missingText(range, period.missing)}`;
+  if (period.months.length === all) return t(`Semua ${all} bulan terhitung.`, `All ${all} months are counted.`);
+  return `${monthCoverage(range, period, t)} ${t("terhitung", "counted")}. ${missingText(range, period.missing, t)}`;
 }
 
 /** Why sensus has no change to show. */
 export const noSensusBefore = (range: MonthRange) =>
-  `Tidak ada laporan ${monthLabel(addMonths(range.from, -1))} yang disetujui untuk dibandingkan.`;
+  onlyIndonesian(`Tidak ada laporan ${monthLabel(addMonths(range.from, -1))} yang disetujui untuk dibandingkan.`);

@@ -1,3 +1,4 @@
+import { both } from "@/lib/language";
 import "server-only";
 import { notFound } from "next/navigation";
 import { getKelompok } from "@/lib/data/kelompok";
@@ -10,7 +11,7 @@ import { parseMonthKey } from "@/lib/time";
 /** Turns the address into a report. Throws NotFoundError when it is wrong or belongs to another kelompok. */
 export async function refFromPath(viewer: Viewer, params: { kelompok: string; bulan: string }): Promise<ReportRef> {
   const month = parseMonthKey(params.bulan);
-  if (!month) throw new NotFoundError("Bulan tidak ditemukan.");
+  if (!month) throw new NotFoundError(both("Bulan tidak ditemukan.", "Month not found."));
   const { id } = await getKelompok(getDb(), viewer, { slug: params.kelompok });
   return { kelompokId: id, month };
 }

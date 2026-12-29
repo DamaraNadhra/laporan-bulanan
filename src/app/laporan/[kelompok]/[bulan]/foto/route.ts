@@ -1,3 +1,4 @@
+import { both } from "@/lib/language";
 import { getViewer } from "@/lib/auth/current";
 import { getKelompok } from "@/lib/data/kelompok";
 import { addPhoto } from "@/lib/data/photos";
@@ -24,17 +25,17 @@ async function readLimited(request: Request): Promise<Uint8Array | null> {
 /** One photo per request, as the plain body. The name comes in `x-nama`. */
 export async function POST(request: Request, { params }: RouteContext<"/laporan/[kelompok]/[bulan]/foto">) {
   const viewer = await getViewer();
-  if (!viewer) return answer(401, { error: "Anda sudah keluar. Masuk lagi, lalu coba lagi." });
+  if (!viewer) return answer(401, { error: both("Anda sudah keluar. Masuk lagi, lalu coba lagi.", "You have been logged out. Log in again, then try once more.") });
   const { kelompok, bulan } = await params;
   const month = parseMonthKey(bulan);
   try {
-    if (!month || !request.body) throw new NotFoundError("Laporan tidak ditemukan.");
+    if (!month || !request.body) throw new NotFoundError(both("Laporan tidak ditemukan.", "Report not found."));
     const { id } = await getKelompok(getDb(), viewer, { slug: kelompok });
     const bytes = await readLimited(request);
-    if (!bytes) return answer(413, { error: "Foto lebih dari 10 MB. Pilih foto yang lebih kecil." });
+    if (!bytes) return answer(413, { error: both("Foto lebih dari 10 MB. Pilih foto yang lebih kecil.", "The photo is over 10 MB. Choose a smaller one.") });
     return answer(200, await addPhoto(getDb(), viewer, { kelompokId: id, month }, { bytes, name: fileName(request) }));
   } catch (error) {
-    if (error instanceof NotFoundError) return answer(404, { error: "Laporan tidak ditemukan." });
+    if (error instanceof NotFoundError) return answer(404, { error: both("Laporan tidak ditemukan.", "Report not found.") });
     return answer(400, { error: messageFor(error) });
   }
 }

@@ -1,5 +1,6 @@
 "use client";
 
+import { useT } from "#use-t";
 import { useActionState } from "react";
 import { PasswordField, TextField } from "@/components/ui/field";
 import { SubmitButton } from "@/components/ui/submit-button";
@@ -9,12 +10,13 @@ import { logInAction } from "./actions";
 import styles from "./masuk.module.css";
 
 export function LoginForm({ returnTo }: { returnTo: string | null }) {
+  const t = useT();
   const [state, action] = useActionState(logInAction, { login: "", error: null });
   return (
     <form action={action} className={styles.form}>
       {returnTo && <input type="hidden" name={RETURN_PARAM} value={returnTo} />}
       <TextField
-        label="User ID atau nomor HP"
+        label={t("User ID atau nomor HP", "User ID or phone number")}
         name="login"
         defaultValue={state.login}
         key={state.login}
@@ -25,14 +27,14 @@ export function LoginForm({ returnTo }: { returnTo: string | null }) {
         enterKeyHint="next"
         required
       />
-      <PasswordField label="Kata sandi" name="password" autoComplete="current-password" enterKeyHint="go" required />
+      <PasswordField label={t("Kata sandi", "Password")} name="password" autoComplete="current-password" enterKeyHint="go" required />
       {state.error && (
-        <Warning title="Belum bisa masuk" tone="danger">
-          {state.error}
+        <Warning title={t("Belum bisa masuk", "Could not log in")} tone="danger">
+          {t(state.error)}
         </Warning>
       )}
-      <SubmitButton pendingLabel="Sedang masuk">Masuk</SubmitButton>
-      <p className={styles.help}>Lupa kata sandi? Minta admin mengaturnya ulang.</p>
+      <SubmitButton pendingLabel={t("Sedang masuk", "Logging in")}>{t("Masuk", "Log in")}</SubmitButton>
+      <p className={styles.help}>{t("Lupa kata sandi? Minta admin mengaturnya ulang.", "Forgot your password? Ask admin to reset it.")}</p>
     </form>
   );
 }

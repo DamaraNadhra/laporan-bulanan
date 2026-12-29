@@ -2,8 +2,12 @@ import { requireViewer } from "@/lib/auth/current";
 import { openNotulen } from "@/lib/data/notulen";
 import { getDb } from "@/lib/db/client";
 import { NotFoundError } from "@/lib/errors";
+import { getT } from "@/lib/language/server";
 
-const missing = () => new Response("Notulen tidak ditemukan.", { status: 404, headers: { "Content-Type": "text/plain; charset=utf-8" } });
+async function missing() {
+  const t = await getT();
+  return new Response(t("Notulen tidak ditemukan.", "Notulen not found."), { status: 404, headers: { "Content-Type": "text/plain; charset=utf-8" } });
+}
 
 /** The PDF, to read in the browser or with `?unduh=1` to save. Someone who may not see it gets the same 404 as for a made-up number. */
 export async function GET(request: Request, { params }: RouteContext<"/notulen/[id]/berkas">) {

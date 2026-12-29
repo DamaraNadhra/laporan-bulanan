@@ -1,5 +1,7 @@
 "use client";
 
+import { both, type Text } from "@/lib/language";
+import { useT } from "#use-t";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState, useTransition } from "react";
 import { changeReportAction, type PageAction } from "@/app/laporan/[kelompok]/[bulan]/actions";
@@ -23,17 +25,17 @@ import styles from "./report.module.css";
 function useDecision({ kelompok, month }: Pick<ReportName, "kelompok" | "month">) {
   const router = useRouter();
   const [pending, start] = useTransition();
-  const [error, setError] = useState<string | null>(null);
+  const [error, setError] = useState<Text | null>(null);
   const [tries, setTries] = useState(0);
-  const run = (action: PageAction, done?: () => void, before?: () => Promise<string | null>) =>
+  const run = (action: PageAction, done?: () => void, before?: () => Promise<Text | null>) =>
     start(async () => {
-      let problem: string | null;
+      let problem: Text | null;
       try {
         problem = (await before?.()) ?? (await changeReportAction(kelompok, month, action)).error;
       } catch {
         // Asking for the page again now could reload it, and lose this message and what is typed or signed.
         setTries((n) => n + 1);
-        return setError("Sambungan terputus. Cek internet, lalu coba lagi.");
+        return setError(both("Sambungan terputus. Cek internet, lalu coba lagi.", "The connection dropped. Check your internet, then try again."));
       }
       setError(problem);
       setTries((n) => n + 1);
@@ -63,12 +65,16 @@ function useSoon() {
   };
 }
 
-const Problem = ({ children }: { children: string | null }) =>
-  children && (
-    <Warning title="Belum berhasil" tone="danger">
-      {children}
-    </Warning>
+function Problem({ children: text }: { children: Text | null }) {
+  const t = useT();
+  return (
+    text && (
+      <Warning title={t("Belum berhasil", "That did not work")} tone="danger">
+        {t(text)}
+      </Warning>
+    )
   );
+}
 
 /** How long "Terkirim" stands in the button before the green page opens from it. */
 const SENT_MS = 550;
@@ -76,6 +82,7 @@ const PULLED_MS = 450;
 const APPROVED_MS = 450;
 
 export function SendButton({ name, report }: { name: ReportName; report: ServerReport }) {
+  const t = useT();
   const { run, pending, error, tries, router } = useDecision(name);
   const { queue } = useSaveQueue(name, report);
   const [sent, setSent] = useState(false);
@@ -92,15 +99,15 @@ export function SendButton({ name, report }: { name: ReportName; report: ServerR
           router.refresh();
         });
       },
-      async () => ((await queue?.flush()) === false ? "Masih ada isian yang belum tersimpan. Selesaikan dulu, lalu kirim." : null),
+      async () => ((await queue?.flush()) === false ? both("Masih ada isian yang belum tersimpan. Selesaikan dulu, lalu kirim.", "Something you typed is not saved yet. Finish that first, then send.") : null),
     );
   return (
     <div className={styles.stack}>
       {/* The same refusal again comes in again, so it is clear that the second try failed too. */}
       <Problem key={tries}>{error}</Problem>
       <div ref={button}>
-        <StatusButton icon="send" state={sent ? "done" : pending ? "pending" : "idle"} pendingLabel="Sedang mengirim" doneLabel="Terkirim" onClick={send}>
-          Kirim ke KI
+        <StatusButton icon="send" state={sent ? "done" : pending ? "pending" : "idle"} pendingLabel={t("Sedang mengirim", "Sending")} doneLabel={t("Terkirim", "Sent")} onClick={send}>
+          {t("Kirim ke KI", "Send to the KI")}
         </StatusButton>
       </div>
     </div>
@@ -108,6 +115,7 @@ export function SendButton({ name, report }: { name: ReportName; report: ServerR
 }
 
 export function PullBackButton({ name }: { name: Pick<ReportName, "kelompok" | "month"> }) {
+  const t = useT();
   const { run, pending, error, tries, router } = useDecision(name);
   const [open, setOpen] = useState(false);
   const [pulled, setPulled] = useState(false);
@@ -128,11 +136,11 @@ export function PullBackButton({ name }: { name: Pick<ReportName, "kelompok" | "
       open={open}
       onOpenChange={show}
       onClosed={() => pulled && showChanged()}
-      title="Perbaiki laporan ini?"
-      description="Laporan ditarik dulu dari KI. Setelah diperbaiki, kirim lagi."
+      title={t("Perbaiki laporan ini?", "Fix this report?")}
+      description={t("Laporan ditarik dulu dari KI. Setelah diperbaiki, kirim lagi.", "The report is taken back from the KI first. Once it is right, send it again.")}
       trigger={
         <Button tone="outline" icon="pencil-line">
-          Perbaiki
+          {t("Perbaiki", "Fix")}
         </Button>
       }
     >
@@ -140,12 +148,12 @@ export function PullBackButton({ name }: { name: Pick<ReportName, "kelompok" | "
         <Problem key={tries}>{error}</Problem>
         <div className={styles.choices}>
           <SheetClose>
-            <Button tone="outline">Batal</Button>
+            <Button tone="outline">{t("Batal", "Cancel")}</Button>
           </SheetClose>
           <StatusButton
             state={pulled ? "done" : pending ? "pending" : "idle"}
-            pendingLabel="Sebentar"
-            doneLabel="Bisa diperbaiki"
+            pendingLabel={t("Sebentar", "One moment")}
+            doneLabel={t("Bisa diperbaiki", "Ready to fix")}
             onClick={() =>
               run({ type: "pull_back" }, () => {
                 setPulled(true);
@@ -155,7 +163,7 @@ export function PullBackButton({ name }: { name: Pick<ReportName, "kelompok" | "
               })
             }
           >
-            Ya, perbaiki
+            {t("Ya, perbaiki", "Yes, fix it")}
           </StatusButton>
         </div>
       </div>
@@ -178,6 +186,7 @@ export function ReviewButtons({
   about: string;
   signer: string;
 }) {
+  const t = useT();
   const approve = useDecision(name);
   const giveBack = useDecision(name);
   const [note, setNote] = useState("");
@@ -214,50 +223,50 @@ export function ReviewButtons({
   return (
     <div className={styles.choices}>
       <Sheet
-        title="Apa yang perlu diperbaiki?"
-        description="Catatan ini dibaca penerobos."
+        title={t("Apa yang perlu diperbaiki?", "What needs fixing?")}
+        description={t("Catatan ini dibaca penerobos.", "The penerobos reads this note.")}
         trigger={
           <Button tone="outline" icon="undo-2" disabled={pending}>
-            Kembalikan
+            {t("Kembalikan", "Send back")}
           </Button>
         }
       >
         <div className={styles.stack}>
           <TextArea
-            label="Catatan"
+            label={t("Catatan", "Note")}
             value={note}
             onChange={(e) => setNote(e.target.value)}
             maxLength={500}
             rows={4}
-            error={missing && !note.trim() ? "Tulis dulu apa yang perlu diperbaiki." : null}
+            error={missing && !note.trim() ? t("Tulis dulu apa yang perlu diperbaiki.", "First write what needs fixing.") : null}
           />
           <Problem>{giveBack.error}</Problem>
           <div className={styles.choices}>
             <SheetClose>
-              <Button tone="outline">Batal</Button>
+              <Button tone="outline">{t("Batal", "Cancel")}</Button>
             </SheetClose>
             <Button onClick={sendBack} disabled={pending} aria-busy={giveBack.pending}>
-              {giveBack.pending ? "Sebentar" : "Kembalikan laporan"}
+              {giveBack.pending ? t("Sebentar", "One moment") : t("Kembalikan laporan", "Send the report back")}
             </Button>
           </div>
         </div>
       </Sheet>
       <Sheet
         onOpenChange={(open) => !open && panelClosed()}
-        title="Tanda tangani di sini"
-        description={`${about}. Setelah disetujui, laporan terkunci.`}
+        title={t("Tanda tangani di sini", "Sign here")}
+        description={`${about}. ${t("Setelah disetujui, laporan terkunci.", "Once approved, the report is locked.")}`}
         trigger={
           <Button icon="circle-check" disabled={pending}>
-            Setujui
+            {t("Setujui", "Approve")}
           </Button>
         }
       >
         <div className={styles.sign}>
-          <SignaturePad value={signature} onChange={draw} problem={unsigned ? REFUSED_TEXT.signature_required : null} />
+          <SignaturePad value={signature} onChange={draw} problem={unsigned ? t(REFUSED_TEXT.signature_required) : null} />
           <div className={styles.signer}>
             <strong>{signer}</strong>
             <Button tone="quiet" className={styles.clear} onClick={() => draw(() => [])} disabled={!signature.length || pending}>
-              Hapus, ulangi
+              {t("Hapus, ulangi", "Clear, start over")}
             </Button>
           </div>
           <div className={styles.stack}>
@@ -265,11 +274,11 @@ export function ReviewButtons({
             <div className={styles.choices}>
               <SheetClose>
                 <Button tone="outline" disabled={approved}>
-                  Batal
+                  {t("Batal", "Cancel")}
                 </Button>
               </SheetClose>
-              <StatusButton state={approved ? "done" : approve.pending ? "pending" : "idle"} pendingLabel="Sebentar" doneLabel="Disetujui" onClick={sign}>
-                Setujui
+              <StatusButton state={approved ? "done" : approve.pending ? "pending" : "idle"} pendingLabel={t("Sebentar", "One moment")} doneLabel={t("Disetujui", "Approved")} onClick={sign}>
+                {t("Setujui", "Approve")}
               </StatusButton>
             </div>
           </div>

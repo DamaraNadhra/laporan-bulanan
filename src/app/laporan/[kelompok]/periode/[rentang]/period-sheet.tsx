@@ -69,7 +69,7 @@ export function PeriodSheet({ period }: { period: KelompokPeriod }) {
       )}
 
       <section>
-        <PaperHeading icon={ITEM_ICON.absensi}>{a ? `Absensi, ${summed(a.counted)}` : ITEM_LABEL.absensi}</PaperHeading>
+        <PaperHeading icon={ITEM_ICON.absensi}>{a ? `Absensi, ${summed(a.counted)}` : ITEM_LABEL.absensi.id}</PaperHeading>
         {a ? (
           <AbsensiBars people={[a.hadir, a.terlambat, a.izin, a.tanpaKeterangan]} percent={a} unit={`dari ${formatNumber(a.total)}`} />
         ) : (
@@ -85,7 +85,7 @@ export function PeriodSheet({ period }: { period: KelompokPeriod }) {
 
       <div className={sheet.two}>
         <section>
-          <PaperHeading icon={ITEM_ICON.infaq}>{i ? `Infaq, ${summed(i.counted)}` : ITEM_LABEL.infaq}</PaperHeading>
+          <PaperHeading icon={ITEM_ICON.infaq}>{i ? `Infaq, ${summed(i.counted)}` : ITEM_LABEL.infaq.id}</PaperHeading>
           {i ? (
             <>
               <Line name="Wajib infaq" value={formatNumber(i.wajib)} />
@@ -99,12 +99,12 @@ export function PeriodSheet({ period }: { period: KelompokPeriod }) {
         </section>
         <section>
           <PaperHeading icon={ITEM_ICON.sensus}>
-            {s && last ? `Sensus ${monthLabel(last.month)}, total ${formatNumber(s.total)} jiwa` : ITEM_LABEL.sensus}
+            {s && last ? `Sensus ${monthLabel(last.month)}, total ${formatNumber(s.total)} jiwa` : ITEM_LABEL.sensus.id}
           </PaperHeading>
           {s ? (
             <>
               {SENSUS_FIELDS.map((field) => (
-                <Line key={field} name={FIGURE_LABEL[field]} value={formatNumber(s[field])} />
+                <Line key={field} name={FIGURE_LABEL[field].id} value={formatNumber(s[field])} />
               ))}
               <p className={sheet.before}>Jamaah pada bulan terakhir, tidak dijumlah.</p>
               <p className={styles.change}>
@@ -123,14 +123,14 @@ export function PeriodSheet({ period }: { period: KelompokPeriod }) {
       <div className={`${sheet.three} ${styles.lists}`}>
         {BULLET_SECTIONS.map((section) => (
           <section key={section}>
-            <PaperHeading icon={ITEM_ICON[section]}>{ITEM_LABEL[section]}</PaperHeading>
+            <PaperHeading icon={ITEM_ICON[section]}>{ITEM_LABEL[section].id}</PaperHeading>
             <MergedPoints points={mergePoints(sources, section)} />
           </section>
         ))}
       </div>
       {extra.length > 0 && (
         <section className={styles.extra}>
-          <PaperHeading icon={ITEM_ICON[EXTRA_ITEM]}>{ITEM_LABEL[EXTRA_ITEM]}</PaperHeading>
+          <PaperHeading icon={ITEM_ICON[EXTRA_ITEM]}>{ITEM_LABEL[EXTRA_ITEM].id}</PaperHeading>
           <MergedPoints wide points={extra} />
         </section>
       )}

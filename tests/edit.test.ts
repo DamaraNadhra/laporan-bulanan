@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { SaveQueue, type SaveAnswer, type SaveRequest } from "@/components/report/save-queue";
+import { both } from "@/lib/language";
 import { mergeEdit, type Bases, type Edit } from "@/lib/report/edit";
 import { splitPoints } from "@/lib/report/points";
 import { figuresOf, nextItem, parseStep, stepOf } from "@/lib/report/steps";
@@ -156,12 +157,13 @@ describe("the save queue", () => {
     const s = server();
     const d = device();
     const q = open(s, d);
-    s.mode = { kind: "refused", message: "Laporan sedang tidak bisa diubah." };
+    const message = both("Laporan sedang tidak bisa diubah.", "The report cannot be changed right now.");
+    s.mode = { kind: "refused", message };
     q.set("absensiRemarks", "Mudik");
     await q.flush();
     await vi.advanceTimersByTimeAsync(60_000);
     expect(s.requests.filter((r) => "absensiRemarks" in r.patch)).toHaveLength(1);
-    expect(q.view()).toMatchObject({ status: "refused", message: "Laporan sedang tidak bisa diubah.", figures: { absensiRemarks: "Mudik" } });
+    expect(q.view()).toMatchObject({ status: "refused", message, figures: { absensiRemarks: "Mudik" } });
     q.discard();
     expect(q.view()).toMatchObject({ status: "saved", figures: { absensiRemarks: null } });
     expect(d.read()).toBeNull();

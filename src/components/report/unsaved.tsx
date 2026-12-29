@@ -1,5 +1,7 @@
 "use client";
 
+import { useT } from "#use-t";
+import { plural } from "@/lib/language";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect } from "react";
@@ -16,35 +18,37 @@ import styles from "./report.module.css";
 
 /** Why changes are still on the device, and what to do about it. Nothing while all is well. */
 export function SaveProblem({ name, view, queue }: { name: ReportName; view: SaveView; queue: SaveQueue | null }) {
+  const t = useT();
   const count = view.unsaved.length;
+  const waiting = t(`${count} isian belum terkirim, tapi aman di perangkat ini.`, `${plural(count, "thing")} you typed not sent yet, but safe on this device.`);
   if (view.status === "unreachable") {
     return (
-      <Warning title="Sambungan terputus" tone="danger">
-        {count} isian belum terkirim, tapi aman di perangkat ini. Dikirim sendiri begitu tersambung lagi.
+      <Warning title={t("Sambungan terputus", "The connection dropped")} tone="danger">
+        {waiting} {t("Dikirim sendiri begitu tersambung lagi.", "It is sent by itself once you are connected again.")}
       </Warning>
     );
   }
   if (view.status === "signed_out") {
     return (
-      <Warning title="Anda sudah keluar" tone="danger">
-        {count} isian belum terkirim, tapi aman di perangkat ini.{" "}
-        <a href={withReturn(routes.login, routes.report(name.kelompok, name.month))}>Masuk&nbsp;lagi</a> untuk mengirimnya.
+      <Warning title={t("Anda sudah keluar", "You have been logged out")} tone="danger">
+        {waiting}{" "}
+        <a href={withReturn(routes.login, routes.report(name.kelompok, name.month))}>{t("Masuk lagi", "Log in again")}</a> {t("untuk mengirimnya.", "to send it.")}
       </Warning>
     );
   }
   if (view.status === "refused") {
     return (
       <div className={styles.stack}>
-        <Warning title={`${count} isian tidak tersimpan`} tone="danger">
-          <p>{view.message}</p>
+        <Warning title={t(`${count} isian tidak tersimpan`, `${plural(count, "thing")} you typed could not be saved`)} tone="danger">
+          <p>{view.message && t(view.message)}</p>
           {view.unsaved.map((field) => (
             <div key={field}>
-              {fieldLabel(field)}: {fieldText(field, view.figures[field])}
+              {fieldLabel(field, t)}: {fieldText(field, view.figures[field], t)}
             </div>
           ))}
         </Warning>
         <Button tone="outline" onClick={() => queue?.discard()}>
-          Buang isian itu
+          {t("Buang isian itu", "Discard them")}
         </Button>
       </div>
     );
@@ -54,6 +58,7 @@ export function SaveProblem({ name, view, queue }: { name: ReportName; view: Sav
 
 /** On a report page: sends what the form left behind, says so when it cannot, and shows the result. */
 export function UnsavedChanges({ name, report }: { name: ReportName; report: ServerReport }) {
+  const t = useT();
   const router = useRouter();
   const { view, queue } = useSaveQueue(name, report);
   const newer = view.revision > report.revision;
@@ -66,8 +71,8 @@ export function UnsavedChanges({ name, report }: { name: ReportName; report: Ser
     const item = FIELD_ITEM[conflict];
     const href = routes.fill(name.kelompok, name.month) + stepQuery(stepOf(conflict));
     return (
-      <Warning title="Ada isian yang berbeda">
-        {ITEM_LABEL[item]} juga diubah di tempat lain. <Link href={href}>Pilih mana yang dipakai</Link>.
+      <Warning title={t("Ada isian yang berbeda", "There are two versions")}>
+        {t(ITEM_LABEL[item])} {t("juga diubah di tempat lain.", "was also changed somewhere else.")} <Link href={href}>{t("Pilih mana yang dipakai", "Choose which one to use")}</Link>.
       </Warning>
     );
   }

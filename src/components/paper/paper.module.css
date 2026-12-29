@@ -4,6 +4,23 @@
   margin: 0;
 }
 
+.language {
+  display: flex;
+  gap: 10px;
+  max-width: 60ch;
+  margin: 0 auto 16px;
+}
+
+.language svg {
+  flex: none;
+}
+
+@media print {
+  .language {
+    display: none;
+  }
+}
+
 .papers {
   display: grid;
   justify-content: center;
@@ -220,7 +237,24 @@
 }
 
 @media print {
-  .papers {
+  .language {
+  display: flex;
+  gap: 10px;
+  max-width: 60ch;
+  margin: 0 auto 16px;
+}
+
+.language svg {
+  flex: none;
+}
+
+@media print {
+  .language {
+    display: none;
+  }
+}
+
+.papers {
     display: block;
   }
 
@@ -252,7 +286,24 @@
 }
 
 @media screen and (max-width: 859px) {
-  .papers {
+  .language {
+  display: flex;
+  gap: 10px;
+  max-width: 60ch;
+  margin: 0 auto 16px;
+}
+
+.language svg {
+  flex: none;
+}
+
+@media print {
+  .language {
+    display: none;
+  }
+}
+
+.papers {
     display: block;
   }
 

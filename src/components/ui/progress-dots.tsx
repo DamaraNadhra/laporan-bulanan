@@ -1,5 +1,6 @@
 "use client";
 
+import { useT } from "#use-t";
 import clsx from "clsx";
 import { Fragment, useEffect, useState, type CSSProperties } from "react";
 import type { Progress } from "@/lib/report/progress";
@@ -14,6 +15,7 @@ const wait = (name: "--delay" | "--after", ms: number) => ({ [name]: `${ms}ms` }
 
 /** The six items as dots with "3/6 selesai". For the green ground. `id` says which report it is. */
 export function ProgressDots({ id, progress }: { id: string; progress: Progress }) {
+  const t = useT();
   const [before] = useState(() => seen.get(id) ?? null);
   const { items, done, total, complete } = progress;
   useEffect(() => {
@@ -56,7 +58,7 @@ export function ProgressDots({ id, progress }: { id: string; progress: Progress 
           )}
           <span className={clsx(counts && styles.now)}>{done}</span>
         </span>
-        /{total} selesai
+        /{total} {t("selesai", "done")}
       </strong>
     </div>
   );

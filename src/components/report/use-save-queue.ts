@@ -27,7 +27,7 @@ async function post(url: string, request: SaveRequest): Promise<SaveAnswer> {
   if (response.type === "opaqueredirect") return { kind: "signed_out" };
   if (response.status >= 500) return { kind: "unreachable" };
   const body = await response.json();
-  return response.ok ? { kind: "saved", ...body } : { kind: "refused", message: String(body.error) };
+  return response.ok ? { kind: "saved", ...body } : { kind: "refused", message: body.error };
 }
 
 const storage = (key: string) => ({

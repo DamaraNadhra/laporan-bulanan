@@ -43,8 +43,8 @@ describe("ranges", () => {
   });
 
   it("make quarters, semesters and year to date", () => {
-    expect(quarters(2027).map(rangeLabel)).toEqual(["Januari–Maret 2027", "April–Juni 2027", "Juli–September 2027", "Oktober–Desember 2027"]);
-    expect(semesters(2027).map(rangeLabel)).toEqual(["Januari–Juni 2027", "Juli–Desember 2027"]);
+    expect(quarters(2027).map((r) => rangeLabel(r))).toEqual(["Januari–Maret 2027", "April–Juni 2027", "Juli–September 2027", "Oktober–Desember 2027"]);
+    expect(semesters(2027).map((r) => rangeLabel(r))).toEqual(["Januari–Juni 2027", "Juli–Desember 2027"]);
     const ytd = (year: number, today: Month, approved: Month[] = []) => rangeKey(sinceJanuary(year, today, approved));
     expect(ytd(2027, m(2027, 4))).toBe("2027-01_2027-03");
     expect(ytd(2027, m(2027, 4), [m(2027, 4)])).toBe("2027-01_2027-04");

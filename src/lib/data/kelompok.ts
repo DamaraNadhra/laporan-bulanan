@@ -1,3 +1,4 @@
+import { both } from "@/lib/language";
 import { and, asc, count, eq, getTableColumns, max, ne, sql } from "drizzle-orm";
 import { desa, kelompok, reports, users, type Kelompok } from "@/lib/db/schema";
 import type { Db } from "@/lib/db/types";
@@ -6,7 +7,7 @@ import { assertAllowed, assertCanViewKelompok, canManageAccounts, kelompokScope,
 import { slugify } from "@/lib/slug";
 import { TIMEZONES } from "@/lib/timezones";
 import { pickDesa } from "./desa-list";
-import { record } from "./history";
+import { note, record } from "./history";
 
 /** The kelompok this person may see, in display order: by desa, then as admin ordered them. */
 export async function listKelompok(db: Db, viewer: Viewer): Promise<Kelompok[]> {
@@ -25,7 +26,7 @@ export async function getKelompok(db: Db, viewer: Viewer, by: { id: number } | {
     .from(kelompok)
     .where("id" in by ? eq(kelompok.id, by.id) : eq(kelompok.slug, by.slug))
     .limit(1);
-  if (!row) throw new NotFoundError("Tidak ditemukan.");
+  if (!row) throw new NotFoundError();
   assertCanViewKelompok(viewer, row);
   return row;
 }
@@ -45,14 +46,14 @@ export interface KelompokInput {
 async function checkInput(db: Db, input: KelompokInput, self?: number) {
   const name = input.name.trim().replace(/\s+/g, " ");
   const slug = slugify(name);
-  if (!slug || name.length > 40) throw new RuleError("name", "Tulis nama kelompok, paling panjang 40 huruf.");
-  if (isReserved(slug)) throw new RuleError("reserved", `Nama "${name}" tidak bisa dipakai untuk kelompok.`);
-  if (!TIMEZONES.some((t) => t.id === input.timezone)) throw new RuleError("timezone", "Pilih zona waktu.");
+  if (!slug || name.length > 40) throw new RuleError("name", both("Tulis nama kelompok, paling panjang 40 huruf.", "Write the name of the kelompok, 40 letters at most."));
+  if (isReserved(slug)) throw new RuleError("reserved", both(`Nama "${name}" tidak bisa dipakai untuk kelompok.`, `The name "${name}" cannot be used for a kelompok.`));
+  if (!TIMEZONES.some((t) => t.id === input.timezone)) throw new RuleError("timezone", both("Pilih zona waktu.", "Choose a time zone."));
   const [same] = await db
     .select({ name: kelompok.name })
     .from(kelompok)
     .where(and(sql`(lower(${kelompok.name}) = ${name.toLowerCase()} or ${kelompok.slug} = ${slug})`, self ? ne(kelompok.id, self) : undefined));
-  if (same) throw new RuleError("taken", `Sudah ada kelompok bernama ${same.name}.`);
+  if (same) throw new RuleError("taken", both(`Sudah ada kelompok bernama ${same.name}.`, `There is already a kelompok called ${same.name}.`));
   return { name, slug, timezone: input.timezone };
 }
 
@@ -64,7 +65,7 @@ export async function createKelompok(db: Db, viewer: Viewer, input: KelompokInpu
     const [last] = await tx.select({ n: max(kelompok.sortOrder) }).from(kelompok).where(eq(kelompok.desaId, desaId));
     const [row] = await tx.insert(kelompok).values({ ...values, desaId, sortOrder: (last?.n ?? -1) + 1 }).returning();
     if (!row) throw new Error("Kelompok could not be created");
-    await record(tx, viewer, `menambah kelompok ${row.name}`);
+    await record(tx, viewer, "menambah kelompok {}", [row.name]);
     return row;
   });
 }
@@ -91,10 +92,10 @@ export async function updateKelompok(db: Db, viewer: Viewer, id: number, input: 
       .set({ ...values, ...(unused && { slug }), ...(to && { desaId: to.id, sortOrder: (last?.n ?? -1) + 1 }) })
       .where(eq(kelompok.id, id))
       .returning();
-    if (!row) throw new NotFoundError("Tidak ditemukan.");
-    if (row.name !== before.name) await record(tx, viewer, `mengganti nama kelompok ${before.name} menjadi ${row.name}`);
-    if (to) await record(tx, viewer, `memindahkan ${row.name} ke ${to.name}`);
-    if (row.timezone !== before.timezone) await record(tx, viewer, `mengganti zona waktu ${row.name}`, `Menjadi ${row.timezone}.`);
+    if (!row) throw new NotFoundError();
+    if (row.name !== before.name) await record(tx, viewer, "mengganti nama kelompok {} menjadi {}", [before.name, row.name]);
+    if (to) await record(tx, viewer, "memindahkan {} ke {}", [row.name, to.name]);
+    if (row.timezone !== before.timezone) await record(tx, viewer, "mengganti zona waktu {}", [row.name], note("Menjadi {}.", row.timezone));
     return row;
   });
 }
@@ -104,7 +105,7 @@ export async function moveKelompok(db: Db, viewer: Viewer, id: number, by: -1 | 
   assertAllowed(canManageAccounts(viewer));
   await db.transaction(async (tx) => {
     const [moved] = await tx.select({ desaId: kelompok.desaId }).from(kelompok).where(eq(kelompok.id, id));
-    if (!moved) throw new NotFoundError("Tidak ditemukan.");
+    if (!moved) throw new NotFoundError();
     const order = (
       await tx.select().from(kelompok).where(eq(kelompok.desaId, moved.desaId)).orderBy(asc(kelompok.sortOrder), asc(kelompok.name)).for("update")
     ).map((k) => k.id);
@@ -120,10 +121,10 @@ export async function moveKelompok(db: Db, viewer: Viewer, id: number, by: -1 | 
 export async function deleteKelompok(db: Db, viewer: Viewer, id: number) {
   const row = await getKelompok(db, viewer, { id });
   if (!(await isUnused(db, viewer, id))) {
-    throw new RuleError("in_use", `${row.name} sudah punya akun atau laporan, jadi tidak bisa dihapus.`);
+    throw new RuleError("in_use", both(`${row.name} sudah punya akun atau laporan, jadi tidak bisa dihapus.`, `${row.name} already has accounts or reports, so it cannot be deleted.`));
   }
   await db.transaction(async (tx) => {
     await tx.delete(kelompok).where(eq(kelompok.id, id));
-    await record(tx, viewer, `menghapus kelompok ${row.name}`);
+    await record(tx, viewer, "menghapus kelompok {}", [row.name]);
   });
 }

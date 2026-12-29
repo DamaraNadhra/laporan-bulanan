@@ -1,3 +1,4 @@
+import { both } from "@/lib/language";
 import { randomUUID } from "node:crypto";
 import { and, asc, count, desc, eq, inArray, lt, ne, sql } from "drizzle-orm";
 import { kelompok, periods, reportPhotos, reports, type ReportRow } from "@/lib/db/schema";
@@ -65,7 +66,7 @@ function toView(viewer: Viewer, row: PhotoRow, report: ReportNow): PhotoView {
   };
 }
 
-const full = () => new RuleError("too_many", `Paling banyak ${MAX_PHOTOS} foto per laporan. Hapus salah satu dulu.`);
+const full = () => new RuleError("too_many", both(`Paling banyak ${MAX_PHOTOS} foto per laporan. Hapus salah satu dulu.`, `At most ${MAX_PHOTOS} photos per report. Delete one first.`));
 
 /** A report's photos in order. Empty for someone who may only see the status. Desa does not hear about photos that are not in the report. */
 export async function listPhotos(db: Db, viewer: Viewer, ref: ReportRef, now = new Date()): Promise<PhotoView[]> {
@@ -92,13 +93,13 @@ export async function addPhoto(
   const report = await getReport(db, viewer, ref, now);
   assertAllowed(canEditReport(viewer, ref.kelompokId));
   await assertUnlocked(db, viewer);
-  if (!isEditable(report.state)) throw new RuleError("not_editable", "Laporan sedang tidak bisa diubah.");
-  if (file.bytes.byteLength > MAX_PHOTO_BYTES) throw new RuleError("too_large", "Foto lebih dari 10 MB. Pilih foto yang lebih kecil.");
+  if (!isEditable(report.state)) throw new RuleError("not_editable", both("Laporan sedang tidak bisa diubah.", "The report cannot be changed right now."));
+  if (file.bytes.byteLength > MAX_PHOTO_BYTES) throw new RuleError("too_large", both("Foto lebih dari 10 MB. Pilih foto yang lebih kecil.", "The photo is over 10 MB. Choose a smaller one."));
   if (report.id !== null && (await countPhotos(db, report.id)) >= MAX_PHOTOS) throw full();
 
   const photo = await cleanPhoto(file.bytes).catch((error) => {
     console.error("A photo could not be read:", String(error));
-    throw new RuleError("unreadable", "File ini tidak bisa dibaca sebagai foto. Pakai JPG, PNG, atau HEIC.");
+    throw new RuleError("unreadable", both("File ini tidak bisa dibaca sebagai foto. Pakai JPG, PNG, atau HEIC.", "This file cannot be read as a photo. Use JPG, PNG or HEIC."));
   });
   const key = `foto/${randomUUID()}.jpg`;
   await saveFile(key, photo.full);
@@ -187,14 +188,14 @@ export async function describePhoto(
   now = new Date(),
 ) {
   const text = caption.trim().replace(/\s+/g, " ");
-  if (text.length > MAX_CAPTION) throw new RuleError("caption_long", `Keterangan paling panjang ${MAX_CAPTION} huruf.`);
+  if (text.length > MAX_CAPTION) throw new RuleError("caption_long", both(`Keterangan paling panjang ${MAX_CAPTION} huruf.`, `A caption can be ${MAX_CAPTION} letters at most.`));
   await changeReportPart(
     db,
     viewer,
     ref,
     async (tx, reportId) => {
       const changed = await tx.update(reportPhotos).set({ caption: text || null, item }).where(inReport(reportId, id)).returning({ id: reportPhotos.id });
-      if (!changed.length) throw new NotFoundError("Foto tidak ditemukan.");
+      if (!changed.length) throw new NotFoundError(both("Foto tidak ditemukan.", "Photo not found."));
     },
     now,
   );
@@ -207,7 +208,7 @@ export async function removePhoto(db: Db, viewer: Viewer, ref: ReportRef, id: nu
     ref,
     async (tx, reportId) => {
       const [gone] = await tx.delete(reportPhotos).where(inReport(reportId, id)).returning({ key: reportPhotos.storageKey });
-      if (!gone) throw new NotFoundError("Foto tidak ditemukan.");
+      if (!gone) throw new NotFoundError(both("Foto tidak ditemukan.", "Photo not found."));
       return gone.key;
     },
     now,
@@ -225,7 +226,7 @@ export async function openPhoto(db: Db, viewer: Viewer, id: number, size: "full"
     .where(eq(reportPhotos.id, id));
   const allowed = row && canSeePhoto(viewer, { ...row.photo, ...row.report, afterApproval: afterApproval(row.photo, row.report) });
   const file = allowed ? await openFile(size === "small" ? smallKey(row.photo.storageKey) : row.photo.storageKey) : null;
-  if (!file) throw new NotFoundError("Foto tidak ditemukan.");
+  if (!file) throw new NotFoundError(both("Foto tidak ditemukan.", "Photo not found."));
   return file;
 }
 
@@ -295,7 +296,7 @@ export async function reviewPhoto(db: Db, viewer: Viewer, id: number, accept: bo
       })
       .where(and(eq(reportPhotos.id, id), inArray(reportPhotos.moderation, accept ? ["failed"] : ["failed", "approved"])))
       .returning();
-    if (!changed) throw new RuleError("decided", "Foto ini sudah diputuskan atau sudah dihapus.");
+    if (!changed) throw new RuleError("decided", both("Foto ini sudah diputuskan atau sudah dihapus.", "This photo has already been decided on or deleted."));
     await tx.update(reports).set({ revision: sql`${reports.revision} + 1` }).where(eq(reports.id, changed.reportId));
     return changed;
   });

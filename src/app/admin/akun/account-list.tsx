@@ -1,16 +1,18 @@
 "use client";
 
+import { useT } from "#use-t";
 import { useState } from "react";
 import { TextField } from "@/components/ui/field";
 import { Row, Rows } from "@/components/ui/rows";
 import { Tag } from "@/components/ui/tag";
 import styles from "@/components/admin/admin.module.css";
 import { routes } from "@/lib/routes";
-import { REMOVED } from "./groups";
 
 export interface ListedAccount {
   id: number;
   group: string;
+  /** These two groups come last. */
+  last?: "admin" | "removed";
   name: string;
   role: string;
   username: string;
@@ -20,22 +22,23 @@ export interface ListedAccount {
 }
 
 /** The rest comes in the order of the list: desa by desa. */
-const LAST = ["Admin", REMOVED];
+const LAST = [undefined, "admin", "removed"];
 
 export function AccountList({ accounts }: { accounts: ListedAccount[] }) {
+  const t = useT();
   const [search, setSearch] = useState("");
   const words = search.toLowerCase().split(/\s+/).filter(Boolean);
   const found = accounts.filter((a) => {
-    const text = `${a.name} ${a.role} ${a.group} ${a.username} ${a.phone ?? ""} ${a.phone?.replace(/\s/g, "") ?? ""} ${a.blocked ? "diblokir" : ""}`.toLowerCase();
+    const text = `${a.name} ${a.role} ${a.group} ${a.username} ${a.phone ?? ""} ${a.phone?.replace(/\s/g, "") ?? ""} ${a.blocked ? t("diblokir", "blocked") : ""}`.toLowerCase();
     return words.every((w) => text.includes(w));
   });
-  const groups = [...new Set(found.map((a) => a.group))].sort((a, b) => LAST.indexOf(a) - LAST.indexOf(b));
+  const groups = [...new Set(found.toSorted((a, b) => LAST.indexOf(a.last) - LAST.indexOf(b.last)).map((a) => a.group))];
   return (
     <>
       <TextField
-        label="Cari akun"
+        label={t("Cari akun", "Search accounts")}
         type="search"
-        placeholder="Nama, kelompok, atau nomor HP"
+        placeholder={t("Nama, kelompok, atau nomor HP", "Name, kelompok or phone number")}
         value={search}
         onChange={(e) => setSearch(e.target.value)}
         enterKeyHint="search"
@@ -51,12 +54,12 @@ export function AccountList({ accounts }: { accounts: ListedAccount[] }) {
                   key={a.id}
                   href={routes.admin.account(a.id)}
                   name={a.name}
-                  end={a.blocked && <Tag tone="belum">Diblokir</Tag>}
+                  end={a.blocked && <Tag tone="belum">{t("Diblokir", "Blocked")}</Tag>}
                   detail={
                     <>
                       {a.role}, {a.username}
                       <br />
-                      {a.phone ?? (a.needsPhone ? "Belum ada nomor HP" : "Tanpa nomor HP")}
+                      {a.phone ?? (a.needsPhone ? t("Belum ada nomor HP", "No phone number yet") : t("Tanpa nomor HP", "No phone number"))}
                     </>
                   }
                 />
@@ -64,7 +67,7 @@ export function AccountList({ accounts }: { accounts: ListedAccount[] }) {
           </Rows>
         </section>
       ))}
-      {found.length === 0 && <p className={styles.empty}>Tidak ada akun yang cocok dengan &ldquo;{search}&rdquo;.</p>}
+      {found.length === 0 && <p className={styles.empty}>{t(`Tidak ada akun yang cocok dengan “${search}”.`, `No account matches “${search}”.`)}</p>}
     </>
   );
 }

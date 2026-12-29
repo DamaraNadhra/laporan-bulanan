@@ -93,7 +93,7 @@ describe("password pattern", () => {
     expect(await signIn("pengurus-satu", "bukutamucontohimam42!")).toMatchObject({ ok: false });
     const [desa] = await createAccounts(w.db, w.admin, [person({ level: "desa", role: "ku", kelompokId: null })]);
     expect(desa?.password).toMatch(/^\w{4}-\w{4}-\w{4}$/);
-    expect(desa?.note).toContain("acak");
+    expect(desa?.note?.id).toContain("acak");
   });
 
   it("is used for new accounts, with a random password when the KI is unknown and always for admin", async () => {
@@ -104,7 +104,7 @@ describe("password pattern", () => {
 
     const [desa] = await createAccounts(w.db, w.admin, [person({ level: "desa", role: "ku", kelompokId: null })]);
     expect(desa?.password).toMatch(/^\w{4}-\w{4}-\w{4}$/);
-    expect(desa?.note).toContain("acak");
+    expect(desa?.note?.id).toContain("acak");
     const [admin] = await createAccounts(w.db, w.admin, [person({ level: "admin", role: null, kelompokId: null })]);
     expect(admin?.username).toBe("admin-b");
     expect(admin?.password).toMatch(/^\w{4}-\w{4}-\w{4}$/);

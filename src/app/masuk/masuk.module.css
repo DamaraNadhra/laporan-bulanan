@@ -1,9 +1,18 @@
 .page {
+  position: relative;
   display: flex;
   flex-direction: column;
   min-height: 100dvh;
   overflow: clip;
   background: var(--deep);
+}
+
+/* On the line of the logo on a phone, in the corner of a desktop. */
+.language {
+  position: absolute;
+  z-index: 1;
+  top: calc(22px + env(safe-area-inset-top, 0px));
+  right: 18px;
 }
 
 .intro {
@@ -58,7 +67,15 @@
     max-width: 460px;
   }
 
-  .intro {
+  /* On the line of the logo on a phone, in the corner of a desktop. */
+.language {
+  position: absolute;
+  z-index: 1;
+  top: calc(22px + env(safe-area-inset-top, 0px));
+  right: 18px;
+}
+
+.intro {
     padding: 0 0 28px;
   }
 

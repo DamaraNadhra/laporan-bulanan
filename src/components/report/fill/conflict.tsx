@@ -1,5 +1,6 @@
 "use client";
 
+import { useT } from "#use-t";
 import { Button } from "@/components/ui/button";
 import type { Field, FieldValue } from "@/lib/report/edit";
 import { MAX_BULLETS } from "@/lib/report/types";
@@ -16,32 +17,33 @@ function joined(mine: FieldValue, stored: FieldValue) {
 
 /** Two people changed the same field. Nothing is overwritten until someone chooses. */
 export function Conflict({ field, view, queue }: { field: Field; view: SaveView; queue: SaveQueue }) {
-  const both = joined(view.figures[field], view.stored[field]);
+  const t = useT();
+  const joint = joined(view.figures[field], view.stored[field]);
   return (
     <section data-appear className={styles.conflict} role="alert">
-      <h2>{fieldLabel(field)} juga diubah di tempat lain</h2>
+      <h2>{fieldLabel(field, t)} {t("juga diubah di tempat lain", "was also changed somewhere else")}</h2>
       <dl>
-        <dt>Di laporan sekarang</dt>
-        <dd>{fieldText(field, view.stored[field])}</dd>
-        <dt>Isian Anda</dt>
-        <dd>{fieldText(field, view.figures[field])}</dd>
+        <dt>{t("Di laporan sekarang", "In the report now")}</dt>
+        <dd>{fieldText(field, view.stored[field], t)}</dd>
+        <dt>{t("Isian Anda", "What you typed")}</dt>
+        <dd>{fieldText(field, view.figures[field], t)}</dd>
       </dl>
       <div className={styles.conflictButtons}>
-        {both && (
+        {joint && (
           <Button
             onClick={() => {
-              queue.set(field, both);
+              queue.set(field, joint);
               queue.resolve(field, "mine");
             }}
           >
-            Gabungkan
+            {t("Gabungkan", "Combine")}
           </Button>
         )}
         <Button tone="outline" onClick={() => queue.resolve(field, "stored")}>
-          Pakai yang di laporan
+          {t("Pakai yang di laporan", "Use the one in the report")}
         </Button>
         <Button tone="outline" onClick={() => queue.resolve(field, "mine")}>
-          Pakai isian saya
+          {t("Pakai isian saya", "Use mine")}
         </Button>
       </div>
     </section>

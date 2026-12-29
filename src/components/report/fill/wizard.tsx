@@ -1,5 +1,7 @@
 "use client";
 
+import { useT } from "#use-t";
+import { both, type Translate } from "@/lib/language";
 import clsx from "clsx";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useEffect, useRef, useState, type KeyboardEvent } from "react";
@@ -28,11 +30,11 @@ import { PointsPanel } from "./points-panel";
 import styles from "./fill.module.css";
 
 const POINTS = {
-  pembangunan: { title: "Pembangunan sudah sampai mana?", none: "Belum ada update bulan ini" },
-  kendala: { title: "Ada kendala apa bulan ini?", none: "Belum ada kendala bulan ini" },
-  usulan: { title: "Ada usulan atau pertanyaan?", none: "Belum ada usulan atau pertanyaan bulan ini" },
+  pembangunan: { title: both("Pembangunan sudah sampai mana?", "How far along is the building work?"), none: both("Belum ada update bulan ini", "No update this month") },
+  kendala: { title: both("Ada kendala apa bulan ini?", "Were there any problems this month?"), none: both("Belum ada kendala bulan ini", "No problems this month") },
+  usulan: { title: both("Ada usulan atau pertanyaan?", "Any suggestions or questions?"), none: both("Belum ada usulan atau pertanyaan bulan ini", "No suggestions or questions this month") },
   /** Optional, so there is nothing to tick when it stays empty. */
-  lainnya: { title: "Ada pertanyaan dari daerah atau pusat?", none: null },
+  lainnya: { title: both("Ada pertanyaan dari daerah atau pusat?", "Any questions from the daerah or the central office?"), none: null },
 };
 
 /** The value once it has not changed for a moment, so a warning does not flash halfway through a number. */
@@ -46,14 +48,15 @@ function useSettled<T>(value: T, ms: number): T {
 }
 
 function SaveStatus({ view }: { view: SaveView }) {
+  const t = useT();
   const bad = view.status !== "saved" && view.status !== "saving";
   const text = bad
-    ? "Belum terkirim, aman di perangkat ini"
+    ? t("Belum terkirim, aman di perangkat ini", "Not sent yet, safe on this device")
     : view.conflicts.length
-      ? "Ada isian yang perlu Anda pilih"
+      ? t("Ada isian yang perlu Anda pilih", "There is something for you to choose")
       : view.status === "saving"
-        ? "Menyimpan"
-        : "Tersimpan otomatis";
+        ? t("Menyimpan", "Saving")
+        : t("Tersimpan otomatis", "Saved automatically");
   return (
     <p className={clsx(styles.status, bad && styles.statusBad)} role="status">
       {bad && <Icon name="cloud-off" size={18} />}
@@ -79,6 +82,7 @@ export function FillWizard({
   previous: Earlier | null;
   lastYear: Earlier | null;
 }) {
+  const t = useT();
   const router = useRouter();
   const params = useSearchParams();
   const { view, queue } = useSaveQueue(name, report, { poll: true });
@@ -106,7 +110,7 @@ export function FillWizard({
   const empty: Field[] = asksPoints ? (item === EXTRA_ITEM || isItemDone(figures, item) ? [] : [item as Field]) : figuresOf(item).filter((f) => figures[f] === null);
   const asking = askedOn === item && empty.length > 0;
   const checksOf = (f: typeof figures) =>
-    warnings(f, previous && { figures: previous.figures, monthName: previous.name }).filter((c) => c.item === item);
+    warnings(f, previous && { figures: previous.figures, monthName: previous.name }, t).filter((c) => c.item === item);
   const found = checksOf(figures);
   const here = view.conflicts.filter((f) => stepOf(f) === item);
   const elsewhere = view.conflicts.find((f) => !here.includes(f));
@@ -159,25 +163,30 @@ export function FillWizard({
   if (!isEditable(view.state)) {
     return (
       <AppShell
-        left={ITEM_LABEL[item]}
+        left={t(ITEM_LABEL[item])}
         leftIcon={ITEM_ICON[item]}
         back={overview}
         titleSize="question"
-        title="Laporan sudah tidak bisa diubah"
-        lead="Laporan dikirim atau ditutup saat halaman ini terbuka."
-        footer={<Button onClick={() => router.push(overview)}>Lihat laporan</Button>}
+        title={t("Laporan sudah tidak bisa diubah", "The report can no longer be changed")}
+        lead={t("Laporan dikirim atau ditutup saat halaman ini terbuka.", "The report was sent or closed while this page was open.")}
+        footer={<Button onClick={() => router.push(overview)}>{t("Lihat laporan", "See the report")}</Button>}
       >
         {view.unsaved.length > 0 && <SaveProblem name={name} view={view} queue={queue} />}
       </AppShell>
     );
   }
 
+  const labelOf = (of: ItemKey) => t(ITEM_LABEL[of]).toLowerCase();
+  const emptyNames = figuresOf(item)
+    .filter((f) => empty.includes(f))
+    .map((f) => t(FIGURE_LABEL[f]).toLowerCase())
+    .join(", ");
   const notices = (
     <>
       {queue && here.map((field) => <Conflict key={field} field={field} view={view} queue={queue} />)}
       {elsewhere && (
         <Button tone="outline" icon="triangle-alert" onClick={() => go(stepOf(elsewhere))}>
-          Pilih isian {ITEM_LABEL[FIELD_ITEM[elsewhere]].toLowerCase()} yang dipakai
+          {t(`Pilih isian ${labelOf(FIELD_ITEM[elsewhere])} yang dipakai`, `Choose which ${labelOf(FIELD_ITEM[elsewhere])} to use`)}
         </Button>
       )}
       {(leaving === "stuck" || view.status === "refused" || view.status === "signed_out") && (
@@ -185,22 +194,19 @@ export function FillWizard({
       )}
       {asking && (
         <>
-          <Warning title="Belum lengkap" tone="danger">
+          <Warning title={t("Belum lengkap", "Not complete yet")} tone="danger">
             {asksPoints
-              ? `Tulis minimal satu poin, atau pilih “${NO_POINTS}”.`
-              : `Belum diisi: ${figuresOf(item)
-                  .filter((f) => empty.includes(f))
-                  .map((f) => FIGURE_LABEL[f].toLowerCase())
-                  .join(", ")}.`}
+              ? t(`Tulis minimal satu poin, atau pilih “${NO_POINTS.id}”.`, `Write at least one point, or choose “${NO_POINTS.en}”.`)
+              : t(`Belum diisi: ${emptyNames}.`, `Not filled in yet: ${emptyNames}.`)}
           </Warning>
           <Button tone="outline" onClick={forward}>
-            Lewati dulu, isi nanti
+            {t("Lewati dulu, isi nanti", "Skip for now, fill in later")}
           </Button>
         </>
       )}
     </>
   );
-  const { panel, ...shell } = content(item, { ...props, notices }, monthLabel);
+  const { panel, ...shell } = content(item, { ...props, notices }, monthLabel, t);
   return (
     <form
       ref={form}
@@ -212,7 +218,7 @@ export function FillWizard({
       }}
     >
       <AppShell
-        left={ITEM_LABEL[item]}
+        left={t(ITEM_LABEL[item])}
         leftIcon={ITEM_ICON[item]}
         onBack={() => void leave()}
         step={item}
@@ -221,8 +227,8 @@ export function FillWizard({
         footer={
           <>
             <SaveStatus view={view} />
-            <StatusButton type="submit" state={leaving === "busy" ? "pending" : "idle"} pendingLabel="Menyimpan">
-              {next ? `Simpan, lanjut ke ${ITEM_LABEL[next].toLowerCase()}` : "Simpan"}
+            <StatusButton type="submit" state={leaving === "busy" ? "pending" : "idle"} pendingLabel={t("Menyimpan", "Saving")}>
+              {next ? t(`Simpan, lanjut ke ${labelOf(next)}`, `Save, go on to ${labelOf(next)}`) : t("Simpan", "Save")}
             </StatusButton>
           </>
         }
@@ -234,19 +240,19 @@ export function FillWizard({
 }
 
 /** The words and fields of one item. */
-function content(item: ItemKey, form: FormProps, monthLabel: string) {
+function content(item: ItemKey, form: FormProps, monthLabel: string, t: Translate) {
   const { figures } = form;
   switch (item) {
     case "absensi":
       return {
         right: <AbsensiSum form={form} />,
         pinned: true,
-        title: `Bagaimana kehadiran ${monthLabel}?`,
+        title: t(`Bagaimana kehadiran ${monthLabel}?`, `How was attendance in ${monthLabel}?`),
         aside: <TotalField form={form} field="totalJamaah" />,
         panel: <AbsensiPanel form={form} />,
       };
     case "infaq": {
-      const title = "Berapa persen yang infaq?";
+      const title = t("Berapa persen yang infaq?", "What percentage gave infaq?");
       return {
         right: monthLabel,
         top: <TotalField form={form} field="wajibInfaq" />,
@@ -258,23 +264,24 @@ function content(item: ItemKey, form: FormProps, monthLabel: string) {
     case "sensus":
       return {
         right: monthLabel,
-        title: "Ada berapa jamaah sekarang?",
+        title: t("Ada berapa jamaah sekarang?", "How many members are there now?"),
         hero: <SensusHero form={form} />,
         panel: <SensusPanel form={form} />,
       };
     default: {
       const value = figures[item];
+      const { none } = POINTS[item];
       return {
-        right: value.none ? NO_POINTS : `${value.points.length} dari ${MAX_BULLETS} poin`,
-        title: POINTS[item].title,
+        right: value.none ? t(NO_POINTS) : `${value.points.length}/${MAX_BULLETS}\u00a0${t("poin", "points")}`,
+        title: t(POINTS[item].title),
         lead:
           item === EXTRA_ITEM
-            ? "Tulis jawabannya di sini, satu kalimat per poin. Kosongkan saja kalau tidak ada."
-            : "Satu kalimat per poin. Tekan Enter untuk poin baru.",
+            ? t("Tulis jawabannya di sini, satu kalimat per poin. Kosongkan saja kalau tidak ada.", "Write the answers here, one sentence per point. Leave it empty if there are none.")
+            : t("Satu kalimat per poin. Tekan Enter untuk poin baru.", "One sentence per point. Press Enter for a new point."),
         panel: (
           <div className={styles.panel}>
             {form.notices}
-            <PointsPanel key={item} value={value} onChange={(v) => form.set(item, v)} noneLabel={POINTS[item].none} />
+            <PointsPanel key={item} value={value} onChange={(v) => form.set(item, v)} noneLabel={none && t(none)} />
           </div>
         ),
       };

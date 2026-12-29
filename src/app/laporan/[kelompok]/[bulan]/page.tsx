@@ -1,4 +1,5 @@
-import type { Metadata } from "next";
+import { titled } from "@/lib/language/server";
+import { both } from "@/lib/language";
 import { ReportPage } from "@/components/report/report-page";
 import { requireViewer } from "@/lib/auth/current";
 import { getAccount } from "@/lib/data/account";
@@ -7,7 +8,7 @@ import { getDb } from "@/lib/db/client";
 import { routes } from "@/lib/routes";
 import { orNotFound, refFromPath } from "./load";
 
-export const metadata: Metadata = { title: "Laporan" };
+export const generateMetadata = titled(both("Laporan", "Report"));
 
 /** The report of one month. The KI's review link leads here too. */
 export default async function Page({ params }: PageProps<"/laporan/[kelompok]/[bulan]">) {

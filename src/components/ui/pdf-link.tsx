@@ -1,5 +1,6 @@
 "use client";
 
+import { useT } from "#use-t";
 import clsx from "clsx";
 import { useEffect, useState } from "react";
 import { Icon } from "./icons";
@@ -11,7 +12,8 @@ import styles from "./pdf-link.module.css";
 const BUSY_MS = 5000;
 
 /** Downloads a PDF. A plain link, so it also works where scripts may not save files. */
-export function PdfLink({ href, children = "Unduh PDF" }: { href: string; children?: string }) {
+export function PdfLink({ href, children }: { href: string; children?: string }) {
+  const t = useT();
   const [busy, setBusy] = useState(false);
   useEffect(() => {
     if (!busy) return;
@@ -26,7 +28,7 @@ export function PdfLink({ href, children = "Unduh PDF" }: { href: string; childr
       onClick={(event) => (busy ? event.preventDefault() : setBusy(true))}
     >
       {busy ? <Spinner /> : <Icon name="download" />}
-      <span aria-live="polite">{busy ? "Menyiapkan PDF" : children}</span>
+      <span aria-live="polite">{busy ? t("Menyiapkan PDF", "Preparing the PDF") : (children ?? t("Unduh PDF", "Download PDF"))}</span>
     </a>
   );
 }

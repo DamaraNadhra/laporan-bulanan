@@ -98,22 +98,22 @@ export function DesaPaper({ content }: { content: DesaSheetContent }) {
           </section>
         )}
         <section>
-          <PaperHeading icon={ITEM_ICON.pembangunan}>{ITEM_LABEL.pembangunan}</PaperHeading>
+          <PaperHeading icon={ITEM_ICON.pembangunan}>{ITEM_LABEL.pembangunan.id}</PaperHeading>
           <MergedPoints wide points={points.pembangunan} />
         </section>
         <div className={styles.two}>
           <section>
-            <PaperHeading icon={ITEM_ICON.kendala}>{ITEM_LABEL.kendala}</PaperHeading>
+            <PaperHeading icon={ITEM_ICON.kendala}>{ITEM_LABEL.kendala.id}</PaperHeading>
             <MergedPoints points={points.kendala} />
           </section>
           <section>
-            <PaperHeading icon={ITEM_ICON.usulan}>{ITEM_LABEL.usulan}</PaperHeading>
+            <PaperHeading icon={ITEM_ICON.usulan}>{ITEM_LABEL.usulan.id}</PaperHeading>
             <MergedPoints points={points.usulan} />
           </section>
         </div>
         {points.lainnya.length > 0 && (
           <section>
-            <PaperHeading icon={ITEM_ICON.lainnya}>{ITEM_LABEL.lainnya}</PaperHeading>
+            <PaperHeading icon={ITEM_ICON.lainnya}>{ITEM_LABEL.lainnya.id}</PaperHeading>
             <MergedPoints wide points={points.lainnya} />
           </section>
         )}

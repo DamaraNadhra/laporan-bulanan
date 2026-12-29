@@ -1,13 +1,18 @@
 import { desc, eq } from "drizzle-orm";
 import { adminEvents, kelompok, periods, reportEvents, reports, users, type ReportEvent } from "@/lib/db/schema";
 import type { Db } from "@/lib/db/types";
+import { fill, lineText, noteText, type Line, type Note } from "@/lib/history-lines";
+import { both, indonesian, type Text, type Translate } from "@/lib/language";
 import { assertAllowed, canViewHistory, type Viewer } from "@/lib/permissions";
-import { monthLabel } from "@/lib/time";
+import { monthLabel, type Month } from "@/lib/time";
 
-/** Records something done outside a report. `what` reads after the person's name. Never pass a password or phone number. */
-export async function record(tx: Db, viewer: Viewer, what: string, note: string | null = null) {
-  await tx.insert(adminEvents).values({ actorId: viewer.id, what, note });
+/** Records something done outside a report, as one of the `LINES` with its names filled in. Never pass a password or phone number. */
+export async function record(tx: Db, viewer: Viewer, line: Line, names: (string | number)[] = [], note: string | null = null) {
+  await tx.insert(adminEvents).values({ actorId: viewer.id, what: fill(line, names), note });
 }
+
+/** One of the app's own `NOTES` below such a line. */
+export const note = (template: Note, ...values: (string | number)[]) => fill(template, values);
 
 export interface HistoryEntry {
   key: string;
@@ -18,24 +23,24 @@ export interface HistoryEntry {
   note: string | null;
 }
 
-export const EVENT_TEXT: Record<ReportEvent["type"], string> = {
-  submitted: "mengirim ke KI",
-  pulled_back: "menarik kembali untuk diperbaiki",
-  returned: "mengembalikan ke penerobos",
-  approved: "menyetujui",
-  reopened: "membuka lagi",
+export const EVENT_TEXT: Record<ReportEvent["type"], Text> = {
+  submitted: both("mengirim ke KI", "sent it to the KI"),
+  pulled_back: both("menarik kembali untuk diperbaiki", "took it back to fix it"),
+  returned: both("mengembalikan ke penerobos", "sent it back to the penerobos"),
+  approved: both("menyetujui", "approved it"),
+  reopened: both("membuka lagi", "reopened it"),
 };
 
-const REPORT_TEXT: Record<ReportEvent["type"], (report: string) => string> = {
-  submitted: (r) => `mengirim ${r} ke KI`,
-  pulled_back: (r) => `menarik kembali ${r} untuk diperbaiki`,
-  returned: (r) => `mengembalikan ${r} ke penerobos`,
-  approved: (r) => `menyetujui ${r}`,
-  reopened: (r) => `membuka lagi ${r}`,
+const REPORT_TEXT: Record<ReportEvent["type"], (kelompok: string, month: Month, t: Translate) => string> = {
+  submitted: (k, m, t) => t(`mengirim laporan ${k} ${monthLabel(m)} ke KI`, `sent the ${k} report of ${monthLabel(m, t)} to the KI`),
+  pulled_back: (k, m, t) => t(`menarik kembali laporan ${k} ${monthLabel(m)} untuk diperbaiki`, `took back the ${k} report of ${monthLabel(m, t)} to fix it`),
+  returned: (k, m, t) => t(`mengembalikan laporan ${k} ${monthLabel(m)} ke penerobos`, `sent the ${k} report of ${monthLabel(m, t)} back to the penerobos`),
+  approved: (k, m, t) => t(`menyetujui laporan ${k} ${monthLabel(m)}`, `approved the ${k} report of ${monthLabel(m, t)}`),
+  reopened: (k, m, t) => t(`membuka lagi laporan ${k} ${monthLabel(m)}`, `reopened the ${k} report of ${monthLabel(m, t)}`),
 };
 
 /** Everything anyone did, newest first. */
-export async function listHistory(db: Db, viewer: Viewer, page = 1, size = 50) {
+export async function listHistory(db: Db, viewer: Viewer, page = 1, size = 50, t: Translate = indonesian) {
   assertAllowed(canViewHistory(viewer));
   const upTo = page * size + 1;
   const onReports = await db
@@ -68,10 +73,10 @@ export async function listHistory(db: Db, viewer: Viewer, page = 1, size = 50) {
       key: `r${e.id}`,
       at: e.at,
       actor: e.actor,
-      what: REPORT_TEXT[e.type](`laporan ${e.kelompok} ${monthLabel(e)}`),
+      what: REPORT_TEXT[e.type](e.kelompok, e, t),
       note: e.note,
     })),
-    ...others.map(({ id, ...e }) => ({ key: `a${id}`, ...e })),
+    ...others.map(({ id, ...e }) => ({ key: `a${id}`, ...e, what: lineText(e.what, t), note: noteText(e.what, e.note, t) })),
   ].sort((a, b) => b.at.getTime() - a.at.getTime());
   return { entries: all.slice((page - 1) * size, page * size), more: all.length > page * size };
 }

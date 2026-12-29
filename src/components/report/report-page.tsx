@@ -1,3 +1,6 @@
+import { getT } from "@/lib/language/server";
+import { useT } from "#use-t";
+import { plural, type Translate } from "@/lib/language";
 import { TrendGraphs } from "@/components/graph/trend";
 import { HomeLinks } from "@/components/home/home-links";
 import { AppShell } from "@/components/ui/app-shell";
@@ -21,7 +24,7 @@ import { recentTrend } from "@/lib/report/trend";
 import { EXTRA_ITEM, ITEMS, type ItemKey, type ReportFigures } from "@/lib/report/types";
 import { warnings } from "@/lib/report/warnings";
 import { routes } from "@/lib/routes";
-import { monthName } from "@/lib/time";
+import { monthName, monthLabel } from "@/lib/time";
 import { getWhatsApp } from "@/lib/whatsapp/client";
 import { reviewLinkWorks } from "@/lib/whatsapp/review-link";
 import { ReportContents } from "./contents";
@@ -42,16 +45,18 @@ export const monthChoices = (all: ReportView[]): MonthChoice[] =>
     progress: `${r.progress.done}/${r.progress.total}`,
   }));
 
-function checksTitle(count: number, hasPrevious: boolean): { title: string; lead: string } {
+function checksTitle(count: number, hasPrevious: boolean, t: Translate): { title: string; lead: string } {
   if (count) {
+    const others = hasPrevious ? t("Bagian lain wajar.", "The other parts look normal.") : t(NO_PREVIOUS);
     return {
-      title: `${count} hal perlu Anda lihat`,
-      lead: `${hasPrevious ? "Bagian lain wajar." : NO_PREVIOUS} Kalau semua sudah benar, setujui laporannya. Setelah itu laporan terkunci.`,
+      title: t(`${count} hal perlu Anda lihat`, `${plural(count, "thing")} for you to look at`),
+      lead: `${others} ${t("Kalau semua sudah benar, setujui laporannya. Setelah itu laporan terkunci.", "If everything is right, approve the report. After that it is locked.")}`,
     };
   }
+  const changes = hasPrevious ? t("Tidak ada angka yang berubah jauh dari bulan lalu.", "No number changed much since last month.") : t(NO_PREVIOUS);
   return {
-    title: "Laporan siap Anda setujui",
-    lead: `${hasPrevious ? "Tidak ada angka yang berubah jauh dari bulan lalu." : NO_PREVIOUS} Setelah disetujui, laporan terkunci.`,
+    title: t("Laporan siap Anda setujui", "The report is ready for you to approve"),
+    lead: `${changes} ${t("Setelah disetujui, laporan terkunci.", "Once approved, the report is locked.")}`,
   };
 }
 
@@ -72,21 +77,22 @@ export async function ReportPage({
   now: Date;
   isHome?: boolean;
 }) {
+  const t = await getT();
   const { kelompok, period, figures } = report;
   const locked = Boolean(account.lock);
   const can = offers(report, viewer, locked);
-  const earliers = earlierReports(report, all);
+  const earliers = earlierReports(report, all, t);
   const { previous } = earliers;
-  const thisMonth = monthName(period.month);
+  const thisMonth = monthName(period.month, t);
   const name = { viewerId: viewer.id, kelompok: kelompok.slug, month: period.key };
-  const checks = figures ? warnings(figures, previous && { figures: previous.figures, monthName: previous.name }) : [];
+  const checks = figures ? warnings(figures, previous && { figures: previous.figures, monthName: previous.name }, t) : [];
   const events = viewer.level === "desa" ? [] : await listReportEvents(getDb(), viewer, { kelompokId: kelompok.id, month: period }, now);
-  const review = can.review ? checksTitle(checks.length, previous !== null) : null;
+  const review = can.review ? checksTitle(checks.length, previous !== null, t) : null;
   const otherMonth = isHome && (!can.fill || now >= period.closesAt) ? all.find((r) => r.period.key !== period.key && offers(r, viewer, locked).fill) : undefined;
 
-  const trend = recentTrend(all, period, now);
+  const trend = recentTrend(all, period, now, t);
   let footer = null;
-  if (can.review) footer = <ReviewButtons name={name} revision={report.revision} about={`Laporan ${period.label}, ${kelompok.name}`} signer={viewer.name} />;
+  if (can.review) footer = <ReviewButtons name={name} revision={report.revision} about={t(`Laporan ${monthLabel(period, t)}, ${kelompok.name}`, `${monthLabel(period, t)} report, ${kelompok.name}`)} signer={viewer.name} />;
   else if (can.send && figures) {
     const byWhatsApp = await reviewLinkWorks(getDb(), getWhatsApp(), viewer, kelompok.id);
     footer = (
@@ -94,7 +100,7 @@ export async function ReportPage({
         {byWhatsApp && (
           <p className={styles.viaWhatsApp}>
             <WhatsAppMark />
-            KI dapat tautannya lewat WhatsApp.
+            {t("KI dapat tautannya lewat WhatsApp.", "The KI gets the link by WhatsApp.")}
           </p>
         )}
         <SendButton name={name} report={{ figures, revision: report.revision, state: report.state }} />
@@ -104,15 +110,16 @@ export async function ReportPage({
   else if (can.pullBack) footer = <PullBackButton name={name} />;
   else if (can.fill && report.progress.missing[0]) {
     const next = report.progress.missing[0];
+    const label = t(ITEM_LABEL[next]).toLowerCase();
     footer = (
       <ButtonLink href={routes.fill(kelompok.slug, period.key) + stepQuery(next)}>
-        {report.progress.done ? "Lanjut" : "Mulai"} isi {ITEM_LABEL[next].toLowerCase()}
+        {report.progress.done ? t(`Lanjut isi ${label}`, `Continue with ${label}`) : t(`Mulai isi ${label}`, `Start with ${label}`)}
       </ButtonLink>
     );
   } else if (can.reopen) {
     footer = (
       <ButtonLink href={routes.admin.report(kelompok.slug, period.key)} tone="outline" icon="lock-open">
-        Buka lagi laporan ini
+        {t("Buka lagi laporan ini", "Reopen this report")}
       </ButtonLink>
     );
   }
@@ -120,12 +127,12 @@ export async function ReportPage({
   return (
     <PageBehind>
       <AppShell
-        left={isHome ? kelompok.name : "Beranda"}
+        left={isHome ? kelompok.name : t("Beranda", "Home")}
         back={isHome ? undefined : routes.home}
         right={<MonthPicker current={period.key} months={monthChoices(all)} />}
         account={account}
-        title={review?.title ?? reportTitle(report, viewer)}
-        lead={review?.lead ?? reportLead(report, now)}
+        title={review?.title ?? reportTitle(report, viewer, t)}
+        lead={review?.lead ?? reportLead(report, now, t)}
         leadIcon={isEditable(report.state) ? "calendar-clock" : report.state === "approved" ? "lock" : undefined}
         hero={
           isEditable(report.state) ? (
@@ -136,11 +143,11 @@ export async function ReportPage({
       >
         <div data-enter="each" className={styles.groups}>
           {can.fill && figures && <UnsavedChanges name={name} report={{ figures, revision: report.revision, state: report.state }} />}
-          {report.returnNote && <Warning title="Catatan KI">{report.returnNote}</Warning>}
+          {report.returnNote && <Warning title={t("Catatan KI", "Note from the KI")}>{report.returnNote}</Warning>}
           {otherMonth && (
             <SummaryLine
               icon="calendar-clock"
-              name={`${otherMonth.period.label} sudah bisa diisi`}
+              name={t(`${monthLabel(otherMonth.period, t)} sudah bisa diisi`, `${monthLabel(otherMonth.period, t)} can already be filled in`)}
               value={`${otherMonth.progress.done}/${otherMonth.progress.total}`}
               href={routes.report(kelompok.slug, otherMonth.period.key)}
             />
@@ -149,22 +156,22 @@ export async function ReportPage({
             <ReviewChecks checks={checks} figures={figures} previous={previous} monthName={thisMonth} />
           )}
           {figures === null ? (
-            <p>Isi laporan bisa dilihat setelah disetujui KI.</p>
+            <p>{t("Isi laporan bisa dilihat setelah disetujui KI.", "You can read the report once the KI has approved it.")}</p>
           ) : can.fill ? (
             <Items report={report} figures={figures} previous={previous} warned={checks.map((c) => c.item)} />
           ) : (
             <section>
-              <h2 className={styles.heading}>Isi laporan {thisMonth}</h2>
-              {!previous && !can.review && <p className={styles.noPrevious}>{NO_PREVIOUS}</p>}
+              <h2 className={styles.heading}>{t(`Isi laporan ${thisMonth}`, `The ${thisMonth} report`)}</h2>
+              {!previous && !can.review && <p className={styles.noPrevious}>{t(NO_PREVIOUS)}</p>}
               <ReportContents figures={figures} {...earliers} />
             </section>
           )}
           {figures && <ReportPhotos viewer={viewer} report={report} editable={can.fill} />}
-          {figures && <SummaryLine icon="file-text" name="Lihat lembar laporan" value={report.status === "approved" ? "PDF" : "Draf"} href={routes.sheet(kelompok.slug, period.key)} />}
+          {figures && <SummaryLine icon="file-text" name={t("Lihat lembar laporan", "See the report sheet")} value={report.status === "approved" ? "PDF" : t("Draf", "Draft")} href={routes.sheet(kelompok.slug, period.key)} />}
           {trend && (
             <section>
-              <h2 className={styles.heading}>Perkembangan per bulan</h2>
-              <TrendGraphs trend={trend} />
+              <h2 className={styles.heading}>{t("Perkembangan per bulan", "Month by month")}</h2>
+              <TrendGraphs trend={trend} t={t} />
             </section>
           )}
           <ReportHistory events={events} timezone={kelompok.timezone} />
@@ -177,37 +184,38 @@ export async function ReportPage({
 
 /** The six items while the report is being filled in: unfinished ones first, in red, then the optional one. Each one leads to its form. */
 function Items({ report, figures, previous, warned }: { report: ReportView; figures: ReportFigures; previous: Earlier | null; warned: string[] }) {
+  const t = useT();
   const { missing, complete } = report.progress;
   const href = (item: ItemKey) => routes.fill(report.kelompok.slug, report.period.key) + stepQuery(item);
   const finished = ITEMS.filter((item) => !missing.includes(item));
-  const extra = itemHeadline(figures, EXTRA_ITEM, previous);
+  const extra = itemHeadline(figures, EXTRA_ITEM, previous, t);
   return (
     <>
       {missing.length > 0 && (
         <section>
-          <h2 className={`${styles.heading} ${styles.todo}`}>Belum diisi</h2>
+          <h2 className={`${styles.heading} ${styles.todo}`}>{t("Belum diisi", "Not filled in yet")}</h2>
           <div data-rows className={styles.cards}>
             {missing.map((item) => (
-              <ItemCard key={item} icon={ITEM_ICON[item]} name={ITEM_LABEL[item]} hint={ITEM_HINT[item]} href={href(item)} />
+              <ItemCard key={item} icon={ITEM_ICON[item]} name={t(ITEM_LABEL[item])} hint={t(ITEM_HINT[item])} href={href(item)} />
             ))}
           </div>
         </section>
       )}
       {finished.length > 0 && (
         <section>
-          <h2 className={styles.heading}>{complete ? `Isi laporan ${monthName(report.period.month)}` : "Sudah selesai"}</h2>
+          <h2 className={styles.heading}>{complete ? t(`Isi laporan ${monthName(report.period.month, t)}`, `The ${monthName(report.period.month, t)} report`) : t("Sudah selesai", "Done")}</h2>
           {finished.map((item) => {
-            const headline = itemHeadline(figures, item, previous);
+            const headline = itemHeadline(figures, item, previous, t);
             return (
               <SummaryLine
                 key={item}
                 icon={ITEM_ICON[item]}
-                name={ITEM_LABEL[item]}
+                name={t(ITEM_LABEL[item])}
                 value={headline?.value}
                 note={
                   <>
                     {headline?.note}
-                    {warned.includes(item) && <span className={styles.warned}>Coba cek lagi</span>}
+                    {warned.includes(item) && <span className={styles.warned}>{t("Coba cek lagi", "Please check again")}</span>}
                   </>
                 }
                 href={href(item)}
@@ -217,13 +225,13 @@ function Items({ report, figures, previous, warned }: { report: ReportView; figu
         </section>
       )}
       <section>
-        <h2 className={styles.heading}>Kalau ada</h2>
+        <h2 className={styles.heading}>{t("Kalau ada", "If there are any")}</h2>
         <Rows>
           <Row
             href={href(EXTRA_ITEM)}
             icon={ITEM_ICON[EXTRA_ITEM]}
-            name={ITEM_LABEL[EXTRA_ITEM]}
-            detail={!extra && ITEM_HINT[EXTRA_ITEM]}
+            name={t(ITEM_LABEL[EXTRA_ITEM])}
+            detail={!extra && t(ITEM_HINT[EXTRA_ITEM])}
             end={extra?.value}
           />
         </Rows>

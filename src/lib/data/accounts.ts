@@ -1,3 +1,4 @@
+import { both, inBoth, indonesian, type Text, type Translate } from "@/lib/language";
 import { and, asc, eq, sql } from "drizzle-orm";
 import { readPaste, MAX_ROWS } from "@/lib/accounts/paste";
 import { parsePhone, PHONE_ERROR } from "@/lib/accounts/phone";
@@ -16,7 +17,7 @@ import { assertAllowed, canManageAccounts, type Viewer } from "@/lib/permissions
 import { getSettings } from "@/lib/settings";
 import { countryCode } from "@/lib/timezones";
 import { listDesa, pickDesa } from "./desa-list";
-import { record } from "./history";
+import { note as historyNote, record } from "./history";
 import { listKelompok } from "./kelompok";
 
 export interface AccountRow {
@@ -76,7 +77,7 @@ export async function getAccountRow(db: Db, viewer: Viewer, id: number): Promise
     .leftJoin(kelompok, eq(kelompok.id, users.kelompokId))
     .leftJoin(desa, itsDesa)
     .where(eq(users.id, id));
-  if (!row) throw new NotFoundError("Akun tidak ditemukan.");
+  if (!row) throw new NotFoundError(both("Akun tidak ditemukan.", "Account not found."));
   return row;
 }
 
@@ -98,24 +99,24 @@ export interface Credentials {
   password: string;
   name: string;
   /** `Penerobos Sydney 1` */
-  role: string;
+  role: Text;
   /** Why the password is random although there is a pattern. */
-  note: string | null;
+  note: Text | null;
 }
 
 type Place = { slug: string; name: string; timezone?: string } | null;
 
 async function checkInput(db: Db, viewer: Viewer, input: AccountInput) {
   const name = input.name.trim().replace(/\s+/g, " ");
-  if (!name || name.length > 80) throw new RuleError("name", "Tulis nama, paling panjang 80 huruf.");
+  if (!name || name.length > 80) throw new RuleError("name", both("Tulis nama, paling panjang 80 huruf.", "Write a name, 80 letters at most."));
   const level = input.level;
   const role = level === "admin" ? null : input.role;
-  if (level !== "admin" && !role) throw new RuleError("role", "Pilih perannya.");
-  if (level === "desa" && role !== "ku" && role !== "pengurus") throw new RuleError("role", "Di desa hanya ada KU dan pengurus.");
+  if (level !== "admin" && !role) throw new RuleError("role", both("Pilih perannya.", "Choose the role."));
+  if (level === "desa" && role !== "ku" && role !== "pengurus") throw new RuleError("role", both("Di desa hanya ada KU dan pengurus.", "A desa only has a KU and pengurus."));
   let place: Place = null;
   if (level === "kelompok") {
     place = (await listKelompok(db, viewer)).find((k) => k.id === input.kelompokId) ?? null;
-    if (!place) throw new RuleError("kelompok", "Pilih kelompoknya.");
+    if (!place) throw new RuleError("kelompok", both("Pilih kelompoknya.", "Choose the kelompok."));
   }
   const itsDesa = level === "desa" ? await pickDesa(db, viewer, input.desaId) : null;
   if (itsDesa) place = itsDesa;
@@ -147,8 +148,8 @@ function firstPassword(
   who: { level: UserLevel; role: UserRole | null; name: string },
   place: Place,
   ki: string | undefined,
-): { password: string; note: string | null } {
-  if (who.level === "admin") return { password: randomPassword(), note: pattern && "Akun admin selalu mendapat kata sandi acak." };
+): { password: string; note: Text | null } {
+  if (who.level === "admin") return { password: randomPassword(), note: pattern === null ? null : both("Akun admin selalu mendapat kata sandi acak.", "An admin account always gets a random password.") };
   const values = {
     peran: who.role,
     kelompok: who.level === "desa" ? "desa" : place?.name,
@@ -158,15 +159,15 @@ function firstPassword(
   const random = pattern !== null && fillPattern(pattern, values).missing.includes("ki");
   return {
     password: defaultPassword(pattern, values),
-    note: random ? "Dibuat acak, karena polanya memakai nama KI dan KI-nya belum ada." : null,
+    note: random ? both("Dibuat acak, karena polanya memakai nama KI dan KI-nya belum ada.", "Made at random, because the pattern uses the name of the KI and there is no KI yet.") : null,
   };
 }
 
 /** Makes one or more accounts, all or none. The passwords come back once. */
 export async function createAccounts(db: Db, viewer: Viewer, inputs: AccountInput[]): Promise<Credentials[]> {
   assertAllowed(canManageAccounts(viewer));
-  if (!inputs.length) throw new RuleError("empty", "Belum ada akun untuk disimpan.");
-  if (inputs.length > MAX_ROWS) throw new RuleError("too_many", `Paling banyak ${MAX_ROWS} akun sekaligus.`);
+  if (!inputs.length) throw new RuleError("empty", both("Belum ada akun untuk disimpan.", "There are no accounts to save yet."));
+  if (inputs.length > MAX_ROWS) throw new RuleError("too_many", both(`Paling banyak ${MAX_ROWS} akun sekaligus.`, `At most ${MAX_ROWS} accounts at once.`));
   const checked = [];
   for (const input of inputs) checked.push(await checkInput(db, viewer, input));
 
@@ -191,28 +192,28 @@ export async function createAccounts(db: Db, viewer: Viewer, inputs: AccountInpu
       taken.add(username);
       const [row] = await tx.insert(users).values({ ...values, username, passwordHash }).returning({ id: users.id });
       if (!row) throw new Error("Account could not be created");
-      made.push({ id: row.id, username, password, name: values.name, role: roleLabel(values, place?.name), note });
+      made.push({ id: row.id, username, password, name: values.name, role: inBoth((t) => roleLabel(values, place?.name, t)), note });
     }
     const [only] = made;
-    if (made.length === 1 && only) await record(tx, viewer, `membuat akun ${only.username}`, `Untuk ${only.name}.`);
-    else await record(tx, viewer, `membuat ${made.length} akun sekaligus`, `${made.map((m) => m.username).join(", ")}.`);
+    if (made.length === 1 && only) await record(tx, viewer, "membuat akun {}", [only.username], historyNote("Untuk {}.", only.name));
+    else await record(tx, viewer, "membuat {} akun sekaligus", [made.length], `${made.map((m) => m.username).join(", ")}.`);
     return made;
   });
 }
 
 /** What a pasted list would do. Saves nothing. */
-export async function checkPaste(db: Db, viewer: Viewer, text: string) {
+export async function checkPaste(db: Db, viewer: Viewer, text: string, t: Translate = indonesian) {
   assertAllowed(canManageAccounts(viewer));
-  const rows = readPaste(text, { kelompok: await listKelompok(db, viewer), desa: await listDesa(db, viewer), accounts: await listAccounts(db, viewer) });
-  if (!rows.length) throw new RuleError("empty", "Belum ada baris yang bisa dibaca.");
-  if (rows.length > MAX_ROWS) throw new RuleError("too_many", `Paling banyak ${MAX_ROWS} baris sekaligus.`);
+  const rows = readPaste(text, { kelompok: await listKelompok(db, viewer), desa: await listDesa(db, viewer), accounts: await listAccounts(db, viewer) }, t);
+  if (!rows.length) throw new RuleError("empty", both("Belum ada baris yang bisa dibaca.", "There is no line that can be read yet."));
+  if (rows.length > MAX_ROWS) throw new RuleError("too_many", both(`Paling banyak ${MAX_ROWS} baris sekaligus.`, `At most ${MAX_ROWS} lines at once.`));
   return rows;
 }
 
 /** Checks the list again and makes every account in it, or none when a row is wrong. */
 export async function createFromPaste(db: Db, viewer: Viewer, text: string) {
   const rows = await checkPaste(db, viewer, text);
-  if (rows.some((r) => r.errors.length)) throw new RuleError("rows_wrong", "Masih ada baris yang salah. Periksa lagi daftarnya.");
+  if (rows.some((r) => r.errors.length)) throw new RuleError("rows_wrong", both("Masih ada baris yang salah. Periksa lagi daftarnya.", "Some lines are still wrong. Check the list again."));
   return createAccounts(
     db,
     viewer,
@@ -230,8 +231,8 @@ export async function createFromPaste(db: Db, viewer: Viewer, text: string) {
 /** A new role or kelompok also gives a new user ID, so the ID keeps saying who it is. */
 export async function updateAccount(db: Db, viewer: Viewer, id: number, input: AccountInput): Promise<{ username: string }> {
   const before = await getAccountRow(db, viewer, id);
-  if (!before.active) throw new RuleError("inactive", "Daftarkan lagi dulu akunnya.");
-  if (id === viewer.id && input.level !== "admin") throw new RuleError("self", "Peran akun sendiri tidak bisa diubah.");
+  if (!before.active) throw new RuleError("inactive", both("Daftarkan lagi dulu akunnya.", "Bring the account back first."));
+  if (id === viewer.id && input.level !== "admin") throw new RuleError("self", both("Peran akun sendiri tidak bisa diubah.", "You cannot change the role of your own account."));
   const { values, place } = await checkInput(db, viewer, input);
   const moved = before.level !== values.level || before.role !== values.role || before.kelompokId !== values.kelompokId || before.desaId !== values.desaId;
   return db.transaction(async (tx) => {
@@ -242,11 +243,11 @@ export async function updateAccount(db: Db, viewer: Viewer, id: number, input: A
     }
     await tx.update(users).set({ ...values, username, updatedAt: new Date() }).where(eq(users.id, id));
     const changes = [
-      before.name !== values.name && `Nama menjadi ${values.name}.`,
-      moved && `Peran menjadi ${roleLabel(values, place?.name)}, user ID ${username}.`,
-      before.phone !== values.phone && "Nomor HP diganti.",
+      before.name !== values.name && historyNote("Nama menjadi {}.", values.name),
+      moved && historyNote("Peran menjadi {}, user ID {}.", roleLabel(values, place?.name), username),
+      before.phone !== values.phone && historyNote("Nomor HP diganti."),
     ].filter(Boolean);
-    if (changes.length) await record(tx, viewer, `mengubah akun ${before.username}`, changes.join(" "));
+    if (changes.length) await record(tx, viewer, "mengubah akun {}", [before.username], changes.join(" "));
     return { username };
   });
 }
@@ -259,13 +260,13 @@ export const shownUsername = (username: string) => username.replace(OFF, "");
 /** Keeps someone out for now. The account keeps its user ID, place and password, so unblocking puts everything back. */
 export async function setAccountBlocked(db: Db, viewer: Viewer, id: number, blocked: boolean) {
   const before = await getAccountRow(db, viewer, id);
-  if (id === viewer.id) throw new RuleError("self", "Akun sendiri tidak bisa diblokir.");
-  if (!before.active) throw new RuleError("inactive", "Akun ini sudah dikeluarkan.");
+  if (id === viewer.id) throw new RuleError("self", both("Akun sendiri tidak bisa diblokir.", "You cannot block your own account."));
+  if (!before.active) throw new RuleError("inactive", both("Akun ini sudah dikeluarkan.", "This account has been removed."));
   if ((before.blockedAt !== null) === blocked) return;
   await db.transaction(async (tx) => {
     await tx.update(users).set({ blockedAt: blocked ? new Date() : null, updatedAt: new Date() }).where(eq(users.id, id));
     if (blocked) await deleteUserSessions(tx, id);
-    await record(tx, viewer, `${blocked ? "memblokir" : "membuka blokir"} akun ${before.username}`, `Milik ${before.name}.`);
+    await record(tx, viewer, blocked ? "memblokir akun {}" : "membuka blokir akun {}", [before.username], historyNote("Milik {}.", before.name));
   });
 }
 
@@ -275,7 +276,7 @@ export async function setAccountBlocked(db: Db, viewer: Viewer, id: number, bloc
  */
 export async function setAccountActive(db: Db, viewer: Viewer, id: number, active: boolean): Promise<{ username: string }> {
   const before = await getAccountRow(db, viewer, id);
-  if (id === viewer.id) throw new RuleError("self", "Akun sendiri tidak bisa dikeluarkan.");
+  if (id === viewer.id) throw new RuleError("self", both("Akun sendiri tidak bisa dikeluarkan.", "You cannot remove your own account."));
   if (before.active === active) return { username: before.username };
   const name = shownUsername(before.username);
   return db.transaction(async (tx) => {
@@ -286,7 +287,7 @@ export async function setAccountActive(db: Db, viewer: Viewer, id: number, activ
       await deleteUserSessions(tx, id);
       await clearFailures(tx, name);
     }
-    await record(tx, viewer, `${active ? "mendaftarkan lagi" : "mengeluarkan"} akun ${active ? username : name}`, `Milik ${before.name}.`);
+    await record(tx, viewer, active ? "mendaftarkan lagi akun {}" : "mengeluarkan akun {}", [active ? username : name], historyNote("Milik {}.", before.name));
     return { username };
   });
 }
@@ -294,18 +295,18 @@ export async function setAccountActive(db: Db, viewer: Viewer, id: number, activ
 /** A new first password by the pattern. The person is signed out everywhere and asked to change it at the next login. */
 export async function resetAccountPassword(db: Db, viewer: Viewer, id: number): Promise<Credentials> {
   const row = await getAccountRow(db, viewer, id);
-  if (id === viewer.id) throw new RuleError("self", "Ganti kata sandi sendiri lewat menu akun di kanan atas.");
-  if (!row.active) throw new RuleError("inactive", "Daftarkan lagi dulu akunnya.");
+  if (id === viewer.id) throw new RuleError("self", both("Ganti kata sandi sendiri lewat menu akun di kanan atas.", "Change your own password in the account menu at the top right."));
+  if (!row.active) throw new RuleError("inactive", both("Daftarkan lagi dulu akunnya.", "Bring the account back first."));
   const place = (await listKelompok(db, viewer)).find((k) => k.id === row.kelompokId) ?? null;
   const { defaultPasswordPattern: pattern } = await getSettings(db);
   const ki = row.kelompokId === null ? undefined : (await kiNames(db)).get(row.kelompokId);
   const { password, note } = firstPassword(pattern, row, place, ki);
   await db.transaction(async (tx) => {
     await resetPassword(tx, viewer, id, password);
-    await record(tx, viewer, `mengatur ulang kata sandi ${row.username}`);
+    await record(tx, viewer, "mengatur ulang kata sandi {}", [row.username]);
   });
-  return { id, username: row.username, password, name: row.name, role: roleLabel(row, placeName(row)), note };
+  return { id, username: row.username, password, name: row.name, role: inBoth((t) => roleLabel(row, placeName(row), t)), note };
 }
 
 /** `Penerobos`, `KI`, `KU`, `Pengurus` or `Admin` */
-export const shortRole = (role: UserRole | null) => (role ? ROLE_LABEL[role] : "Admin");
+export const shortRole = (role: UserRole | null) => (role ? ROLE_LABEL[role].id : "Admin");

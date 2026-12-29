@@ -1,5 +1,6 @@
 "use server";
 
+import { both } from "@/lib/language";
 import { notFound } from "next/navigation";
 import { after } from "next/server";
 import { reopenReport } from "@/lib/data/admin-home";
@@ -17,7 +18,7 @@ export async function setDeadlineAction(key: string, state: FormState, form: For
   const month = monthOf(key);
   return change(state, async (db, viewer) => {
     const deadline = fromInputs(text(form, "date"), text(form, "time"), SYDNEY);
-    if (!deadline) throw new RuleError("date", "Isi tanggal dan jamnya.");
+    if (!deadline) throw new RuleError("date", both("Isi tanggal dan jamnya.", "Fill in the date and time."));
     await setDeadline(db, viewer, month, deadline);
   });
 }
@@ -35,7 +36,7 @@ export async function reopenMonthAction(key: string, state: FormState, form: For
 export async function setFirstMonthAction(state: FormState, form: FormData): Promise<FormState> {
   return change(state, async (db, viewer) => {
     const month = parseMonthKey(`${text(form, "year")}-${text(form, "month").padStart(2, "0")}`);
-    if (!month) throw new RuleError("month", "Pilih bulan dan tahunnya.");
+    if (!month) throw new RuleError("month", both("Pilih bulan dan tahunnya.", "Choose the month and year."));
     await setFirstMonth(db, viewer, month);
   });
 }

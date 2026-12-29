@@ -1,3 +1,4 @@
+import { indonesian, type Translate } from "@/lib/language";
 import { addMonths, compareMonths, monthKey, monthLabel, monthName, parseMonthKey, type Month } from "@/lib/time";
 
 /** The months of a report over several months, both ends included. */
@@ -41,19 +42,24 @@ function joined({ from, to }: MonthRange, name: (month: number) => string) {
 }
 
 /** `Januari–Maret 2027`, or `November 2026–Februari 2027`. */
-export const rangeLabel = (range: MonthRange) => joined(range, monthName);
+export const rangeLabel = (range: MonthRange, t: Translate = indonesian) => joined(range, (m) => monthName(m, t));
 
 /** `Januari–Maret`, where the year is already there. Only for a range inside one year. */
-export const rangeMonths = ({ from, to }: MonthRange) => (from.month === to.month ? monthName(from.month) : `${monthName(from.month)}–${monthName(to.month)}`);
+export const rangeMonths = ({ from, to }: MonthRange, t: Translate = indonesian) =>
+  from.month === to.month ? monthName(from.month, t) : `${monthName(from.month, t)}–${monthName(to.month, t)}`;
 
 /** `Jan–Mar 2027`, for the green bar. */
-export const shortRangeLabel = (range: MonthRange) => joined(range, (m) => monthName(m).slice(0, 3));
+export const shortRangeLabel = (range: MonthRange, t: Translate = indonesian) => joined(range, (m) => monthName(m, t).slice(0, 3));
+
+/** `Des 2026`, for the green bar on a phone. */
+export const shortMonthLabel = (month: Month, t: Translate = indonesian) => shortRangeLabel({ from: month, to: month }, t);
 
 /** What a month is called inside a report over `range`: `Februari`, with its year when the range covers two. */
-export const monthIn = (range: MonthRange, month: Month) => (range.from.year === range.to.year ? monthName(month.month) : monthLabel(month));
+export const monthIn = (range: MonthRange, month: Month, t: Translate = indonesian) =>
+  range.from.year === range.to.year ? monthName(month.month, t) : monthLabel(month, t);
 
 /** `Januari, Maret–Mei, dan Juli`: months in a sentence, with three or more in a row taken together. */
-export function monthList(range: MonthRange, months: Month[]): string {
+export function monthList(range: MonthRange, months: Month[], t: Translate = indonesian): string {
   const runs: [Month, ...Month[]][] = [];
   for (const m of months) {
     const last = runs.at(-1);
@@ -62,10 +68,10 @@ export function monthList(range: MonthRange, months: Month[]): string {
     else runs.push([m]);
   }
   const parts = runs.flatMap((run) => {
-    const names = run.map((m) => monthIn(range, m));
+    const names = run.map((m) => monthIn(range, m, t));
     return run.length > 2 ? [`${names[0]}–${names.at(-1)}`] : names;
   });
-  return new Intl.ListFormat("id").format(parts);
+  return new Intl.ListFormat(t.lang).format(parts);
 }
 
 const within = (year: number, from: number, to: number): MonthRange => ({ from: { year, month: from }, to: { year, month: to } });

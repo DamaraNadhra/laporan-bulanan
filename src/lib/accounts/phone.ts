@@ -1,6 +1,7 @@
+import { both } from "@/lib/language";
 import { normalizePhone } from "@/lib/phone";
 
-export const PHONE_ERROR = "Nomor HP tidak benar. Nomor dari negara lain ditulis dengan kodenya, misalnya +62.";
+export const PHONE_ERROR = both("Nomor HP tidak benar. Nomor dari negara lain ditulis dengan kodenya, misalnya +62.", "This phone number is not right. Write a number from another country with its code, such as +62.");
 
 /**
  * A phone number as admin types it, stored as digits with country code. Stricter than at login: the length has to fit

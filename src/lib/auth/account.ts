@@ -1,3 +1,4 @@
+import { both } from "@/lib/language";
 import { eq } from "drizzle-orm";
 import { users } from "@/lib/db/schema";
 import type { Db } from "@/lib/db/types";
@@ -16,17 +17,17 @@ export async function changeOwnPassword(
   input: { current: string; next: string; sessionToken: string },
 ) {
   const [user] = await db.select({ hash: users.passwordHash }).from(users).where(eq(users.id, viewer.id));
-  if (!user) throw new NotFoundError("Akun tidak ditemukan.");
+  if (!user) throw new NotFoundError(both("Akun tidak ditemukan.", "Account not found."));
   if (!(await verifyPassword(input.current, user.hash))) {
-    throw new RuleError("wrong_password", "Kata sandi sekarang salah.");
+    throw new RuleError("wrong_password", both("Kata sandi sekarang salah.", "The current password is wrong."));
   }
   if (input.next.length < MIN_PASSWORD_LENGTH) {
-    throw new RuleError("too_short", `Kata sandi baru minimal ${MIN_PASSWORD_LENGTH} karakter.`);
+    throw new RuleError("too_short", both(`Kata sandi baru minimal ${MIN_PASSWORD_LENGTH} karakter.`, `The new password needs at least ${MIN_PASSWORD_LENGTH} characters.`));
   }
-  if (input.next.length > 200) throw new RuleError("too_long", "Kata sandi baru terlalu panjang.");
-  if (input.next === input.current) throw new RuleError("same", "Kata sandi baru harus berbeda dari yang sekarang.");
+  if (input.next.length > 200) throw new RuleError("too_long", both("Kata sandi baru terlalu panjang.", "The new password is too long."));
+  if (input.next === input.current) throw new RuleError("same", both("Kata sandi baru harus berbeda dari yang sekarang.", "The new password must be different from the current one."));
   if (input.next.toLowerCase() === viewer.username) {
-    throw new RuleError("is_username", "Kata sandi tidak boleh sama dengan user ID.");
+    throw new RuleError("is_username", both("Kata sandi tidak boleh sama dengan user ID.", "The password cannot be the same as the user ID."));
   }
   await db
     .update(users)
@@ -54,7 +55,7 @@ export async function resetPassword(db: Db, viewer: Viewer, userId: number, pass
     .set({ passwordHash: await hashPassword(password), mustChangePassword: true, updatedAt: new Date() })
     .where(eq(users.id, userId))
     .returning({ username: users.username });
-  if (!user) throw new NotFoundError("Akun tidak ditemukan.");
+  if (!user) throw new NotFoundError(both("Akun tidak ditemukan.", "Account not found."));
   await deleteUserSessions(db, userId);
   await clearFailures(db, user.username);
 }

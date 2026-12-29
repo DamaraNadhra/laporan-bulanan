@@ -1,5 +1,7 @@
 "use client";
 
+import type { Translate } from "@/lib/language";
+import { useT } from "#use-t";
 import clsx from "clsx";
 import { useId, useState, type ComponentProps } from "react";
 import { parseCount, parsePercent } from "@/lib/report/format";
@@ -49,6 +51,7 @@ export function TextField({ label, hint, error, className, ...props }: Component
 }
 
 export function PasswordField({ label, hint, error, className, ...props }: Omit<ComponentProps<"input">, "type"> & FieldText) {
+  const t = useT();
   const { id, control } = useField({ hint, error });
   const [shown, setShown] = useState(false);
   return (
@@ -67,7 +70,7 @@ export function PasswordField({ label, hint, error, className, ...props }: Omit<
           type="button"
           className={styles.toggle}
           onClick={() => setShown(!shown)}
-          aria-label={shown ? "Sembunyikan kata sandi" : "Tampilkan kata sandi"}
+          aria-label={shown ? t("Sembunyikan kata sandi", "Hide password") : t("Tampilkan kata sandi", "Show password")}
         >
           <Icon name={shown ? "eye-off" : "eye"} />
         </button>
@@ -85,7 +88,7 @@ export function TextArea({ label, hint, error, className, ...props }: ComponentP
   );
 }
 
-const toText = (n: number | null) => (n === null ? "" : String(n).replace(".", ","));
+const toText = (n: number | null, t: Translate) => (n === null ? "" : String(n).replace(".", t(",", ".")));
 
 /**
  * A number of people or a percentage. Anything that could not become one is refused while typing.
@@ -109,13 +112,20 @@ export function NumberField({
   /** Amber: worth a second look. */
   flagged?: boolean;
 }) {
+  const t = useT();
   const parse = kind === "percent" ? parsePercent : parseCount;
-  const [text, setText] = useState(toText(value));
+  const [text, setText] = useState(toText(value, t));
+  const [writtenIn, setWrittenIn] = useState(t.lang);
   const [seen, setSeen] = useState(value);
   // Follow a value changed from outside, but keep "5," while someone is typing 5,6.
   if (value !== seen) {
     setSeen(value);
-    if (parse(text) !== value) setText(toText(value));
+    if (parse(text) !== value) setText(toText(value, t));
+  }
+  // The comma of 5,6 becomes a point in English. What is still being typed stays.
+  if (t.lang !== writtenIn) {
+    setWrittenIn(t.lang);
+    if (value !== null && parse(text) === value) setText(toText(value, t));
   }
   return (
     <span className={clsx(styles.number, big && styles.big)}>

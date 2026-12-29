@@ -1,4 +1,5 @@
-import type { Metadata } from "next";
+import { getT, titled } from "@/lib/language/server";
+import { both, plural } from "@/lib/language";
 import Link from "next/link";
 import styles from "@/components/admin/admin.module.css";
 import { AppShell } from "@/components/ui/app-shell";
@@ -15,9 +16,10 @@ import { timezoneLabel } from "@/lib/timezones";
 import { requireAdmin } from "../access";
 import { moveKelompokAction } from "./actions";
 
-export const metadata: Metadata = { title: "Kelompok" };
+export const generateMetadata = titled(both("Kelompok", "Kelompok"));
 
 export default async function KelompokPage() {
+  const t = await getT();
   const viewer = await requireAdmin();
   const db = getDb();
   const desas = await listDesa(db, viewer);
@@ -27,19 +29,19 @@ export default async function KelompokPage() {
   const accounts = (await listAccounts(db, viewer)).filter((a) => a.active);
   return (
     <AppShell
-      left="Kelompok"
+      left={t("Kelompok", "Kelompok")}
       back={routes.home}
       account={await getAccount(db, viewer)}
-      title={!desas.length ? "Belum ada desa" : several ? `${desas.length} desa, ${all.length} kelompok` : all.length ? `${all.length} kelompok` : "Belum ada kelompok"}
-      lead={desas.length ? "Urutan di sini dipakai di semua daftar dan di laporan desa." : "Tambah desanya dulu, lalu kelompoknya."}
+      title={!desas.length ? t("Belum ada desa", "No desa yet") : several ? t(`${desas.length} desa, ${all.length} kelompok`, `${desas.length} desa, ${all.length} kelompok`) : all.length ? t(`${all.length} kelompok`, `${all.length} kelompok`) : t("Belum ada kelompok", "No kelompok yet")}
+      lead={desas.length ? t("Urutan di sini dipakai di semua daftar dan di laporan desa.", "This order is used in every list and in the desa report.") : t("Tambah desanya dulu, lalu kelompoknya.", "Add the desa first, then its kelompok.")}
       footer={
         desas.length ? (
           <ButtonLink href={routes.admin.newKelompok} icon="plus">
-            Tambah kelompok
+            {t("Tambah kelompok", "Add a kelompok")}
           </ButtonLink>
         ) : (
           <ButtonLink href={routes.admin.newDesa} icon="plus">
-            Tambah desa
+            {t("Tambah desa", "Add a desa")}
           </ButtonLink>
         )
       }
@@ -52,12 +54,12 @@ export default async function KelompokPage() {
               {several && (
                 <div className={styles.headline}>
                   <h2 className={styles.heading}>{d.name}</h2>
-                  <Link href={routes.admin.oneDesa(d.slug)} aria-label={`Atur ${d.name}`}>
-                    Atur
+                  <Link href={routes.admin.oneDesa(d.slug)} aria-label={t(`Atur ${d.name}`, `Edit ${d.name}`)}>
+                    {t("Atur", "Edit")}
                   </Link>
                 </div>
               )}
-              {several && own.length === 0 && <p className={styles.empty}>Belum ada kelompok di desa ini.</p>}
+              {several && own.length === 0 && <p className={styles.empty}>{t("Belum ada kelompok di desa ini.", "This desa has no kelompok yet.")}</p>}
               {own.length > 0 && (
                 <Rows>
                   {own.map((k, i) => (
@@ -65,13 +67,13 @@ export default async function KelompokPage() {
                       key={k.id}
                       href={routes.admin.oneKelompok(k.slug)}
                       name={k.name}
-                      detail={`${accounts.filter((a) => a.kelompokId === k.id).length} akun, waktu ${timezoneLabel(k.timezone).split(",")[0]}`}
+                      detail={t(`${accounts.filter((a) => a.kelompokId === k.id).length} akun, waktu ${timezoneLabel(k.timezone).split(",")[0]}`, `${plural(accounts.filter((a) => a.kelompokId === k.id).length, "account")}, ${timezoneLabel(k.timezone).split(",")[0]} time`)}
                     >
                       <form action={moveKelompokAction.bind(null, k.id, -1)}>
-                        <IconButton type="submit" icon="arrow-up" label={`Naikkan ${k.name}`} disabled={i === 0} />
+                        <IconButton type="submit" icon="arrow-up" label={t(`Naikkan ${k.name}`, `Move ${k.name} up`)} disabled={i === 0} />
                       </form>
                       <form action={moveKelompokAction.bind(null, k.id, 1)}>
-                        <IconButton type="submit" icon="arrow-down" label={`Turunkan ${k.name}`} disabled={i === own.length - 1} />
+                        <IconButton type="submit" icon="arrow-down" label={t(`Turunkan ${k.name}`, `Move ${k.name} down`)} disabled={i === own.length - 1} />
                       </form>
                     </Row>
                   ))}
@@ -84,11 +86,11 @@ export default async function KelompokPage() {
           <div className={styles.actions}>
             {!several && desas[0] && (
               <ButtonLink href={routes.admin.oneDesa(desas[0].slug)} tone="quiet" icon="pencil-line">
-                Atur {desas[0].name}
+                {t("Atur", "Edit")} {desas[0].name}
               </ButtonLink>
             )}
             <ButtonLink href={routes.admin.newDesa} tone={several ? "outline" : "quiet"} icon="plus">
-              Tambah desa
+              {t("Tambah desa", "Add a desa")}
             </ButtonLink>
           </div>
         )}

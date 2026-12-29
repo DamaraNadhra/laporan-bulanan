@@ -1,3 +1,4 @@
+import { inBoth, type Lang } from "@/lib/language";
 import { count, eq } from "drizzle-orm";
 import { desa, kelompok, users } from "@/lib/db/schema";
 import type { Db } from "@/lib/db/types";
@@ -12,7 +13,12 @@ export async function getAccount(db: Db, viewer: Viewer) {
     : viewer.level === "desa" && viewer.desaId
       ? await db.select({ name: desa.name }).from(desa).where(eq(desa.id, viewer.desaId))
       : [];
-  return { name: viewer.name, username: viewer.username, role: roleLabel(viewer, own?.name), lock: await lockFor(db, viewer) };
+  return { name: viewer.name, username: viewer.username, role: inBoth((t) => roleLabel(viewer, own?.name, t)), lock: await lockFor(db, viewer) };
+}
+
+/** From now on this person sees the app in this language, on every device. */
+export async function setLanguage(db: Db, viewer: Viewer, language: Lang) {
+  await db.update(users).set({ language }).where(eq(users.id, viewer.id));
 }
 
 export async function countAccounts(db: Db, viewer: Viewer) {

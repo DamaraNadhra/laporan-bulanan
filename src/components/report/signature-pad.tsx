@@ -1,5 +1,6 @@
 "use client";
 
+import { useT } from "#use-t";
 import clsx from "clsx";
 import { useId, useLayoutEffect, useRef, useState, type KeyboardEvent, type PointerEvent } from "react";
 import { BOX, strokePath, type Signature, type Stroke } from "@/lib/report/signature";
@@ -26,6 +27,7 @@ interface Pen {
  * stay as they are when the phone turns.
  */
 export function SignaturePad({ value, onChange, problem }: { value: Signature; onChange: (change: (before: Signature) => Signature) => void; problem: string | null }) {
+  const t = useT();
   const pad = useRef<HTMLDivElement>(null);
   const latest = useRef(value);
   const live = useRef<SVGPathElement>(null);
@@ -89,7 +91,7 @@ export function SignaturePad({ value, onChange, problem }: { value: Signature; o
         data-base-ui-swipe-ignore
         role="application"
         tabIndex={0}
-        aria-label="Kotak tanda tangan"
+        aria-label={t("Kotak tanda tangan", "Signature box")}
         aria-describedby={`${id}-keys ${id}-problem`}
         onPointerDown={(e) => {
           if (drawing.current || e.button !== 0) return;
@@ -118,7 +120,7 @@ export function SignaturePad({ value, onChange, problem }: { value: Signature; o
         </p>
       </div>
       <p id={`${id}-keys`} className={styles.keys}>
-        Tombol panah menggambar garis. Shift dan panah memindahkan pena.
+        {t("Tombol panah menggambar garis. Shift dan panah memindahkan pena.", "The arrow keys draw a line. Shift and the arrows move the pen.")}
       </p>
     </div>
   );

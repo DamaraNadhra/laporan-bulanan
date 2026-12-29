@@ -7,6 +7,25 @@
   transition: var(--respond);
 }
 
+.long,
+.short {
+  white-space: nowrap;
+}
+
+.short {
+  display: none;
+}
+
+@media (max-width: 479px) {
+  .long {
+    display: none;
+  }
+
+  .short {
+    display: inline;
+  }
+}
+
 .trigger:active {
   transform: scale(0.97);
 }

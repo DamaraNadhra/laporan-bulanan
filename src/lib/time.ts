@@ -1,3 +1,5 @@
+import { indonesian, type Translate } from "@/lib/language";
+
 export const SYDNEY = "Australia/Sydney";
 
 /** A report month. `month` is 1 to 12. */
@@ -68,6 +70,20 @@ export function monthOpensAt({ year, month }: Month) {
   return fromWallClock({ year, month, day: 1, hour: 0, minute: 0 }, SYDNEY);
 }
 
+const MONTHS_EN = [
+  "January",
+  "February",
+  "March",
+  "April",
+  "May",
+  "June",
+  "July",
+  "August",
+  "September",
+  "October",
+  "November",
+  "December",
+] as const;
 const MONTHS = [
   "Januari",
   "Februari",
@@ -83,40 +99,43 @@ const MONTHS = [
   "Desember",
 ] as const;
 const DAYS = ["Minggu", "Senin", "Selasa", "Rabu", "Kamis", "Jumat", "Sabtu"] as const;
+const DAYS_EN = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"] as const;
+export const MONTH_NAMES = { id: MONTHS, en: MONTHS_EN };
+export const DAY_NAMES = { id: DAYS, en: DAYS_EN };
 
-export function monthName(month: number) {
-  return MONTHS[month - 1] ?? "";
+export function monthName(month: number, t: Translate = indonesian) {
+  return (t.lang === "en" ? MONTHS_EN : MONTHS)[month - 1] ?? "";
 }
 
-/** `Desember 2026` */
-export function monthLabel({ year, month }: Month) {
-  return `${monthName(month)} ${year}`;
+/** `Desember 2026`, or `December 2026` */
+export function monthLabel({ year, month }: Month, t: Translate = indonesian) {
+  return `${monthName(month, t)} ${year}`;
 }
 
-/** `Kamis 7 Januari, 23.59` in `timeZone`. */
-export function formatDateTime(date: Date, timeZone: string) {
+/** `Kamis 7 Januari, 23.59`, or `Thursday 7 January, 23:59`, in `timeZone`. */
+export function formatDateTime(date: Date, timeZone: string, t: Translate = indonesian) {
   const w = wallClock(date, timeZone);
-  const day = DAYS[new Date(Date.UTC(w.year, w.month - 1, w.day)).getUTCDay()];
-  return `${day} ${w.day} ${monthName(w.month)}, ${formatTime(date, timeZone)}`;
+  const day = (t.lang === "en" ? DAYS_EN : DAYS)[new Date(Date.UTC(w.year, w.month - 1, w.day)).getUTCDay()];
+  return `${day} ${w.day} ${monthName(w.month, t)}, ${formatTime(date, timeZone, t)}`;
 }
 
-/** `23.59` in `timeZone`. */
-export function formatTime(date: Date, timeZone: string) {
+/** `23.59`, or `23:59`, in `timeZone`. */
+export function formatTime(date: Date, timeZone: string, t: Translate = indonesian) {
   const w = wallClock(date, timeZone);
-  return `${String(w.hour).padStart(2, "0")}.${String(w.minute).padStart(2, "0")}`;
+  return `${String(w.hour).padStart(2, "0")}${t(".", ":")}${String(w.minute).padStart(2, "0")}`;
 }
 
 /** `1 April 2027` in `timeZone`. */
-export function formatDate(date: Date, timeZone: string) {
+export function formatDate(date: Date, timeZone: string, t: Translate = indonesian) {
   const w = wallClock(date, timeZone);
-  return `${w.day} ${monthLabel(w)}`;
+  return `${w.day} ${monthLabel(w, t)}`;
 }
 
 /** `30 Maret, 19.30`, or `hari ini, 20.05`, in `timeZone`. */
-export function formatMoment(date: Date, timeZone: string, now: Date) {
-  const day = formatDate(date, timeZone);
+export function formatMoment(date: Date, timeZone: string, now: Date, t: Translate = indonesian) {
+  const day = formatDate(date, timeZone, t);
   const w = wallClock(date, timeZone);
-  return `${day === formatDate(now, timeZone) ? "hari ini" : `${w.day} ${monthName(w.month)}`}, ${formatTime(date, timeZone)}`;
+  return `${day === formatDate(now, timeZone, t) ? t("hari ini", "today") : `${w.day} ${monthName(w.month, t)}`}, ${formatTime(date, timeZone, t)}`;
 }
 
 /** Calendar days from now to the deadline in Sydney: 0 today, negative once the day has passed. */
@@ -129,12 +148,12 @@ export function daysUntil(deadline: Date, now: Date) {
 }
 
 /** `Batas kirim Kamis 7 Januari, 23.59 waktu Sydney. Masih 3 hari.` */
-export function deadlineText(deadline: Date, now: Date) {
-  const when = `${formatDateTime(deadline, SYDNEY)} waktu Sydney`;
-  if (now >= deadline) return `Batas kirim sudah lewat, ${when}.`;
+export function deadlineText(deadline: Date, now: Date, t: Translate = indonesian) {
+  const when = `${formatDateTime(deadline, SYDNEY, t)} ${t("waktu Sydney", "Sydney time")}`;
+  if (now >= deadline) return t(`Batas kirim sudah lewat, ${when}.`, `The deadline has passed, ${when}.`);
   const days = daysUntil(deadline, now);
-  const left = days === 0 ? "Hari ini terakhir." : days === 1 ? "Tinggal sampai besok." : `Masih ${days} hari.`;
-  return `Batas kirim ${when}. ${left}`;
+  const left = days === 0 ? t("Hari ini terakhir.", "Today is the last day.") : days === 1 ? t("Tinggal sampai besok.", "Only until tomorrow.") : t(`Masih ${days} hari.`, `${days} days left.`);
+  return t(`Batas kirim ${when}. ${left}`, `Deadline ${when}. ${left}`);
 }
 
 /** A moment as the values of a date and a time input, such as `2027-01-07` and `23:59`. */
@@ -156,8 +175,8 @@ export function fromInputs(date: string, time: string, timeZone: string): Date |
 }
 
 /** `Kamis 24 Desember 2026` in `timeZone`. */
-export function formatDay(date: Date, timeZone: string) {
+export function formatDay(date: Date, timeZone: string, t: Translate = indonesian) {
   const w = wallClock(date, timeZone);
-  const day = DAYS[new Date(Date.UTC(w.year, w.month - 1, w.day)).getUTCDay()];
-  return `${day} ${w.day} ${monthName(w.month)} ${w.year}`;
+  const day = (t.lang === "en" ? DAYS_EN : DAYS)[new Date(Date.UTC(w.year, w.month - 1, w.day)).getUTCDay()];
+  return `${day} ${w.day} ${monthName(w.month, t)} ${w.year}`;
 }

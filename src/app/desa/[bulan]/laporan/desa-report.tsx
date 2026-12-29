@@ -44,10 +44,10 @@ const PAGES: Page[] = [
     title: "Sensus",
     content: figures([...COLUMNS.sensusParts, COLUMNS.sensusTotal], (f) => [f.sensusRemarks]),
   },
-  ...BULLET_SECTIONS.map((item): Page => ({ item, title: ITEM_LABEL[item], content: points(item) })),
+  ...BULLET_SECTIONS.map((item): Page => ({ item, title: ITEM_LABEL[item].id, content: points(item) })),
 ];
 /** Only when a kelompok wrote something there, and then with those kelompok only. */
-const EXTRA_PAGE: Page = { item: EXTRA_ITEM, title: ITEM_LABEL[EXTRA_ITEM], content: points(EXTRA_ITEM) };
+const EXTRA_PAGE: Page = { item: EXTRA_ITEM, title: ITEM_LABEL[EXTRA_ITEM].id, content: points(EXTRA_ITEM) };
 
 function figures(columns: Column[], remarks: (f: ReportFigures) => (string | null)[]) {
   return function Figures(data: DesaMonth, now: Date) {
@@ -119,7 +119,7 @@ export function DesaReport({ data, now }: { data: DesaMonth; now: Date }) {
             <>
               <span>
                 <Icon name={ITEM_ICON[item]} size="1.25em" />
-                {ITEM_LABEL[item]}, {coverage(data)} sudah disetujui KI
+                {ITEM_LABEL[item].id}, {coverage(data)} sudah disetujui KI
               </span>
               <span>
                 Halaman {i + 1} dari {pages.length}

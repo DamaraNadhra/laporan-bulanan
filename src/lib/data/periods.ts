@@ -1,3 +1,4 @@
+import { both, english, indonesian, type Translate } from "@/lib/language";
 import { and, asc, eq, gt, isNull } from "drizzle-orm";
 import { periods, type Period } from "@/lib/db/schema";
 import type { Db } from "@/lib/db/types";
@@ -18,7 +19,7 @@ import {
   SYDNEY,
   type Month,
 } from "@/lib/time";
-import { record } from "./history";
+import { note, record } from "./history";
 
 export interface PeriodInfo extends Month, PeriodTimes {
   id: number;
@@ -58,7 +59,7 @@ export async function getPeriod(db: Db, month: Month, now = new Date(), known?: 
   const s = known ?? (await getSettings(db));
   const first = parseMonthKey(s.firstMonth);
   if ((first && compareMonths(month, first) < 0) || compareMonths(month, currentMonth(now)) > 12) {
-    throw new NotFoundError("Bulan tidak ditemukan.");
+    throw new NotFoundError(both("Bulan tidak ditemukan.", "Month not found."));
   }
   let row = await findRow(db, month);
   if (!row) {
@@ -141,10 +142,10 @@ export async function currentPeriod(db: Db, now = new Date()): Promise<PeriodInf
 }
 
 /** While no month has started yet: `Januari 2027 bisa diisi mulai Jumat 1 Januari, 00.00 waktu Sydney.` */
-export async function firstMonthText(db: Db, now = new Date()): Promise<string | null> {
+export async function firstMonthText(db: Db, now = new Date(), t: Translate = indonesian): Promise<string | null> {
   const first = parseMonthKey((await getSettings(db)).firstMonth);
   const opensAt = first && monthOpensAt(first);
-  return opensAt && now < opensAt ? `${monthLabel(first)} bisa diisi mulai ${formatDateTime(opensAt, SYDNEY)} waktu Sydney.` : null;
+  return opensAt && now < opensAt ? t(`${monthLabel(first)} bisa diisi mulai ${sydneyText(opensAt)}.`, `${monthLabel(first, english)} can be filled in from ${sydneyText(opensAt, english)}.`) : null;
 }
 
 export interface AdminPeriod extends PeriodInfo {
@@ -186,14 +187,14 @@ export async function listAdminPeriods(db: Db, viewer: Viewer, now = new Date(),
   return months;
 }
 
-const sydneyText = (date: Date) => `${formatDateTime(date, SYDNEY)} waktu Sydney`;
+const sydneyText = (date: Date, t: Translate = indonesian) => `${formatDateTime(date, SYDNEY, t)} ${t("waktu Sydney", "Sydney time")}`;
 
 /** Sets one month's deadline. It stays between the deadlines around it, because each deadline also closes the month before. */
 export async function setDeadline(db: Db, viewer: Viewer, month: Month, deadline: Date, now = new Date()) {
   const period = await getAdminPeriod(db, viewer, month, now);
-  if (now >= period.closesAt) throw new RuleError("closed", `${period.label} sudah ditutup. Buka lagi dulu.`);
-  if (deadline <= now) throw new RuleError("past", "Batas kirim harus masih akan datang.");
-  if (deadline <= period.opensAt) throw new RuleError("too_early", `Batas kirim harus sesudah ${period.label} dimulai.`);
+  if (now >= period.closesAt) throw new RuleError("closed", both(`${period.label} sudah ditutup. Buka lagi dulu.`, `${monthLabel(month, english)} is closed. Open it again first.`));
+  if (deadline <= now) throw new RuleError("past", both("Batas kirim harus masih akan datang.", "The deadline must be in the future."));
+  if (deadline <= period.opensAt) throw new RuleError("too_early", both(`Batas kirim harus sesudah ${period.label} dimulai.`, `The deadline must be after the start of ${monthLabel(month, english)}.`));
 
   const s = await getSettings(db);
   const [before, after] = [addMonths(month, -1), addMonths(month, 1)];
@@ -201,12 +202,12 @@ export async function setDeadline(db: Db, viewer: Viewer, month: Month, deadline
   if (!first || compareMonths(before, first) >= 0) {
     const limit = await deadlineOf(db, before, s);
     if (deadline <= limit) {
-      throw new RuleError("before_previous", `Harus sesudah batas kirim ${monthLabel(before)}, ${sydneyText(limit)}.`);
+      throw new RuleError("before_previous", both(`Harus sesudah batas kirim ${monthLabel(before)}, ${sydneyText(limit)}.`, `It must be after the ${monthLabel(before, english)} deadline, ${sydneyText(limit, english)}.`));
     }
   }
   const limit = await deadlineOf(db, after, s);
   if (deadline >= limit) {
-    throw new RuleError("after_next", `Harus sebelum batas kirim ${monthLabel(after)}, ${sydneyText(limit)}.`);
+    throw new RuleError("after_next", both(`Harus sebelum batas kirim ${monthLabel(after)}, ${sydneyText(limit)}.`, `It must be before the ${monthLabel(after, english)} deadline, ${sydneyText(limit, english)}.`));
   }
 
   await db.transaction(async (tx) => {
@@ -214,27 +215,27 @@ export async function setDeadline(db: Db, viewer: Viewer, month: Month, deadline
       .update(periods)
       .set({ deadlineAt: deadline, deadlineSetBy: viewer.id, updatedAt: now })
       .where(eq(periods.id, period.id));
-    await record(tx, viewer, `mengubah batas kirim ${period.label}`, `Menjadi ${sydneyText(deadline)}.`);
+    await record(tx, viewer, "mengubah batas kirim {}", [period.label], note("Menjadi {}.", sydneyText(deadline)));
   });
 }
 
 /** Closes a month now. Reports not yet sent can no longer be edited; those with the KI can still be approved. */
 export async function closeMonth(db: Db, viewer: Viewer, month: Month, now = new Date()) {
   const period = await getAdminPeriod(db, viewer, month, now);
-  if (now < period.opensAt) throw new RuleError("upcoming", `${period.label} belum dimulai.`);
-  if (now >= period.closesAt) throw new RuleError("closed", `${period.label} sudah ditutup.`);
+  if (now < period.opensAt) throw new RuleError("upcoming", both(`${period.label} belum dimulai.`, `${monthLabel(month, english)} has not started yet.`));
+  if (now >= period.closesAt) throw new RuleError("closed", both(`${period.label} sudah ditutup.`, `${monthLabel(month, english)} is closed.`));
   await db.transaction(async (tx) => {
     await tx.update(periods).set({ closedAt: now, closedBy: viewer.id, updatedAt: now }).where(eq(periods.id, period.id));
-    await record(tx, viewer, `menutup ${period.label}`);
+    await record(tx, viewer, "menutup {}", [period.label]);
   });
 }
 
 /** Opens a closed month for every kelompok that has not sent its report. Approved reports stay locked. */
 export async function reopenMonth(db: Db, viewer: Viewer, month: Month, until: Date | null, now = new Date()) {
   const period = await getAdminPeriod(db, viewer, month, now);
-  if (now < period.closesAt) throw new RuleError("open", `${period.label} masih dibuka.`);
+  if (now < period.closesAt) throw new RuleError("open", both(`${period.label} masih dibuka.`, `${monthLabel(month, english)} is still open.`));
   if (period.closesByItself && (!until || until <= now)) {
-    throw new RuleError("until_required", "Pilih sampai kapan bulan ini dibuka. Tanggalnya harus masih akan datang.");
+    throw new RuleError("until_required", both("Pilih sampai kapan bulan ini dibuka. Tanggalnya harus masih akan datang.", "Choose until when this month is open. The date must be in the future."));
   }
   const openUntil = period.closesByItself ? until : null;
   await db.transaction(async (tx) => {
@@ -242,17 +243,17 @@ export async function reopenMonth(db: Db, viewer: Viewer, month: Month, until: D
       .update(periods)
       .set({ closedAt: null, closedBy: null, openUntil, updatedAt: now })
       .where(eq(periods.id, period.id));
-    await record(tx, viewer, `membuka lagi ${period.label}`, openUntil && `Sampai ${sydneyText(openUntil)}.`);
+    await record(tx, viewer, "membuka lagi {}", [period.label], openUntil && note("Sampai {}.", sydneyText(openUntil)));
   });
 }
 
 /** Reports from before this month are hidden, not deleted. */
 export async function setFirstMonth(db: Db, viewer: Viewer, month: Month, now = new Date()) {
   assertAllowed(canManagePeriods(viewer));
-  if (compareMonths(month, currentMonth(now)) > 12) throw new RuleError("too_far", "Bulan pertama paling jauh setahun dari sekarang.");
+  if (compareMonths(month, currentMonth(now)) > 12) throw new RuleError("too_far", both("Bulan pertama paling jauh setahun dari sekarang.", "The first month can be a year from now at most."));
   await db.transaction(async (tx) => {
     await setSetting(tx, viewer, "firstMonth", monthKey(month));
-    await record(tx, viewer, `mengubah bulan pertama menjadi ${monthLabel(month)}`);
+    await record(tx, viewer, "mengubah bulan pertama menjadi {}", [monthLabel(month)]);
   });
 }
 
@@ -273,6 +274,6 @@ export async function setDefaultDeadline(
       if (deadlineAt > now) await tx.update(periods).set({ deadlineAt, updatedAt: now }).where(eq(periods.id, row.id));
     }
     const time = value.deadlineTime.replace(":", ".");
-    await record(tx, viewer, "mengubah batas kirim bawaan", `Menjadi tanggal ${value.deadlineDay} bulan berikutnya, ${time} waktu Sydney.`);
+    await record(tx, viewer, "mengubah batas kirim bawaan", [], note("Menjadi tanggal {} bulan berikutnya, {} waktu Sydney.", value.deadlineDay, time));
   });
 }

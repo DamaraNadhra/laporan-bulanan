@@ -1,4 +1,5 @@
-import type { Metadata } from "next";
+import { titled } from "@/lib/language/server";
+import { both } from "@/lib/language";
 import { notFound } from "next/navigation";
 import { DesaHome } from "@/components/home/desa-home";
 import { getPeriod } from "@/lib/data/periods";
@@ -7,7 +8,7 @@ import { NotFoundError } from "@/lib/errors";
 import { routes } from "@/lib/routes";
 import { openDesa } from "../load";
 
-export const metadata: Metadata = { title: "Papan desa" };
+export const generateMetadata = titled(both("Papan desa", "Desa board"));
 
 export default async function DesaStatusPage({ params, searchParams }: PageProps<"/desa/[bulan]">) {
   const { viewer, month, desa, chosen } = await openDesa(params, searchParams, routes.desaStatus);

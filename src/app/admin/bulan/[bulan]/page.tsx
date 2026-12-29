@@ -1,4 +1,6 @@
-import type { Metadata } from "next";
+import { getT, titled } from "@/lib/language/server";
+import { useT } from "#use-t";
+import { both, type Translate } from "@/lib/language";
 import { notFound } from "next/navigation";
 import styles from "@/components/admin/admin.module.css";
 import { ReportRows } from "@/components/admin/report-rows";
@@ -17,12 +19,13 @@ import { addMonths, deadlineText, formatDateTime, monthLabel, parseMonthKey, SYD
 import { orNotFound, requireAdmin } from "../../access";
 import { closeMonthAction, reopenMonthAction, setDeadlineAction } from "../actions";
 
-export const metadata: Metadata = { title: "Bulan" };
+export const generateMetadata = titled(both("Bulan", "Months"));
 
-const when = (date: Date) => `${formatDateTime(date, SYDNEY)} waktu Sydney`;
+const sydney = (date: Date, t: Translate) => `${formatDateTime(date, SYDNEY, t)} ${t("waktu Sydney", "Sydney time")}`;
 const WEEK_MS = 7 * 86_400_000;
 
 export default async function MonthPage({ params }: PageProps<"/admin/bulan/[bulan]">) {
+  const t = await getT();
   const viewer = await requireAdmin();
   const month = parseMonthKey((await params).bulan) ?? notFound();
   const db = getDb();
@@ -35,25 +38,27 @@ export default async function MonthPage({ params }: PageProps<"/admin/bulan/[bul
   return (
     <AppShell
       wide
-      left="Bulan"
+      left={t("Bulan", "Months")}
       back={routes.admin.months}
       account={await getAccount(db, viewer)}
-      title={closed ? `${period.label} sudah ditutup` : period.label}
-      lead={closed ? `Ditutup ${when(period.closesAt)}${period.closedByAdmin ? " oleh admin" : ""}.` : deadlineText(period.deadlineAt, now)}
+      title={closed ? t(`${monthLabel(period, t)} sudah ditutup`, `${monthLabel(period, t)} is closed`) : monthLabel(period, t)}
+      lead={closed ? t(`Ditutup ${sydney(period.closesAt, t)}${period.closedByAdmin ? " oleh admin" : ""}.`, `Closed ${sydney(period.closesAt, t)}${period.closedByAdmin ? " by admin" : ""}.`) : deadlineText(period.deadlineAt, now, t)}
       leadIcon={closed ? "lock" : "calendar-clock"}
     >
       <div className={styles.columns}>
         <section>
           <h2 className={styles.heading}>
-            {started ? `${arrived} dari ${reports.length} laporan sudah masuk` : "Bulan ini belum dimulai"}
+            {started ? t(`${arrived} dari ${reports.length} laporan sudah masuk`, `${arrived} of ${reports.length} reports are in`) : t("Bulan ini belum dimulai", "This month has not started yet")}
           </h2>
           {started ? (
             <>
-              <p className={styles.intro}>Ketuk satu kelompok untuk membuka lagi laporannya atau melihat riwayatnya.</p>
+              <p className={styles.intro}>{t("Ketuk satu kelompok untuk membuka lagi laporannya atau melihat riwayatnya.", "Tap a kelompok to reopen its report or see its history.")}</p>
               <ReportRows reports={reports} desas={await listDesa(db, viewer)} />
             </>
           ) : (
-            <p className={styles.intro}>Laporan bisa diisi mulai {when(period.opensAt)}. Batas kirimnya sudah bisa diatur.</p>
+            <p className={styles.intro}>
+              {t(`Laporan bisa diisi mulai ${sydney(period.opensAt, t)}. Batas kirimnya sudah bisa diatur.`, `The report can be filled in from ${sydney(period.opensAt, t)}. You can already set the deadline.`)}
+            </p>
           )}
         </section>
         {closed ? <Reopen period={period} now={now} /> : <Open period={period} reports={reports} started={started} />}
@@ -63,44 +68,45 @@ export default async function MonthPage({ params }: PageProps<"/admin/bulan/[bul
 }
 
 function Open({ period, reports, started }: { period: AdminPeriod; reports: ReportView[]; started: boolean }) {
+  const t = useT();
   const deadline = toInputs(period.deadlineAt, SYDNEY);
   const unsent = reports.filter((r) => r.status === "draft" || r.status === "returned").map((r) => r.kelompok.name);
   return (
     <div className={styles.groups}>
       <section>
-        <h2 className={styles.heading}>Batas kirim</h2>
-        <ActionForm action={setDeadlineAction.bind(null, period.key)} submit="Simpan batas kirim" saved="Batas kirim tersimpan">
+        <h2 className={styles.heading}>{t("Batas kirim", "Deadline")}</h2>
+        <ActionForm action={setDeadlineAction.bind(null, period.key)} submit={t("Simpan batas kirim", "Save deadline")} saved={t("Batas kirim tersimpan", "Deadline saved")}>
           <div className={styles.pair}>
-            <TextField key={deadline.date} label="Tanggal" name="date" type="date" defaultValue={deadline.date} required />
-            <TextField key={deadline.time} label="Jam" name="time" type="time" defaultValue={deadline.time} required />
+            <TextField key={deadline.date} label={t("Tanggal", "Date")} name="date" type="date" defaultValue={deadline.date} required />
+            <TextField key={deadline.time} label={t("Jam", "Time")} name="time" type="time" defaultValue={deadline.time} required />
           </div>
           <p className={styles.derived}>
-            Waktu Sydney. {period.isDefault ? "Ini masih batas kirim bawaan. " : ""}
-            {!period.isFirst && `Saat batas ini lewat, ${monthLabel(addMonths(period, -1))} ditutup.`}
+            {t("Waktu Sydney.", "Sydney time.")} {period.isDefault ? t("Ini masih batas kirim bawaan. ", "This is still the default deadline. ") : ""}
+            {!period.isFirst && t(`Saat batas ini lewat, ${monthLabel(addMonths(period, -1), t)} ditutup.`, `When this deadline passes, ${monthLabel(addMonths(period, -1), t)} closes.`)}
           </p>
         </ActionForm>
       </section>
       {started && (
         <section>
-          <h2 className={styles.heading}>Tutup bulan ini</h2>
-          <p className={styles.intro}>Kalau dibiarkan, bulan ini tertutup sendiri {when(period.closesAt)}.</p>
+          <h2 className={styles.heading}>{t("Tutup bulan ini", "Close this month")}</h2>
+          <p className={styles.intro}>{t("Kalau dibiarkan, bulan ini tertutup sendiri", "If you do nothing, this month closes by itself")} {sydney(period.closesAt, t)}.</p>
           <Sheet
-            title={`Tutup ${period.label} sekarang?`}
+            title={t(`Tutup ${monthLabel(period, t)} sekarang?`, `Close ${monthLabel(period, t)} now?`)}
             description={
               unsent.length
-                ? `Belum dikirim: ${unsent.join(", ")}. Laporannya tidak bisa diisi lagi, tapi tetap bisa dilihat.`
-                : "Semua laporan sudah dikirim. Isinya tetap bisa dilihat."
+                ? t(`Belum dikirim: ${unsent.join(", ")}. Laporannya tidak bisa diisi lagi, tapi tetap bisa dilihat.`, `Not sent yet: ${unsent.join(", ")}. Those reports can no longer be filled in, but can still be seen.`)
+                : t("Semua laporan sudah dikirim. Isinya tetap bisa dilihat.", "Every report has been sent. They can still be seen.")
             }
             trigger={
               <Button tone="outline" icon="lock">
-                Tutup sekarang
+                {t("Tutup sekarang", "Close now")}
               </Button>
             }
           >
             <div className={styles.actions}>
-              <ActionForm action={closeMonthAction.bind(null, period.key)} submit={`Tutup ${period.label}`} pending="Sedang menutup" />
+              <ActionForm action={closeMonthAction.bind(null, period.key)} submit={t(`Tutup ${monthLabel(period, t)}`, `Close ${monthLabel(period, t)}`)} pending={t("Sedang menutup", "Closing")} />
               <SheetClose>
-                <Button tone="quiet">Batal</Button>
+                <Button tone="quiet">{t("Batal", "Cancel")}</Button>
               </SheetClose>
             </div>
           </Sheet>
@@ -111,27 +117,27 @@ function Open({ period, reports, started }: { period: AdminPeriod; reports: Repo
 }
 
 function Reopen({ period, now }: { period: AdminPeriod; now: Date }) {
+  const t = useT();
   return (
     <section>
-      <h2 className={styles.heading}>Buka lagi untuk semua kelompok</h2>
+      <h2 className={styles.heading}>{t("Buka lagi untuk semua kelompok", "Reopen for every kelompok")}</h2>
       <p className={styles.intro}>
-        Kelompok yang belum mengirim bisa mengisi lagi. Laporan yang sudah disetujui KI tetap terkunci. Untuk satu kelompok saja, ketuk
-        namanya di daftar.
+        {t("Kelompok yang belum mengirim bisa mengisi lagi. Laporan yang sudah disetujui KI tetap terkunci. Untuk satu kelompok saja, ketuk namanya di daftar.", "Kelompok that have not sent their report can fill it in again. Reports the KI has approved stay locked. For one kelompok only, tap its name in the list.")}
       </p>
       <ActionForm
         action={reopenMonthAction.bind(null, period.key)}
-        submit={`Buka lagi ${period.label}`}
-        pending="Sedang membuka"
+        submit={t(`Buka lagi ${monthLabel(period, t)}`, `Reopen ${monthLabel(period, t)}`)}
+        pending={t("Sedang membuka", "Opening")}
         icon="lock-open"
       >
         {period.closesByItself ? (
           <TextField
-            label="Dibuka sampai"
+            label={t("Dibuka sampai", "Open until")}
             name="until"
             type="date"
             defaultValue={toInputs(new Date(now.getTime() + WEEK_MS), SYDNEY).date}
             min={toInputs(now, SYDNEY).date}
-            hint="Sampai pukul 23.59 waktu Sydney, lalu tertutup sendiri."
+            hint={t("Sampai pukul 23.59 waktu Sydney, lalu tertutup sendiri.", "Until 23:59 Sydney time, then it closes by itself.")}
             required
           />
         ) : null}

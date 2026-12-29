@@ -1,5 +1,6 @@
 "use client";
 
+import { useT } from "#use-t";
 import { useActionState, useState } from "react";
 import { TextField } from "@/components/ui/field";
 import { SubmitButton } from "@/components/ui/submit-button";
@@ -12,6 +13,7 @@ import styles from "./whatsapp.module.css";
 const START: TestState = { phone: "", error: null, result: null };
 
 export function TestForm() {
+  const t = useT();
   const [state, action] = useActionState(testAction, START);
   // One id per answer: pressing twice before the answer comes is still one message.
   const [request, setRequest] = useState<{ after: TestState; id: string } | null>(null);
@@ -26,14 +28,14 @@ export function TestForm() {
       className={styles.stack}
     >
       <TextField
-        label="Kirim ke nomor"
+        label={t("Kirim ke nomor", "Send to number")}
         name="phone"
         type="tel"
         inputMode="tel"
         autoComplete="off"
         placeholder="+61 400 000 000"
-        hint="Kirim hanya ke nomor Anda sendiri atau orang yang sudah tahu."
-        error={state.error}
+        hint={t("Kirim hanya ke nomor Anda sendiri atau orang yang sudah tahu.", "Only send to your own number or to someone who knows about it.")}
+        error={state.error && t(state.error)}
         defaultValue={state.phone}
         key={state.phone}
         required
@@ -43,14 +45,14 @@ export function TestForm() {
           <p className={styles.good} role="status">
             <Icon name="circle-check" />
             <span>
-              <strong>{state.result.title}.</strong> {state.result.text}
+              <strong>{t(state.result.title)}.</strong> {state.result.text && t(state.result.text)}
             </span>
           </p>
         ) : (
-          <Warning title={state.result.title}>{state.result.text}</Warning>
+          <Warning title={t(state.result.title)}>{state.result.text && t(state.result.text)}</Warning>
         ))}
-      <SubmitButton tone="outline" icon="send" pendingLabel="Sedang mengirim">
-        Kirim pesan uji
+      <SubmitButton tone="outline" icon="send" pendingLabel={t("Sedang mengirim", "Sending")}>
+        {t("Kirim pesan uji", "Send test message")}
       </SubmitButton>
     </form>
   );

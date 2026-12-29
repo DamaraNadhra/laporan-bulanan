@@ -1,3 +1,4 @@
+import { both } from "@/lib/language";
 import { and, asc, count, eq, max, ne, or, sql } from "drizzle-orm";
 import { desa, kelompok, notulen, users, type Desa } from "@/lib/db/schema";
 import type { Db } from "@/lib/db/types";
@@ -16,7 +17,7 @@ export async function openDesa(db: Db, viewer: Viewer, by: { id: number } | { sl
   assertAllowed(canViewDesa(viewer));
   const all = await listDesa(db, viewer);
   const found = by === null ? all[0] : all.find((d) => ("id" in by ? d.id === by.id : d.slug === by.slug));
-  if (!found || !canOpenDesa(viewer, found.id)) throw new NotFoundError("Desa tidak ditemukan.");
+  if (!found || !canOpenDesa(viewer, found.id)) throw new NotFoundError(both("Desa tidak ditemukan.", "Desa not found."));
   return found;
 }
 
@@ -29,7 +30,7 @@ export async function chosenDesa(db: Db, viewer: Viewer, desa: Desa): Promise<st
 export async function pickDesa(db: Db, viewer: Viewer, id: number | null | undefined): Promise<Desa> {
   const all = await listDesa(db, viewer);
   const found = id == null ? (all.length === 1 ? all[0] : undefined) : all.find((d) => d.id === id);
-  if (!found) throw new RuleError("desa", all.length ? "Pilih desanya." : "Tambah desa dulu.");
+  if (!found) throw new RuleError("desa", all.length ? both("Pilih desanya.", "Choose the desa.") : both("Tambah desa dulu.", "Add a desa first."));
   return found;
 }
 
@@ -37,13 +38,13 @@ export async function pickDesa(db: Db, viewer: Viewer, id: number | null | undef
 async function checkName(db: Db, input: string, self?: number) {
   const typed = input.trim().replace(/\s+/g, " ").replace(/^desa(?=\s|$)\s*/i, "");
   const name = `Desa ${typed.charAt(0).toUpperCase()}${typed.slice(1)}`;
-  if (!slugify(typed) || name.length > 40) throw new RuleError("name", "Tulis nama desa, paling panjang 40 huruf.");
+  if (!slugify(typed) || name.length > 40) throw new RuleError("name", both("Tulis nama desa, paling panjang 40 huruf.", "Write the name of the desa, 40 letters at most."));
   const slug = slugify(name);
   const [same] = await db
     .select({ name: desa.name })
     .from(desa)
     .where(and(or(sql`lower(${desa.name}) = ${name.toLowerCase()}`, eq(desa.slug, slug)), self ? ne(desa.id, self) : undefined));
-  if (same) throw new RuleError("taken", `${same.name} sudah ada.`);
+  if (same) throw new RuleError("taken", both(`${same.name} sudah ada.`, `${same.name} already exists.`));
   return { name, slug };
 }
 
@@ -54,7 +55,7 @@ export async function createDesa(db: Db, viewer: Viewer, name: string): Promise<
     const [last] = await tx.select({ n: max(desa.sortOrder) }).from(desa);
     const [row] = await tx.insert(desa).values({ ...values, sortOrder: (last?.n ?? -1) + 1 }).returning();
     if (!row) throw new Error("Desa could not be created");
-    await record(tx, viewer, `menambah ${row.name}`);
+    await record(tx, viewer, "menambah {}", [row.name]);
     return row;
   });
 }
@@ -80,8 +81,8 @@ export async function updateDesa(db: Db, viewer: Viewer, id: number, name: strin
       .set({ name: values.name, ...(unused && { slug: values.slug }) })
       .where(eq(desa.id, id))
       .returning();
-    if (!row) throw new NotFoundError("Desa tidak ditemukan.");
-    if (row.name !== before.name) await record(tx, viewer, `mengganti nama ${before.name} menjadi ${row.name}`);
+    if (!row) throw new NotFoundError(both("Desa tidak ditemukan.", "Desa not found."));
+    if (row.name !== before.name) await record(tx, viewer, "mengganti nama {} menjadi {}", [before.name, row.name]);
     return row;
   });
 }
@@ -91,10 +92,10 @@ export async function deleteDesa(db: Db, viewer: Viewer, id: number) {
   assertAllowed(canManageAccounts(viewer));
   const row = await openDesa(db, viewer, { id });
   if (!(await isDesaUnused(db, viewer, id))) {
-    throw new RuleError("in_use", `${row.name} sudah punya kelompok, akun, atau notulen, jadi tidak bisa dihapus.`);
+    throw new RuleError("in_use", both(`${row.name} sudah punya kelompok, akun, atau notulen, jadi tidak bisa dihapus.`, `${row.name} already has kelompok, accounts or notulen, so it cannot be deleted.`));
   }
   await db.transaction(async (tx) => {
     await tx.delete(desa).where(eq(desa.id, id));
-    await record(tx, viewer, `menghapus ${row.name}`);
+    await record(tx, viewer, "menghapus {}", [row.name]);
   });
 }

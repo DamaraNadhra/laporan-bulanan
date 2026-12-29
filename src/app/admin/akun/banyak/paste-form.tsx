@@ -1,5 +1,7 @@
 "use client";
 
+import { useT } from "#use-t";
+import { plural } from "@/lib/language";
 import { useActionState, useState } from "react";
 import styles from "@/components/admin/admin.module.css";
 import { ManyCredentials } from "@/components/admin/credentials";
@@ -9,22 +11,22 @@ import { Notice } from "@/components/ui/notice";
 import { Row, Rows } from "@/components/ui/rows";
 import { SubmitButton } from "@/components/ui/submit-button";
 import { Warning } from "@/components/ui/warning";
-import type { PasteRow } from "@/lib/accounts/paste";
 import { formatPhone } from "@/lib/accounts/phone";
 import { roleLabel } from "@/lib/labels";
 import { routes } from "@/lib/routes";
-import { pasteAction } from "../actions";
+import { pasteAction, type CheckedPaste } from "../actions";
 
 /** `places` are the names of every kelompok, then every desa. */
 export function PasteForm({ places }: { places: string[] }) {
+  const t = useT();
   const [text, setText] = useState("");
   const [state, action] = useActionState(pasteAction, { error: null, made: null, text: "", rows: null });
   if (state.made) {
     return (
       <div className={styles.stack}>
-        <Notice title={`${state.made.length} akun sudah dibuat`} />
+        <Notice title={t(`${state.made.length} akun sudah dibuat`, `${plural(state.made.length, "account")} created`)} />
         <ManyCredentials accounts={state.made} />
-        <ButtonLink href={routes.admin.accounts}>Selesai</ButtonLink>
+        <ButtonLink href={routes.admin.accounts}>{t("Selesai", "Done")}</ButtonLink>
       </div>
     );
   }
@@ -36,19 +38,19 @@ export function PasteForm({ places }: { places: string[] }) {
       <div>
         <div className={styles.steps}>
           <p>
-            Satu orang satu baris, urutannya <code>kelompok, peran, nama, nomor HP</code>.
+            {t("Satu orang satu baris, urutannya", "One person per line, in this order:")} <code>{t("kelompok, peran, nama, nomor HP", "kelompok, role, name, phone number")}</code>.
           </p>
           <p>
-            Kelompok atau desa: {places.join(", ")}. Peran: penerobos, KI, KU, pengurus.
+            {t("Kelompok atau desa:", "Kelompok or desa:")} {places.join(", ")}{t(". Peran: penerobos, KI, KU, pengurus.", ". Roles: penerobos, KI, KU, pengurus.")}
           </p>
         </div>
         <TextArea
-          label="Daftar akun"
+          label={t("Daftar akun", "List of accounts")}
           name="rows"
           className={styles.pasted}
           value={text}
           onChange={(e) => setText(e.target.value)}
-          placeholder={`${places[0] ?? "Sydney 1"}, penerobos, Nama Lengkap, 0400 000 000\n${places.at(-1) ?? "Desa"}, KU, Nama Lengkap,`}
+          placeholder={t(`${places[0] ?? "Sydney 1"}, penerobos, Nama Lengkap, 0400 000 000\n${places.at(-1) ?? "Desa"}, KU, Nama Lengkap,`, `${places[0] ?? "Sydney 1"}, penerobos, Full Name, 0400 000 000\n${places.at(-1) ?? "Desa"}, KU, Full Name,`)}
           autoCapitalize="none"
           autoCorrect="off"
           spellCheck={false}
@@ -56,14 +58,14 @@ export function PasteForm({ places }: { places: string[] }) {
         />
       </div>
       {state.error && state.text === text && (
-        <Warning title="Belum tersimpan" tone="danger">
-          {state.error}
+        <Warning title={t("Belum tersimpan", "Not saved")} tone="danger">
+          {t(state.error)}
         </Warning>
       )}
       {rows && (
         <section>
           <h2 className={styles.heading}>
-            {wrong ? `${wrong} dari ${rows.length} baris perlu diperbaiki` : `${rows.length} akun siap dibuat`}
+            {wrong ? t(`${wrong} dari ${rows.length} baris perlu diperbaiki`, `${wrong} of ${rows.length} lines need fixing`) : t(`${rows.length} akun siap dibuat`, `${plural(rows.length, "account")} ready to create`)}
           </h2>
           <Rows>
             {rows.map((r) => (
@@ -74,12 +76,12 @@ export function PasteForm({ places }: { places: string[] }) {
       )}
       <div className={styles.actions}>
         {rows && !wrong ? (
-          <SubmitButton name="intent" value="save" pendingLabel="Sedang membuat akun">
-            {`Buat ${rows.length} akun`}
+          <SubmitButton name="intent" value="save" pendingLabel={t("Sedang membuat akun", "Creating accounts")}>
+            {t(`Buat ${rows.length} akun`, `Create ${plural(rows.length, "account")}`)}
           </SubmitButton>
         ) : (
-          <SubmitButton name="intent" value="check" pendingLabel="Sedang memeriksa">
-            {wrong ? "Periksa lagi" : "Periksa daftarnya"}
+          <SubmitButton name="intent" value="check" pendingLabel={t("Sedang memeriksa", "Checking")}>
+            {wrong ? t("Periksa lagi", "Check again") : t("Periksa daftarnya", "Check the list")}
           </SubmitButton>
         )}
       </div>
@@ -87,16 +89,17 @@ export function PasteForm({ places }: { places: string[] }) {
   );
 }
 
-function CheckedRow({ row }: { row: PasteRow }) {
-  const who = row.level && row.role ? roleLabel({ level: row.level, role: row.role }, row.kelompok) : null;
+function CheckedRow({ row }: { row: CheckedPaste }) {
+  const t = useT();
+  const who = row.level && row.role ? roleLabel({ level: row.level, role: row.role }, row.kelompok, t) : null;
   return (
     <Row
       icon={row.errors.length ? "x" : row.notes.length ? "triangle-alert" : "check"}
       tone={row.errors.length ? "danger" : row.notes.length ? "warn" : undefined}
-      name={row.name || `Baris ${row.line}`}
+      name={row.name || t(`Baris ${row.line}`, `Line ${row.line}`)}
       detail={
         <>
-          {row.username ? `${who}, ${row.username}` : `Baris ${row.line}${who ? `, ${who}` : ""}`}
+          {row.username ? `${who}, ${row.username}` : t(`Baris ${row.line}${who ? `, ${who}` : ""}`, `Line ${row.line}${who ? `, ${who}` : ""}`)}
           {row.phone && (
             <>
               <br />
@@ -106,13 +109,13 @@ function CheckedRow({ row }: { row: PasteRow }) {
           {(row.errors.length > 0 || row.notes.length > 0) && (
             <span className={styles.problems}>
               {row.errors.map((e) => (
-                <span key={e} className={styles.problem}>
-                  {e}
+                <span key={e.id} className={styles.problem}>
+                  {t(e)}
                 </span>
               ))}
               {row.notes.map((n) => (
-                <span key={n} className={styles.remark}>
-                  {n}
+                <span key={n.id} className={styles.remark}>
+                  {t(n)}
                 </span>
               ))}
             </span>

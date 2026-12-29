@@ -1,3 +1,5 @@
+import { getT } from "@/lib/language/server";
+import { monthLabel } from "@/lib/time";
 import type { Metadata } from "next";
 import { routes } from "@/lib/routes";
 import { loadDesaMonth } from "../../load";
@@ -5,8 +7,9 @@ import { DesaSheet } from "./desa-sheet";
 import { ReportShell } from "./report-shell";
 
 export async function generateMetadata({ params, searchParams }: PageProps<"/desa/[bulan]/laporan">): Promise<Metadata> {
+  const t = await getT();
   const { data } = await loadDesaMonth(params, searchParams, routes.desaReport, new Date());
-  return { title: `Laporan ${data.name}, ${data.period.label}` };
+  return { title: t(`Laporan ${data.name}, ${monthLabel(data.period, t)}`, `${data.name} report, ${monthLabel(data.period, t)}`) };
 }
 
 /** The whole desa on one page. What is on the papers here is also the PDF. */

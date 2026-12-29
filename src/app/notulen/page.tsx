@@ -1,4 +1,5 @@
-import type { Metadata } from "next";
+import { getT, titled } from "@/lib/language/server";
+import { both } from "@/lib/language";
 import { AppShell } from "@/components/ui/app-shell";
 import { ButtonLink } from "@/components/ui/button";
 import { Icon } from "@/components/ui/icons";
@@ -20,9 +21,10 @@ import { NotulenFilter } from "./notulen-filter";
 import styles from "./notulen.module.css";
 import row from "./row.module.css";
 
-export const metadata: Metadata = { title: "Notulen" };
+export const generateMetadata = titled(both("Notulen", "Notulen"));
 
 export default async function NotulenPage({ searchParams }: PageProps<"/notulen">) {
+  const t = await getT();
   const viewer = await requireViewer();
   const query = await searchParams;
   const db = getDb();
@@ -38,19 +40,19 @@ export default async function NotulenPage({ searchParams }: PageProps<"/notulen"
   const several = (await listDesa(db, viewer)).length > 1;
 
   const months = new Map<string, NotulenItem[]>();
-  for (const n of items) months.set(monthLabel(n), [...(months.get(monthLabel(n)) ?? []), n]);
-  const period = month && year ? monthLabel({ month, year }) : month ? monthName(month) : year ? String(year) : "";
+  for (const n of items) months.set(monthLabel(n, t), [...(months.get(monthLabel(n, t)) ?? []), n]);
+  const period = month && year ? monthLabel({ month, year }, t) : month ? monthName(month, t) : year ? String(year) : "";
   return (
     <AppShell
-      left="Notulen"
+      left={t("Notulen", "Notulen")}
       back={routes.home}
       account={account}
-      title={items.length ? `${items.length} notulen${period && ` ${period}`}` : `Belum ada notulen${period && ` ${period}`}`}
-      lead={seesDesa ? "Notulen bertanda Hanya desa tidak terlihat oleh kelompok." : "Hasil musyawarah pleno desa-kelompok."}
+      title={items.length ? t(`${items.length} notulen${period && ` ${period}`}`, `${items.length} notulen${period && ` for ${period}`}`) : t(`Belum ada notulen${period && ` ${period}`}`, `No notulen${period && ` for ${period}`} yet`)}
+      lead={seesDesa ? t("Notulen bertanda Hanya desa tidak terlihat oleh kelompok.", "Notulen marked Desa only cannot be seen by the kelompok.") : t("Hasil musyawarah pleno desa-kelompok.", "Minutes of the desa-kelompok plenary.")}
       footer={
         canUpload && (
           <ButtonLink href={routes.notulenUpload} icon="upload">
-            Unggah notulen
+            {t("Unggah notulen", "Upload notulen")}
           </ButtonLink>
         )
       }
@@ -71,18 +73,18 @@ export default async function NotulenPage({ searchParams }: PageProps<"/notulen"
                       <strong className={row.title}>{n.title}</strong>
                       <span className={row.detail}>
                         {several && `${n.desa}, `}
-                        {NOTULEN_LABEL[n.type]}, {formatBytes(n.sizeBytes)}
+                        {t(NOTULEN_LABEL[n.type])}, {formatBytes(n.sizeBytes, t)}
                       </span>
                       {n.visibility === "desa" && (
                         <span className={row.detail}>
                           <span className={styles.only}>
-                            <Icon name="lock" size={15} /> Hanya desa
+                            <Icon name="lock" size={15} /> {t("Hanya desa", "Desa only")}
                           </span>
                         </span>
                       )}
                     </span>
                   </a>
-                  <IconLink icon="download" label={`Unduh ${n.title}`} href={routes.notulenFile(n.id, true)} />
+                  <IconLink icon="download" label={t(`Unduh ${n.title}`, `Download ${n.title}`)} href={routes.notulenFile(n.id, true)} />
                   {n.canDelete && !account.lock && <DeleteNotulen id={n.id} title={n.title} />}
                 </li>
               ))}
@@ -92,10 +94,10 @@ export default async function NotulenPage({ searchParams }: PageProps<"/notulen"
         {items.length === 0 && (
           <p className={styles.empty}>
             {years.length
-              ? "Coba pilih bulan atau tahun lain."
+              ? t("Coba pilih bulan atau tahun lain.", "Try another month or year.")
               : canUpload
-                ? "Unggah PDF yang pertama. Notulen pleno desa-kelompok langsung bisa dibaca semua kelompok."
-                : "Notulen akan muncul di sini setelah diunggah desa."}
+                ? t("Unggah PDF yang pertama. Notulen pleno desa-kelompok langsung bisa dibaca semua kelompok.", "Upload the first PDF. Every kelompok can read the notulen of the desa-kelompok plenary at once.")
+                : t("Notulen akan muncul di sini setelah diunggah desa.", "Notulen appear here once the desa has uploaded them.")}
           </p>
         )}
       </div>

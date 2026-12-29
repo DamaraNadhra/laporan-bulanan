@@ -32,7 +32,7 @@ export async function PhotoPages({ viewer, report, draft }: { viewer: Viewer; re
               <img src={`/foto/${photo.id}`} width={photo.width} height={photo.height} alt={photo.caption ?? "Foto laporan"} style={{ "--ratio": photo.width / photo.height } as CSSProperties} />
               {(photo.item || photo.caption) && (
                 <figcaption>
-                  {photo.item && <strong>{ITEM_LABEL[photo.item]}</strong>}
+                  {photo.item && <strong>{ITEM_LABEL[photo.item].id}</strong>}
                   {photo.caption}
                 </figcaption>
               )}
