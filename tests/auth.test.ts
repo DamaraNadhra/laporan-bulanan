@@ -11,6 +11,8 @@ import { normalizePhone } from "@/lib/phone";
 import { addUser, testWorld } from "./helpers";
 
 const PASSWORD = "sandi-untuk-tes";
+/** Hashing is slow on purpose, so once is enough. */
+const hashed = hashPassword(PASSWORD);
 const now = new Date("2027-01-10T00:00:00Z");
 const later = (minutes: number) => new Date(now.getTime() + minutes * 60_000);
 let w: Awaited<ReturnType<typeof testWorld>>;
@@ -22,7 +24,7 @@ beforeEach(async () => {
   w = await testWorld();
   await w.db
     .update(users)
-    .set({ passwordHash: await hashPassword(PASSWORD), phone: "61400000001" })
+    .set({ passwordHash: await hashed, phone: "61400000001" })
     .where(eq(users.id, w.penerobos.id));
 });
 

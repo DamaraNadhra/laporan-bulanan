@@ -1,19 +1,23 @@
-import path from "node:path";
+import fs from "node:fs";
 import { PGlite } from "@electric-sql/pglite";
 import { drizzle } from "drizzle-orm/pglite";
-import { migrate } from "drizzle-orm/pglite/migrator";
 import { eq } from "drizzle-orm";
+import { inject, onTestFinished, TestRunner } from "vitest";
 import * as schema from "@/lib/db/schema";
 import type { Db } from "@/lib/db/types";
 import type { Viewer } from "@/lib/permissions";
 import { emptyFigures, type ReportFigures } from "@/lib/report/types";
 import type { ReportPatch } from "@/lib/data/reports";
 
-/** An empty in-memory Postgres with every migration applied. */
+let migrated: Blob | undefined;
+
+/** An empty in-memory Postgres with every migration applied: a copy of the one `database.ts` made. */
 export async function testDb(): Promise<Db> {
-  const db = drizzle(new PGlite(), { schema });
-  await migrate(db, { migrationsFolder: path.resolve(import.meta.dirname, "../drizzle") });
-  return db as unknown as Db;
+  migrated ??= new Blob([fs.readFileSync(inject("migratedDatabase"))]);
+  const pg = new PGlite({ loadDataDir: migrated });
+  await pg.waitReady;
+  if (TestRunner.getCurrentTest()) onTestFinished(() => pg.close());
+  return drizzle(pg, { schema }) as unknown as Db;
 }
 
 /** What a KI draws: a line and a cross stroke. */

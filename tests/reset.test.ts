@@ -19,6 +19,8 @@ import { addUser, COMPLETE, testWorld } from "./helpers";
 const PHONE = "61491570006";
 const SHARED = "61491570156";
 const OLD = "sandi-yang-lama";
+/** Hashing is slow on purpose, so once is enough. */
+const hashed = hashPassword(OLD);
 const NEW = "sandi-yang-baru";
 /** 23:00 in Sydney, when other messages wait for the morning. */
 const now = new Date("2027-04-02T12:00:00Z");
@@ -37,7 +39,7 @@ beforeEach(async () => {
     vi.spyOn(console, method).mockImplementation((...line) => void printed.push(line));
   }
   w = await testWorld();
-  await w.db.update(users).set({ phone: PHONE, passwordHash: await hashPassword(OLD) }).where(eq(users.id, w.penerobos.id));
+  await w.db.update(users).set({ phone: PHONE, passwordHash: await hashed }).where(eq(users.id, w.penerobos.id));
   await w.db.insert(settings).values({ key: "whatsappSending", value: true, updatedAt: later(-60) });
   waha = await startFakeWaha({ status: "WORKING" });
   client = new WahaClient({ url: waha.url, apiKey: waha.apiKey, sendTimeoutMs: 300 });
