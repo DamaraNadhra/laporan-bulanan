@@ -13,6 +13,13 @@
   max-width: var(--content);
 }
 
+/* The board itself has these figures here. */
+@media (max-width: 1099px) {
+  .comparison {
+    display: none;
+  }
+}
+
 .todo {
   color: var(--danger);
 }
