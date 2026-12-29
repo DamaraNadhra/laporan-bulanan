@@ -19,11 +19,6 @@
   background: var(--mid);
 }
 
-.columns {
-  columns: 2;
-  column-gap: 2.4em;
-}
-
 /* Stays together, unless the name alone is longer than a line. */
 .from {
   display: inline-block;
@@ -32,8 +27,21 @@
   font-weight: 700;
 }
 
-@container paper (max-width: 700px) {
-  .columns {
-    columns: 1;
+/* The points have two thirds of the sheet then. */
+@container paper (min-width: 860px) {
+  [data-fit~="columns"] .columns {
+    columns: 2 17em;
+    column-gap: 2em;
+  }
+
+  /* Over several pages rows of two break better than columns of text. */
+  [data-fit="over"] .columns {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 0.45em 2.4em;
+  }
+
+  [data-fit="over"] .columns li {
+    margin: 0;
   }
 }

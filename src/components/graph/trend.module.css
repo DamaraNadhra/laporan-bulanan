@@ -102,7 +102,7 @@
   font-size: 0.94em;
 }
 
-@container graphs (min-width: 520px) {
+@container graphs (min-width: 32.5em) {
   .figures:not(.long) {
     grid-template-columns: repeat(3, minmax(0, 1fr));
   }

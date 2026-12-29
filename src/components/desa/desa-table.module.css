@@ -239,3 +239,15 @@
     content: none;
   }
 }
+
+/* A sheet has less height than width. */
+@container paper (min-width: 860px) {
+  .table tbody td,
+  .table tbody th {
+    padding-block: 0.5em;
+  }
+
+  .bar {
+    margin: 0.2em 0;
+  }
+}

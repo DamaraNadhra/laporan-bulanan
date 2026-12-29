@@ -7,35 +7,14 @@
   color: var(--muted);
 }
 
-/* As large as the three lists above it. */
-.extra {
-  font-size: 0.94em;
-  line-height: 1.36;
+.two {
+  display: grid;
+  gap: 28px;
 }
 
-/* Too much for one page: the lists go below each other at full width, so they break well over the pages. */
-[data-over] .lists {
-  display: block;
-}
-
-[data-over] .lists section + section {
-  margin-top: 1.6em;
-}
-
-[data-over] .lists h3,
-[data-over] .extra h3 {
-  break-after: avoid;
-}
-
-@container paper (min-width: 701px) {
-  [data-over] .lists ul {
-    columns: 2;
-    column-gap: 2.4em;
-  }
-}
-
-@container paper (max-width: 700px) {
-  .extra {
-    font-size: 1em;
+@container paper (min-width: 860px) {
+  .two {
+    grid-template-columns: 1fr 1fr;
+    gap: 2em;
   }
 }

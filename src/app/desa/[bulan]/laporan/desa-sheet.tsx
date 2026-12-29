@@ -2,7 +2,7 @@ import { KelompokBars } from "@/components/graph/comparison";
 import { TrendGraphs } from "@/components/graph/trend";
 import { KelancaranFigures } from "@/components/paper/kelancaran";
 import { MergedPoints } from "@/components/paper/merged-points";
-import { Missing, Paper, PaperHeading, Papers } from "@/components/paper/paper";
+import { Halves, Missing, Paper, PaperHeading, Papers } from "@/components/paper/paper";
 import { People } from "@/components/paper/people";
 import { Icon, ITEM_ICON } from "@/components/ui/icons";
 import type { DesaMonth } from "@/lib/data/desa";
@@ -12,10 +12,8 @@ import { counted, coverage } from "@/lib/report/desa-cells";
 import { ITEM_LABEL } from "@/lib/labels";
 import { mergePoints, type LabelledPoint, type PointSource } from "@/lib/report/merged-points";
 import type { KelompokComparison, Trend } from "@/lib/report/trend";
+import { BULLET_SECTIONS, EXTRA_ITEM } from "@/lib/report/types";
 import styles from "./desa-sheet.module.css";
-
-/** Up to this many points on the page there is room for the large title. */
-const LARGE_UP_TO = 30;
 
 /** What the desa sheet shows, for one month or for several. */
 export interface DesaSheetContent {
@@ -46,17 +44,12 @@ export interface DesaSheetContent {
 /** The whole desa on one page, as the client drew it: people, kelancaran, and the points of all kelompok in one list. */
 export function DesaPaper({ content }: { content: DesaSheetContent }) {
   const { totals, sources, remarks = [], peopleNotes = [] } = content;
-  const points = {
-    pembangunan: mergePoints(sources, "pembangunan"),
-    kendala: mergePoints(sources, "kendala"),
-    usulan: mergePoints(sources, "usulan"),
-    lainnya: mergePoints(sources, "lainnya"),
-  };
+  const extra = mergePoints(sources, EXTRA_ITEM);
   return (
     <Papers>
       <Paper
-        large={Object.values(points).flat().length + remarks.length <= LARGE_UP_TO}
-        smallest={0.8}
+        large
+        smallest={12}
         title={content.name}
         month={content.period}
         lead={content.lead}
@@ -70,53 +63,55 @@ export function DesaPaper({ content }: { content: DesaSheetContent }) {
           </>
         }
       >
-        <section>
-          <PaperHeading icon={ITEM_ICON.sensus}>{content.peopleOf ? `Jumlah jamaah ${content.peopleOf}` : "Jumlah jamaah"}</PaperHeading>
-          {totals.sensus ? <People sensus={totals.sensus} changes={content.change ? [content.change] : []} /> : <Missing />}
-          {peopleNotes.length > 0 && <p className={styles.note}>{peopleNotes.join(" ")}</p>}
-        </section>
-        <div className={styles.ruled}>
-          <KelancaranFigures totals={totals} />
-          {content.figuresNote && <p className={styles.note}>{content.figuresNote}</p>}
-        </div>
-        {content.trend && (
-          <section>
-            <PaperHeading icon="chart-column">Perkembangan per bulan</PaperHeading>
-            <TrendGraphs trend={content.trend} />
-          </section>
-        )}
-        {content.comparison && (
-          <section>
-            <PaperHeading icon="chart-column">Perbandingan kelompok</PaperHeading>
-            <KelompokBars comparison={content.comparison} />
-          </section>
-        )}
-        {remarks.length > 0 && (
-          <section>
-            <PaperHeading icon={ITEM_ICON.absensi}>Catatan absensi</PaperHeading>
-            <MergedPoints wide points={remarks} />
-          </section>
-        )}
-        <section>
-          <PaperHeading icon={ITEM_ICON.pembangunan}>{ITEM_LABEL.pembangunan}</PaperHeading>
-          <MergedPoints wide points={points.pembangunan} />
-        </section>
-        <div className={styles.two}>
-          <section>
-            <PaperHeading icon={ITEM_ICON.kendala}>{ITEM_LABEL.kendala}</PaperHeading>
-            <MergedPoints points={points.kendala} />
-          </section>
-          <section>
-            <PaperHeading icon={ITEM_ICON.usulan}>{ITEM_LABEL.usulan}</PaperHeading>
-            <MergedPoints points={points.usulan} />
-          </section>
-        </div>
-        {points.lainnya.length > 0 && (
-          <section>
-            <PaperHeading icon={ITEM_ICON.lainnya}>{ITEM_LABEL.lainnya}</PaperHeading>
-            <MergedPoints wide points={points.lainnya} />
-          </section>
-        )}
+        <Halves
+          figures={
+            <>
+              <section>
+                <PaperHeading icon={ITEM_ICON.sensus}>{content.peopleOf ? `Jumlah jamaah ${content.peopleOf}` : "Jumlah jamaah"}</PaperHeading>
+                {totals.sensus ? <People sensus={totals.sensus} changes={content.change ? [content.change] : []} /> : <Missing />}
+                {peopleNotes.length > 0 && <p className={styles.note}>{peopleNotes.join(" ")}</p>}
+              </section>
+              <div className={styles.ruled}>
+                <KelancaranFigures totals={totals} />
+                {content.figuresNote && <p className={styles.note}>{content.figuresNote}</p>}
+              </div>
+              {content.trend && (
+                <section>
+                  <PaperHeading icon="chart-column">Perkembangan per bulan</PaperHeading>
+                  <TrendGraphs trend={content.trend} />
+                </section>
+              )}
+              {content.comparison && (
+                <section>
+                  <PaperHeading icon="chart-column">Perbandingan kelompok</PaperHeading>
+                  <KelompokBars comparison={content.comparison} />
+                </section>
+              )}
+            </>
+          }
+          points={
+            <>
+              {remarks.length > 0 && (
+                <section>
+                  <PaperHeading icon={ITEM_ICON.absensi}>Catatan absensi</PaperHeading>
+                  <MergedPoints wide points={remarks} />
+                </section>
+              )}
+              {BULLET_SECTIONS.map((section) => (
+                <section key={section}>
+                  <PaperHeading icon={ITEM_ICON[section]}>{ITEM_LABEL[section]}</PaperHeading>
+                  <MergedPoints wide points={mergePoints(sources, section)} />
+                </section>
+              ))}
+              {extra.length > 0 && (
+                <section>
+                  <PaperHeading icon={ITEM_ICON[EXTRA_ITEM]}>{ITEM_LABEL[EXTRA_ITEM]}</PaperHeading>
+                  <MergedPoints wide points={extra} />
+                </section>
+              )}
+            </>
+          }
+        />
       </Paper>
     </Papers>
   );

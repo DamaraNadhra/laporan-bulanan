@@ -10,7 +10,7 @@ Run `pnpm dev:local` to start (no Docker needed) and `pnpm check` before you pus
 | --- | --- |
 | `src/app/` | Pages, with their own `actions.ts` and `*.module.css` |
 | `src/components/ui/` | Base components, shown at `/komponen` in development |
-| `src/components/paper/` | A4 pages, the same on screen and in the PDF |
+| `src/components/paper/` | A4 landscape pages, the same on screen and in the PDF |
 | `src/lib/pdf-response.ts` | Any page made of `Paper` as a PDF download |
 | `src/components/report/` | The report page of one month, its form (`fill/`), and the queue that saves it |
 | `src/lib/permissions.ts` | Every rule about who may see or do what |

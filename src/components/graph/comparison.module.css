@@ -54,7 +54,7 @@
 }
 
 /* With room for it, the bar goes beside its figure. */
-@container graph (min-width: 520px) {
+@container graph (min-width: 32.5em) {
   .table th,
   .table td {
     padding-block: 0.4em;
