@@ -10,8 +10,8 @@ export const MONTH_OPTIONS = Array.from({ length: 12 }, (_, i) => ({ value: Stri
 export function MonthFields({ year, month, years }: { year: number; month: number; years: number[] }) {
   return (
     <div className={styles.pair}>
-      <SelectField label="Bulan" name="month" defaultValue={String(month)} options={MONTH_OPTIONS} />
-      <SelectField label="Tahun" name="year" defaultValue={String(year)} options={years.map((y) => ({ value: String(y), label: String(y) }))} />
+      <SelectField label="Bulan" name="month" defaultValue={String(month)} required options={MONTH_OPTIONS} />
+      <SelectField label="Tahun" name="year" defaultValue={String(year)} required options={years.map((y) => ({ value: String(y), label: String(y) }))} />
     </div>
   );
 }

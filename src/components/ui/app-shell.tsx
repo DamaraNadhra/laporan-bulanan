@@ -5,6 +5,7 @@ import { AccountMenu, type Account } from "./account-menu";
 import { Icon, type IconName } from "./icons";
 import { LogoMark } from "./logo";
 import { Notice } from "./notice";
+import { RequiredMark } from "./required";
 import styles from "./app-shell.module.css";
 
 /**
@@ -21,6 +22,7 @@ export function AppShell({
   top,
   title,
   titleSize = "title",
+  required = false,
   lead,
   leadIcon,
   hero,
@@ -49,6 +51,8 @@ export function AppShell({
   title: string;
   /** `question` is the smaller title of a form step. */
   titleSize?: "title" | "question";
+  /** The title asks for something that must be filled in. */
+  required?: boolean;
   lead?: ReactNode;
   leadIcon?: IconName;
   /** More on the green ground, such as progress dots or the big figure. */
@@ -107,6 +111,7 @@ export function AppShell({
             <div key={title} className={styles.titles}>
               <h1 data-enter="" className={clsx(styles.title, titleSize === "question" && styles.question)} tabIndex={-1}>
                 {title}
+                {required && <RequiredMark />}
               </h1>
               {lead && (
                 <div data-enter="" className={styles.lead}>

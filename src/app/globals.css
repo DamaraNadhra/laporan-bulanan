@@ -13,6 +13,10 @@
   --danger-tint: #fcebe9;
   --warn: #7a4a00;
   --warn-tint: #ffefcf;
+  --todo: #1d5a9e;
+  --todo-tint: #e3effc;
+  /* The asterisk of a required field. */
+  --required: var(--danger);
 
   --radius-small: 12px;
   --radius-control: 16px;

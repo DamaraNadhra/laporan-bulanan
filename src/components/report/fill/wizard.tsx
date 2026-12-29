@@ -7,6 +7,7 @@ import { AppShell } from "@/components/ui/app-shell";
 import { Button } from "@/components/ui/button";
 import { heading } from "@/components/ui/direction";
 import { Icon, ITEM_ICON } from "@/components/ui/icons";
+import { RequiredText } from "@/components/ui/required";
 import { StatusButton } from "@/components/ui/status-button";
 import { Warning } from "@/components/ui/warning";
 import { FIGURE_LABEL, ITEM_LABEL, NO_POINTS } from "@/lib/labels";
@@ -24,7 +25,7 @@ import { useSaveQueue, type ReportName } from "../use-save-queue";
 import { Conflict } from "./conflict";
 import type { FormProps } from "./form";
 import { AbsensiPanel, AbsensiSum, BigPercent, InfaqPanel, SensusHero, SensusPanel, TotalField } from "./number-steps";
-import { PointsPanel } from "./points-panel";
+import { POINTS_RULE, PointsPanel } from "./points-panel";
 import styles from "./fill.module.css";
 
 const POINTS = {
@@ -233,6 +234,13 @@ export function FillWizard({
   );
 }
 
+/** An empty figure is not a zero, so someone without balita has to know what to type. */
+const ZERO_COUNTS = (
+  <>
+    <RequiredText />. Tulis 0 kalau tidak ada.
+  </>
+);
+
 /** The words and fields of one item. */
 function content(item: ItemKey, form: FormProps, monthLabel: string) {
   const { figures } = form;
@@ -242,6 +250,7 @@ function content(item: ItemKey, form: FormProps, monthLabel: string) {
         right: <AbsensiSum form={form} />,
         pinned: true,
         title: `Bagaimana kehadiran ${monthLabel}?`,
+        lead: ZERO_COUNTS,
         aside: <TotalField form={form} field="totalJamaah" />,
         panel: <AbsensiPanel form={form} />,
       };
@@ -251,6 +260,8 @@ function content(item: ItemKey, form: FormProps, monthLabel: string) {
         right: monthLabel,
         top: <TotalField form={form} field="wajibInfaq" />,
         title,
+        required: true,
+        lead: <RequiredText />,
         hero: <BigPercent form={form} question={title} />,
         panel: <InfaqPanel form={form} />,
       };
@@ -259,6 +270,7 @@ function content(item: ItemKey, form: FormProps, monthLabel: string) {
       return {
         right: monthLabel,
         title: "Ada berapa jamaah sekarang?",
+        lead: ZERO_COUNTS,
         hero: <SensusHero form={form} />,
         panel: <SensusPanel form={form} />,
       };
@@ -267,14 +279,28 @@ function content(item: ItemKey, form: FormProps, monthLabel: string) {
       return {
         right: value.none ? NO_POINTS : `${value.points.length} dari ${MAX_BULLETS} poin`,
         title: POINTS[item].title,
+        required: item !== EXTRA_ITEM,
         lead:
           item === EXTRA_ITEM
             ? "Tulis jawabannya di sini, satu kalimat per poin. Kosongkan saja kalau tidak ada."
-            : "Satu kalimat per poin. Tekan Enter untuk poin baru.",
+            : (
+                <>
+                  <span id={POINTS_RULE}>
+                    <RequiredText />: minimal satu poin, atau centang “{NO_POINTS}”.
+                  </span>{" "}
+                  Satu kalimat per poin. Tekan Enter untuk poin baru.
+                </>
+              ),
         panel: (
           <div className={styles.panel}>
             {form.notices}
-            <PointsPanel key={item} value={value} onChange={(v) => form.set(item, v)} noneLabel={POINTS[item].none} />
+            <PointsPanel
+              key={item}
+              value={value}
+              onChange={(v) => form.set(item, v)}
+              noneLabel={POINTS[item].none}
+              todo={item !== EXTRA_ITEM && !isItemDone(figures, item)}
+            />
           </div>
         ),
       };

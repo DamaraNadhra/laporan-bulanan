@@ -100,6 +100,7 @@ export function AccountFields({
         label="Nomor HP"
         name="phone"
         type="tel"
+        optional
         inputMode="tel"
         defaultValue={initial.phone}
         autoComplete="off"
