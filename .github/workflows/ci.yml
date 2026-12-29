@@ -13,7 +13,29 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
+  # A merge often puts exactly the files on main that were green in the pull request a moment ago. Then the jobs below are
+  # skipped, this run is green, and the deploy follows. If main had moved in between, or anything is unclear, they all run.
+  same:
+    if: github.event_name == 'push'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      actions: read
+    outputs:
+      checked: ${{ steps.same.outputs.checked }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 2
+      - id: same
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: echo "checked=$(bash scripts/already-checked.sh)" >> "$GITHUB_OUTPUT"
+
   check:
+    needs: same
+    if: ${{ !cancelled() && needs.same.outputs.checked != 'true' }}
     runs-on: ubuntu-latest
     timeout-minutes: 25
     steps:
@@ -37,14 +59,39 @@ jobs:
           test -z "$(git status --porcelain drizzle)" || { echo "::error::Run pnpm db:generate and commit the migration."; exit 1; }
       - run: pnpm test
       - run: pnpm build
+      # For scripts/already-checked.sh, which also asks whether the whole run was green.
+      - if: github.event_name == 'pull_request'
+        run: |
+          tree=$(git rev-parse "HEAD^{tree}")
+          echo "$tree" > "$RUNNER_TEMP/checked"
+          echo "TREE=$tree" >> "$GITHUB_ENV"
+      - if: github.event_name == 'pull_request'
+        uses: actions/upload-artifact@v4
+        with:
+          name: checked-${{ env.TREE }}
+          path: ${{ runner.temp }}/checked
+          retention-days: 3
+          overwrite: true
 
   docker:
+    needs: same
+    if: ${{ !cancelled() && needs.same.outputs.checked != 'true' }}
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4
+      - name: Fetch the other images meanwhile
+        run: docker compose --profile whatsapp pull --quiet postgres waha > /dev/null 2>&1 &
+      # Layers that did not change come from the last deploy, which keeps them in the cache of main. Compose looks for this name.
+      - uses: docker/setup-buildx-action@v3
+      - uses: docker/build-push-action@v6
+        with:
+          context: .
+          load: true
+          tags: laporan-bulanan-app
+          cache-from: type=gha
       - name: Start the app and database
-        run: docker compose up -d --build --wait --wait-timeout 180
+        run: docker compose up -d --no-build --wait --wait-timeout 180
       - name: The app answers, is migrated and has demo accounts
         run: |
           curl -fsS http://localhost:3100/api/health

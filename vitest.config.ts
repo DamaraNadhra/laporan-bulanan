@@ -9,5 +9,12 @@ export default defineConfig({
       "server-only": path.resolve(import.meta.dirname, "tests/server-only.ts"),
     },
   },
-  test: { include: ["tests/**/*.test.ts"], testTimeout: 30_000, env: { STORAGE_DIR: path.join(os.tmpdir(), "laporan-bulanan-tests") } },
+  test: {
+    include: ["tests/**/*.test.ts"],
+    globalSetup: "tests/database.ts",
+    // Vitest leaves one processor free, which is half of the machine GitHub gives us.
+    maxWorkers: "100%",
+    testTimeout: 30_000,
+    env: { STORAGE_DIR: path.join(os.tmpdir(), "laporan-bulanan-tests") },
+  },
 });
