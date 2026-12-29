@@ -436,3 +436,20 @@
     text-decoration-color: var(--mid);
   }
 }
+
+/* A desktop has the room for the figures and what was written beside each other. */
+@media screen and (min-width: 1200px) {
+  /* In the head as wide as their words. */
+  :global(body:has(> [data-menu]) main) .choices {
+    grid-template-columns: auto auto;
+  }
+
+  :global(body:has(> [data-menu])) main.sent > a {
+    background: var(--paper);
+    color: var(--deep);
+  }
+
+  :global(body:has(> [data-menu])) .groups {
+    --content: 1080px;
+  }
+}

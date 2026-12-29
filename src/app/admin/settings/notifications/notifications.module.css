@@ -281,3 +281,50 @@
     font-size: var(--text-small);
   }
 }
+
+/* On the white head of a desktop. */
+@media screen and (min-width: 1200px) {
+  :global(body:has(> [data-menu])) .master {
+    --switch-on: var(--deep);
+    --switch-off: #4b5f56;
+    --switch-inside: var(--paper);
+    --muted: #4b5f56;
+    min-width: 236px;
+    text-align: right;
+  }
+}
+
+/* A wide desktop: what a message says stands in a panel over the full height, as beside the accounts. */
+@media screen and (min-width: 1360px) {
+  :global(body:has(> [data-menu])) {
+    & .page {
+      grid-template-columns: minmax(0, 1fr) var(--side);
+      grid-template-rows: auto auto auto 1fr;
+      column-gap: 26px;
+      min-height: calc(100% + 68px);
+      margin: -28px calc(-1 * var(--gutter)) -40px 0;
+      padding-block: 20px;
+      background: linear-gradient(to left, var(--desk) calc(var(--side) - 1px), var(--line) 0 var(--side), transparent 0);
+    }
+
+    & .halves {
+      display: contents;
+    }
+
+    & .page > *,
+    & .steps {
+      grid-column: 1;
+    }
+
+    & .beside {
+      top: 0;
+      grid-area: 1 / 2 / 5 / 3;
+      align-self: start;
+      align-content: start;
+      margin: 0;
+      padding: 4px 26px;
+      border-radius: 0;
+      background: none;
+    }
+  }
+}

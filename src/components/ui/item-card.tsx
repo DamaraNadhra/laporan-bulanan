@@ -1,3 +1,4 @@
+import clsx from "clsx";
 import Link from "next/link";
 import type { ReactNode } from "react";
 import { Icon, type IconName } from "./icons";
@@ -27,7 +28,9 @@ export function SummaryLine({
   value,
   note,
   href,
+  className,
 }: {
+  className?: string;
   icon?: IconName;
   name: string;
   value: ReactNode;
@@ -47,10 +50,10 @@ export function SummaryLine({
     </>
   );
   return href ? (
-    <Link data-wash className={styles.summary} href={href}>
+    <Link data-wash className={clsx(styles.summary, className)} href={href}>
       {content}
     </Link>
   ) : (
-    <div className={styles.summary}>{content}</div>
+    <div className={clsx(styles.summary, className)}>{content}</div>
   );
 }

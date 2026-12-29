@@ -2,6 +2,7 @@ import { getT } from "@/lib/language/server";
 import { BarMonth } from "@/components/report/bar-month";
 import { useT } from "#use-t";
 import { plural } from "@/lib/language";
+import clsx from "clsx";
 import { Fragment } from "react";
 import styles from "@/components/admin/admin.module.css";
 import { ReportRows } from "@/components/admin/report-rows";
@@ -73,7 +74,7 @@ function AttentionRow({ item }: { item: Attention }) {
     case "no_phone":
       return (
         <Row
-          href={routes.admin.accounts}
+          href={routes.admin.accountsWithoutPhone}
           icon="users-round"
           tone="warn"
           name={t(`${item.count} akun belum punya nomor HP`, `${plural(item.count, "account has", "accounts have")} no phone number yet`)}
@@ -116,7 +117,7 @@ export async function AdminHome({ viewer }: { viewer: Viewer }) {
       leadIcon="calendar-clock"
       wide
     >
-      <div className={styles.columns}>
+      <div className={clsx(styles.columns, styles.home)}>
         <div data-enter="each" className={styles.groups}>
           {(attention.length > 0 || heldPhotos > 0 || cutOff || settings.systemLocked) && (
             <section>
@@ -156,7 +157,7 @@ export async function AdminHome({ viewer }: { viewer: Viewer }) {
             </section>
           )}
           {period && reports.length > 0 && (
-            <section>
+            <section className={styles.main}>
               <h2 className={styles.heading}>{t(`Laporan ${monthLabel(period, t)}`, `${monthLabel(period, t)} reports`)}</h2>
               <ReportRows reports={reports} desas={desas} />
             </section>
@@ -182,7 +183,7 @@ export async function AdminHome({ viewer }: { viewer: Viewer }) {
             </Rows>
           )}
         </div>
-        <section data-enter="each">
+        <section data-enter="each" className="phone-only">
           <h2 className={styles.heading}>{t("Atur", "Manage")}</h2>
           <Rows>
             <Row href={routes.admin.accounts} icon="users-round" name={t("Akun", "Accounts")} detail={t(`${accounts} akun terdaftar`, `${plural(accounts, "account")} in use`)} />

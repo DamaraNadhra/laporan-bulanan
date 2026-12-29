@@ -44,6 +44,8 @@ export const routes = {
   notulenFile: (id: number, download = false) => `/minutes/${id}/file${download ? "?download=1" : ""}`,
   admin: {
     accounts: "/admin/accounts",
+    /** Only the penerobos and KI who get no WhatsApp messages. */
+    accountsWithoutPhone: "/admin/accounts?phone=missing",
     newAccount: "/admin/accounts/new",
     manyAccounts: "/admin/accounts/bulk",
     account: (id: number) => `/admin/accounts/${id}`,

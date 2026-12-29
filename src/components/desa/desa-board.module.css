@@ -17,6 +17,7 @@
 
 .board {
   --names: 132px;
+  --column: 112px;
   width: 100%;
   table-layout: fixed;
   border-spacing: 0;
@@ -219,5 +220,140 @@
 @media (min-width: 1100px) {
   .phone {
     display: none;
+  }
+}
+
+.pick {
+  display: block;
+  width: calc(100% + 14px);
+  min-height: 32px;
+  margin: -6px -7px -2px;
+  padding: 0 0 0 7px;
+  border-radius: var(--radius-small);
+  font-size: 1rem;
+  font-weight: 700;
+  line-height: 1.2;
+  text-align: left;
+  transition: var(--respond);
+}
+
+.pick span {
+  text-decoration: underline 2px var(--mid);
+  text-underline-offset: 3px;
+}
+
+.pick:active {
+  transform: scale(0.97);
+}
+
+.parts li {
+  display: grid;
+  grid-template-columns: 18px minmax(0, 1fr) auto;
+  gap: 10px;
+  align-items: center;
+  min-height: 44px;
+  border-bottom: 1px solid var(--line);
+}
+
+.parts svg {
+  color: var(--deep);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .pick:hover {
+    background: var(--tint);
+  }
+
+  .arrived .pick:hover {
+    background: color-mix(in srgb, var(--mid) 30%, var(--paper));
+  }
+}
+
+@media (min-width: 1360px) {
+  .pick {
+    font-size: var(--text-strong);
+  }
+}
+
+/* A desktop: thinner lines, the total on green, and what a kelompok wrote opens at its name. */
+@media screen and (min-width: 1200px) {
+  :global(body:has(> [data-menu])) {
+    & .board {
+      --names: 124px;
+      --column: 86px;
+    }
+
+    & .board tr > * + * {
+      padding-inline: 8px 3px;
+    }
+
+    @media (max-width: 1279px) {
+      & .board {
+        --names: 112px;
+      }
+    }
+
+    @media (max-width: 1359px) {
+      & .board .status {
+        font-size: 0.8125rem;
+      }
+
+      & .board .total .note {
+        white-space: normal;
+      }
+    }
+
+    & .board tbody tr:first-child > *,
+    & .board tfoot > tr > * {
+      border-top: 1px solid var(--line);
+    }
+
+    & .board tbody tr:first-child > * {
+      border-top-color: color-mix(in srgb, var(--deep) 45%, var(--line));
+    }
+
+    & .board tbody :is(th, td) {
+      padding-block: 9px;
+    }
+
+    & .board tbody th {
+      font-weight: 600;
+    }
+
+    & .board .total,
+    & .board tbody tr:hover > .total {
+      padding-left: 14px;
+      border-left: 0;
+      border-top-color: color-mix(in srgb, var(--paper) 16%, var(--deep));
+      background: var(--deep);
+      color: var(--paper);
+    }
+
+    @media (max-width: 1279px) {
+      & .board .total,
+      & .board tbody tr:hover > .total {
+        padding-left: 10px;
+      }
+    }
+
+    & .board thead .total {
+      border-radius: var(--radius-small) var(--radius-small) 0 0;
+    }
+
+    & .board tfoot .total {
+      border-radius: 0 0 var(--radius-small) var(--radius-small);
+    }
+
+    & .board .total :is(.note, .before, .status) {
+      color: var(--on-deep);
+    }
+
+    & .open {
+      width: 100%;
+    }
+
+    & .total .open {
+      border-color: var(--paper);
+    }
   }
 }

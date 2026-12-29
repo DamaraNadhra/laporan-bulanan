@@ -34,6 +34,9 @@ import { ReportHistory } from "./history";
 import { MonthPicker, type MonthChoice } from "./month-picker";
 import { ReportPhotos } from "./photos";
 import { ReviewChecks } from "./review";
+import { ReportList } from "./report-list";
+import { ReportTable } from "./report-table";
+import { SheetBeside } from "./sheet-beside";
 import { UnsavedChanges } from "./unsaved";
 import styles from "./report.module.css";
 
@@ -92,6 +95,8 @@ export async function ReportPage({
   const otherMonth = isHome && (!can.fill || now >= period.closesAt) ? all.find((r) => r.period.key !== period.key && offers(r, viewer, locked).fill) : undefined;
 
   const trend = recentTrend(all, period, now, t);
+  /** On a desktop a finished report is there to read, as its own sheet. */
+  const showSheet = figures !== null && !can.review && (report.progress.complete || !can.fill);
   let footer = null;
   if (can.review) footer = <ReviewButtons name={name} revision={report.revision} about={t(`Laporan ${monthLabel(period, t)}, ${kelompok.name}`, `${monthLabel(period, t)} report, ${kelompok.name}`)} signer={viewer.name} notTold={await whyNotTold(getDb(), viewer, kelompok.id, "returned")} />;
   else if (can.send && figures) {
@@ -141,6 +146,8 @@ export async function ReportPage({
           ) : undefined
         }
         footer={footer}
+        list={viewer.level === "kelompok" && figures && !can.review && <ReportList name={name} figures={figures} previous={previous} warned={can.fill ? checks.map((c) => c.item) : []} draft={report.status !== "approved"} fill={can.fill} />}
+        side={can.review && figures && checks.length > 0 && <ReviewChecks checks={checks} figures={figures} previous={previous} monthName={thisMonth} />}
       >
         <div data-enter="each" className={styles.groups}>
           {can.fill && figures && <UnsavedChanges name={name} report={{ figures, revision: report.revision, state: report.state }} />}
@@ -159,22 +166,24 @@ export async function ReportPage({
               href={routes.report(kelompok.slug, otherMonth.period.key)}
             />
           )}
+          {can.review && figures && <div className="desk-only"><ReportTable figures={figures} {...earliers} monthName={thisMonth} flagged={checks.map((c) => c.field)} /></div>}
+          {showSheet && <SheetBeside viewer={viewer} kelompokId={kelompok.id} month={period} now={now} />}
           {can.review && figures && checks.length > 0 && (
-            <ReviewChecks checks={checks} figures={figures} previous={previous} monthName={thisMonth} />
+            <ReviewChecks phone checks={checks} figures={figures} previous={previous} monthName={thisMonth} />
           )}
           {figures === null ? (
             <p>{t("Isi laporan bisa dilihat setelah disetujui KI.", "You can read the report once the KI has approved it.")}</p>
           ) : can.fill ? (
             <Items report={report} figures={figures} previous={previous} warned={checks.map((c) => c.item)} />
           ) : (
-            <section>
+            <section className="phone-only">
               <h2 className={styles.heading}>{t(`Isi laporan ${thisMonth}`, `The ${thisMonth} report`)}</h2>
               {!previous && !can.review && <p className={styles.noPrevious}>{t(NO_PREVIOUS)}</p>}
               <ReportContents figures={figures} {...earliers} />
             </section>
           )}
           {figures && <ReportPhotos viewer={viewer} report={report} editable={can.fill} />}
-          {figures && <SummaryLine icon="file-text" name={t("Lihat lembar laporan", "See the report sheet")} value={report.status === "approved" ? "PDF" : t("Draf", "Draft")} href={routes.sheet(kelompok.slug, period.key)} />}
+          {figures && <SummaryLine className={viewer.level === "kelompok" && !can.review ? "phone-only" : undefined} icon="file-text" name={t("Lihat lembar laporan", "See the report sheet")} value={report.status === "approved" ? "PDF" : t("Draf", "Draft")} href={routes.sheet(kelompok.slug, period.key)} />}
           {trend && (
             <section>
               <h2 className={styles.heading}>{t("Perkembangan per bulan", "Month by month")}</h2>
@@ -199,7 +208,7 @@ function Items({ report, figures, previous, warned }: { report: ReportView; figu
   return (
     <>
       {missing.length > 0 && (
-        <section>
+        <section className="phone-only">
           <h2 className={`${styles.heading} ${styles.todo}`}>{t("Belum diisi", "Not filled in yet")}</h2>
           <div data-rows className={styles.cards}>
             {missing.map((item) => (
@@ -209,7 +218,7 @@ function Items({ report, figures, previous, warned }: { report: ReportView; figu
         </section>
       )}
       {finished.length > 0 && (
-        <section>
+        <section className="phone-only">
           <h2 className={styles.heading}>{complete ? t(`Isi laporan ${monthName(report.period.month, t)}`, `The ${monthName(report.period.month, t)} report`) : t("Sudah selesai", "Done")}</h2>
           {finished.map((item) => {
             const headline = itemHeadline(figures, item, previous, t);
@@ -231,7 +240,7 @@ function Items({ report, figures, previous, warned }: { report: ReportView; figu
           })}
         </section>
       )}
-      <section>
+      <section className="phone-only">
         <h2 className={styles.heading}>{t("Kalau ada", "If there are any")}</h2>
         <Rows>
           <Row

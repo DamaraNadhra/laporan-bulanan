@@ -205,3 +205,82 @@
     max-width: 360px;
   }
 }
+
+@media screen and (min-width: 1200px) {
+  :global(body:has(> [data-menu])) {
+    & .actions {
+      max-width: none;
+    }
+
+    & .full {
+      --content: 100%;
+    }
+
+    & .groups:has(> table) {
+      gap: 14px;
+    }
+
+    & .groups:has(> table) input {
+      max-width: 380px;
+    }
+
+    & .beside {
+      grid-template-columns: minmax(0, 1fr);
+      gap: 10px;
+    }
+
+    & .beside > form {
+      padding-bottom: 22px;
+      border-bottom: 1px solid var(--line);
+    }
+
+    /* Someone who is blocked: that, and the way out of it, comes before the rest. */
+    & .beside > .actions {
+      display: contents;
+
+      & > :has(~ :nth-child(4)),
+      & > form {
+        order: -1;
+      }
+    }
+
+    & .home {
+      grid-template-columns: minmax(0, 1fr);
+    }
+
+    /* The menu has what admin sets up, so the reports get the room, with what needs attention beside them. */
+    & .home > .groups {
+      grid-template-columns: minmax(0, 1fr) 360px;
+      grid-template-rows: auto 1fr;
+      gap: 32px 56px;
+      align-items: start;
+    }
+
+    & .home > .groups > * {
+      grid-column: 2;
+    }
+
+    & .home > .groups > .main {
+      grid-area: 1 / 1 / span 2 / 2;
+    }
+
+    & .entry {
+      padding: 9px 0;
+    }
+
+    /* Under a day, with only the time. The history of one report has the whole date. */
+    & .entries:not([reversed]) > .entry:has(> time) {
+      display: grid;
+      grid-template-columns: 64px minmax(0, 1fr);
+
+      & > * {
+        grid-column: 2;
+      }
+
+      & > time {
+        grid-area: 1 / 1;
+        padding-top: 2px;
+      }
+    }
+  }
+}

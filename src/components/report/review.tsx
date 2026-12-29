@@ -43,14 +43,15 @@ function Moved({ item, field, figures, previous, monthName }: { item: ItemKey; f
 }
 
 /** Everything behind "2 hal perlu Anda lihat", one group per item, with the explanation the kelompok wrote. */
-export function ReviewChecks({ checks, figures, previous, monthName }: { checks: Check[]; figures: ReportFigures; previous: Earlier | null; monthName: string }) {
+/** `phone` leaves them out on a desktop, which has them in the panel at the right. */
+export function ReviewChecks({ checks, figures, previous, monthName, phone = false }: { phone?: boolean; checks: Check[]; figures: ReportFigures; previous: Earlier | null; monthName: string }) {
   const t = useT();
   const items = [...new Set(checks.map((c) => c.item))];
   const sums = absensi(figures);
   return items.map((item) => {
     const remarks = figures[REMARKS[item]];
     return (
-      <section key={item} className={styles.check}>
+      <section key={item} className={clsx(styles.check, phone && "phone-only")}>
         {checks
           .filter((c) => c.item === item)
           .map((c) =>

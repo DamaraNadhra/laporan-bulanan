@@ -18,3 +18,20 @@
   display: grid;
   gap: 10px;
 }
+
+.named {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: auto;
+  margin-right: 0;
+  padding-inline: 10px 14px;
+  border-radius: var(--radius-control);
+  font-weight: 700;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .named:hover {
+    background: var(--deep-press);
+  }
+}

@@ -1,6 +1,7 @@
 "use client";
 
 import { useT } from "#use-t";
+import clsx from "clsx";
 import type { Text } from "@/lib/language";
 import { logOutAction } from "@/app/login/actions";
 import { routes } from "@/lib/routes";
@@ -19,15 +20,17 @@ export interface Account {
   lock?: { reason: string | null } | null;
 }
 
-export function AccountMenu({ account }: { account: Account }) {
+/** `named` writes "Akun" beside the icon. */
+export function AccountMenu({ account, named = false }: { account: Account; named?: boolean }) {
   const t = useT();
   return (
     <Sheet
       title={account.name}
       description={`${t(account.role)}. User ID: ${account.username}`}
       trigger={
-        <button type="button" className={styles.trigger} aria-label={t("Akun", "Account")}>
+        <button type="button" className={clsx(styles.trigger, named && styles.named)} aria-label={named ? undefined : t("Akun", "Account")}>
           <Icon name="account" size={26} strokeWidth={2} />
+          {named && t("Akun", "Account")}
         </button>
       }
     >

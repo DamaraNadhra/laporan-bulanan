@@ -1,10 +1,12 @@
 import { getT, titled } from "@/lib/language/server";
-import { both } from "@/lib/language";
+import { both, plural } from "@/lib/language";
 import { AccountFields } from "@/components/admin/account-fields";
 import styles from "@/components/admin/admin.module.css";
+import clsx from "clsx";
 import { ActionForm } from "@/components/ui/action-form";
 import { AppShell } from "@/components/ui/app-shell";
 import { Notice } from "@/components/ui/notice";
+import { PageHead } from "@/components/ui/page-head";
 import { formatPhone } from "@/lib/accounts/phone";
 import { getAccount } from "@/lib/data/account";
 import { getAccountRow, listAccounts, placeName, shownUsername } from "@/lib/data/accounts";
@@ -15,11 +17,14 @@ import { roleLabel } from "@/lib/labels";
 import { routes } from "@/lib/routes";
 import { orNotFound, requireAdmin } from "../../access";
 import { setActiveAction, setBlockedAction, updateAccountAction } from "../actions";
+import { AccountList } from "../account-list";
+import { listed } from "../listed";
+import { NewAccountButtons } from "../new-buttons";
 import { BlockAccount, RemoveAccount, ResetPassword } from "./account-actions";
 
 export const generateMetadata = titled(both("Akun", "Accounts"));
 
-export default async function AccountPage({ params }: PageProps<"/admin/accounts/[id]">) {
+export default async function AccountPage({ params, searchParams }: PageProps<"/admin/accounts/[id]">) {
   const t = await getT();
   const viewer = await requireAdmin();
   const id = Number((await params).id);
@@ -27,7 +32,21 @@ export default async function AccountPage({ params }: PageProps<"/admin/accounts
   const row = await orNotFound(getAccountRow(db, viewer, Number.isInteger(id) && id > 0 && id < 2 ** 31 ? id : 0));
   const self = row.id === viewer.id;
   const role = roleLabel(row, placeName(row), t);
+  const all = await listAccounts(db, viewer);
+  const active = all.filter((a) => a.active).length;
   const shell = {
+    // A desktop keeps the list in sight, with this account beside it.
+    listFirst: true,
+    above: (
+      <PageHead title={t(`${active} akun terdaftar`, `${plural(active, "account")} in use`)} lead={t("Satu akun untuk satu orang. Pilih namanya untuk mengubah, memblokir, atau mengeluarkan.", "One account for one person. Choose a name to change, block or remove it.")}>
+        <NewAccountButtons />
+      </PageHead>
+    ),
+    list: (
+      <div className={styles.groups}>
+        <AccountList accounts={all.map((a) => listed(a, t))} withoutPhone={(await searchParams).phone === "missing"} selected={row.id} />
+      </div>
+    ),
     left: t("Akun", "Accounts"),
     back: routes.admin.accounts,
     account: await getAccount(db, viewer),
@@ -48,13 +67,13 @@ export default async function AccountPage({ params }: PageProps<"/admin/accounts
   const place = row.level === "kelompok" ? String(row.kelompokId) : row.level === "desa" ? `desa-${row.desaId}` : "admin";
   return (
     <AppShell {...shell} wide lead={t(`${role}. User ID: ${row.username}${row.blockedAt ? ". Sedang diblokir." : ""}`, `${role}. User ID: ${row.username}${row.blockedAt ? ". Blocked for now." : ""}`)}>
-      <div className={styles.columns}>
-        <ActionForm action={updateAccountAction.bind(null, row.id)} submit={t("Simpan perubahan", "Save changes")}>
+      <div className={clsx(styles.columns, styles.beside)}>
+        <ActionForm key={row.id} action={updateAccountAction.bind(null, row.id)} submit={t("Simpan perubahan", "Save changes")}>
           <AccountFields
             key={row.username}
             kelompok={(await listKelompok(db, viewer)).map(({ id, slug, name }) => ({ id, slug, name }))}
             desas={(await listDesa(db, viewer)).map(({ id, slug, name }) => ({ id, slug, name }))}
-            usernames={(await listAccounts(db, viewer)).map((a) => a.username)}
+            usernames={all.map((a) => a.username)}
             initial={{ place, role: row.role ?? "", name: row.name, phone: row.phone ? formatPhone(row.phone) : "" }}
             current={row.username}
             lockPlace={self}

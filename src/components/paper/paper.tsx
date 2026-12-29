@@ -13,6 +13,7 @@ import styles from "./paper.module.css";
  * Put several in a row for several pages.
  */
 export function Paper({
+  id,
   title,
   month,
   lead,
@@ -22,6 +23,8 @@ export function Paper({
   footer,
   children,
 }: {
+  /** For a link to this page. */
+  id?: string;
   title: string;
   month: string;
   lead?: ReactNode;
@@ -36,7 +39,7 @@ export function Paper({
 }) {
   return (
     <FitPage className={styles.page} smallest={smallest}>
-      <header className={styles.header}>
+      <header id={id} className={styles.header}>
         <div className={styles.top}>
           <Logo height={32} />
           {draft && <strong className={styles.draft}>{DRAFT_MARK}</strong>}

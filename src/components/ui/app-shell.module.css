@@ -289,3 +289,399 @@ html:has(.pinned) {
     border-radius: 0;
   }
 }
+
+.above,
+.list,
+.side,
+.actions {
+  display: none;
+}
+
+/*
+ * The desktop (app/desk.css). The parts of a page go into one grid: a white head with the title at the left and what can
+ * be done at the right, and below it the list, the content and the panel beside each other.
+ */
+@media screen and (min-width: 1200px) {
+  :global(body:has(> [data-menu])) {
+    & .shell {
+      display: grid;
+      background: var(--paper);
+      overflow-x: visible;
+    }
+
+    & .page {
+      grid-template-columns: auto minmax(0, 1fr) repeat(4, auto) auto var(--gutter);
+      grid-template-rows: auto minmax(103px, auto) auto 1fr auto;
+    }
+
+    & .bar,
+    & .hero,
+    & .head,
+    & .panel,
+    & .inner {
+      display: contents;
+    }
+
+    /* The menu has the place, the language and the account. */
+    & .left:not(:has(> .back)),
+    & .left:has(> [href="/"]),
+    & .bar > :not(.left, .right) {
+      display: none;
+    }
+
+    & .page .left {
+      grid-area: 1 / 1 / auto / 3;
+      margin: 14px var(--gutter) -14px;
+      color: var(--deep);
+      font-size: var(--text-body);
+    }
+
+    & .titles {
+      gap: 4px;
+      align-content: center;
+      color: var(--ink);
+      --required: var(--danger);
+    }
+
+    & .page .titles {
+      grid-area: 2 / 1 / auto / 3;
+      padding: 20px 24px 20px var(--gutter);
+    }
+
+    & .lead {
+      color: var(--muted);
+      font-size: var(--text-body);
+    }
+
+    & :is(.extra, .aside, .right) {
+      color: var(--ink);
+    }
+
+    & .page .extra {
+      grid-area: 2 / 3;
+    }
+
+    & .page .aside {
+      grid-area: 2 / 4;
+    }
+
+    & .page .right {
+      grid-area: 2 / 5;
+    }
+
+    & .page:not(.sided) .footer {
+      grid-area: 2 / 6;
+    }
+
+    & .actions {
+      grid-area: 2 / 6;
+      display: flex;
+      gap: 10px;
+    }
+
+    & .page .extra,
+    & .page .aside,
+    & .page .right,
+    & .page .actions,
+    & .page:not(.sided) .footer {
+      position: static;
+      align-self: center;
+      margin: 0 0 0 16px;
+      padding: 0;
+    }
+
+    & .page .right {
+      font-weight: 700;
+    }
+
+    & :is(.above, .actions) :is(:global(a), :global(button)) {
+      flex: none;
+      width: auto;
+    }
+
+    & .page :is(.aside, .right, .footer) {
+      white-space: nowrap;
+    }
+
+    & .page .lock {
+      grid-area: 3 / 1 / auto / -1;
+      margin: 0 var(--gutter) 20px;
+    }
+
+    & .list {
+      display: block;
+      width: var(--list);
+      padding: 20px 16px;
+      background: var(--desk);
+      border: 1px solid var(--line);
+      border-width: 1px 1px 0 0;
+    }
+
+    & .page .list {
+      grid-area: 4 / 1 / 6 / 2;
+    }
+
+    & .page .content {
+      grid-area: 4 / 2 / 6 / -1;
+      width: 100%;
+      min-width: 0;
+      padding: 28px var(--gutter) 40px;
+      border-top: 1px solid var(--line);
+    }
+
+    & .page:not(.wide, .papers) .content > * {
+      max-width: var(--content);
+    }
+
+    & .papers .content {
+      background: var(--tint);
+    }
+
+    & .side {
+      grid-area: 4 / 7 / 5 / -1;
+      display: grid;
+      align-content: start;
+      gap: 24px;
+      width: var(--side);
+      padding: 24px 26px;
+      background: var(--desk);
+      border: 1px solid var(--line);
+      border-width: 1px 0 0 1px;
+    }
+
+    & .sided .content {
+      grid-column-end: 7;
+    }
+
+    & .sided .right {
+      grid-column: 7 / -1;
+      justify-self: end;
+      margin-right: var(--gutter);
+    }
+
+    & .sided .footer :global(button),
+    & .sided .footer :global(a) {
+      width: 100%;
+    }
+
+    & .sided .footer {
+      grid-area: 5 / 7 / 6 / -1;
+      margin: 0;
+      padding: 12px 26px 24px;
+      background: var(--desk);
+      border-left: 1px solid var(--line);
+    }
+
+    /* Beside a list, under the head of the whole report. */
+    & .detail {
+      grid-template-columns: auto minmax(0, 1fr) auto;
+      grid-template-rows: minmax(104px, auto) repeat(5, auto) 1fr auto;
+      column-gap: 0;
+    }
+
+    & .above {
+      display: flex;
+      align-items: center;
+      gap: 24px;
+      grid-area: 1 / 1 / auto / -1;
+      padding: 20px var(--gutter);
+      border-bottom: 1px solid var(--line);
+    }
+
+    & .detail .list {
+      grid-area: 2 / 1 / -1 / 2;
+      border-top: 0;
+    }
+
+    & .detail .left {
+      display: none;
+    }
+
+    & .listFirst {
+      grid-template-columns: minmax(0, 1fr) calc(var(--side) + var(--gutter)) 0;
+    }
+
+    & .listFirst .list {
+      width: auto;
+      padding: 18px var(--gutter) 40px;
+      background: none;
+      border-right: 0;
+    }
+
+    & .listFirst :is(.hero, .panel, .inner) {
+      display: block;
+      width: auto;
+      max-width: none;
+      margin: 0;
+      padding: 0;
+      background: none;
+      color: var(--ink);
+    }
+
+    /* The panel stays in view beside a long list. */
+    & .listFirst > main {
+      position: sticky;
+      top: 0;
+      grid-area: 2 / 2 / -1 / 3;
+      display: block !important;
+      align-self: start;
+      min-height: calc(100dvh - 104px);
+      max-height: 100dvh;
+      overflow-y: auto;
+      padding-bottom: 24px;
+      background: var(--desk);
+      border-left: 1px solid var(--line);
+    }
+
+    & .listFirst .question,
+    & .listFirst .title {
+      font-size: var(--text-question);
+      line-height: 1.2;
+    }
+
+    & .detail .hero > :first-child:not(.head) {
+      grid-area: 4 / 2 / auto / -1;
+    }
+
+    & .detail .titles {
+      grid-area: 2 / 2;
+      padding-block: 26px 14px;
+    }
+
+    & .detail .right {
+      grid-area: 2 / 3;
+      align-self: start;
+      padding-top: 26px;
+      margin-right: var(--gutter);
+      color: var(--muted);
+    }
+
+    & .detail .aside {
+      grid-area: 4 / 2 / auto / -1;
+    }
+
+    & .detail .extra {
+      grid-area: 5 / 2 / auto / -1;
+      margin-top: 0;
+    }
+
+    & .detail .lock {
+      grid-area: 6 / 2 / auto / -1;
+    }
+
+    & .detail .content {
+      grid-area: 7 / 2 / auto / -1;
+      padding-block: 0 24px;
+    }
+
+    & .detail .footer {
+      grid-area: 8 / 2 / auto / -1;
+      display: flex;
+      flex-direction: row-reverse;
+      justify-content: flex-end;
+      align-items: center;
+      gap: 18px;
+      margin-top: 0;
+      padding-block: 16px 20px;
+      border-top: 1px solid var(--line);
+      white-space: nowrap;
+    }
+
+    & .detail .footer button {
+      width: auto;
+    }
+
+    & .detail :is(.titles, .aside, .extra, .lock, .content, .footer),
+    & .detail .hero > :first-child:not(.head) {
+      margin-inline: var(--gutter);
+      max-width: 880px;
+    }
+
+    & .pinned .bar {
+      box-shadow: none;
+      clip-path: none;
+    }
+  }
+
+  html:has(:global([data-menu])):has(.pinned) {
+    scroll-padding-top: 0;
+  }
+}
+
+/* The list says the same as the dots, and the title needs the room more. */
+@media screen and (min-width: 1200px) and (max-width: 1359px) {
+  :global(body:has(> [data-menu])) .page:has(> .list) .extra {
+    display: none;
+  }
+}
+
+@media screen and (min-width: 1200px) and (max-height: 819px) {
+  :global(body:has(> [data-menu])) {
+    & .page {
+      grid-template-rows: auto minmax(88px, auto) auto 1fr auto;
+    }
+
+    & .page .titles {
+      padding-block: 14px;
+    }
+
+    & .detail {
+      grid-template-rows: minmax(84px, auto) repeat(5, auto) 1fr auto;
+    }
+
+    & .above {
+      padding-block: 12px;
+    }
+
+    & .detail :is(.titles, .right) {
+      padding-top: 18px;
+    }
+  }
+}
+
+/* Someone who has to choose a password first has no menu yet: the green stands beside the form, as on the login page. */
+@media screen and (min-width: 1200px) {
+  :global(body:not(:has(> [data-menu]))) .shell:not(.papers) {
+    display: grid;
+    grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
+    grid-template-rows: auto 1fr;
+    background: linear-gradient(to right, var(--deep) calc(100% * 5 / 12), var(--paper) 0);
+
+    & > .bar {
+      grid-area: 1 / 1 / auto / -1;
+      max-width: none;
+      padding: 32px 40px 0 56px;
+    }
+
+    & > .bar > :not(.left) {
+      color: var(--ink);
+    }
+
+    & > main {
+      display: contents !important;
+    }
+
+    & .hero {
+      grid-area: 2 / 1;
+      justify-content: center;
+      max-width: none;
+      padding: 0 56px 120px;
+    }
+
+    & .head {
+      display: grid;
+    }
+
+    & .panel {
+      grid-area: 2 / 2;
+      align-items: center;
+      border-radius: 0;
+      background: none;
+    }
+
+    & .inner {
+      max-width: calc(460px + 2 * var(--gutter));
+      padding-bottom: 120px;
+    }
+  }
+}

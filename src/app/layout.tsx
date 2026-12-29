@@ -1,11 +1,13 @@
 import type { Metadata, Viewport } from "next";
 import localFont from "next/font/local";
 import type { ReactNode } from "react";
+import { SideMenu } from "@/components/menu/side-menu";
 import { Direction } from "@/components/ui/direction";
 import { LanguageProvider } from "@/lib/language/client";
 import { getLang, getT } from "@/lib/language/server";
 import "./globals.css";
 import "./motion.css";
+import "./desk.css";
 
 const atkinson = localFont({
   src: "./fonts/atkinson-next-latin.woff2",
@@ -40,7 +42,10 @@ export default async function RootLayout({ children }: { children: ReactNode }) 
     <html lang={lang} className={atkinson.variable}>
       <body>
         <Direction />
-        <LanguageProvider lang={lang}>{children}</LanguageProvider>
+        <LanguageProvider lang={lang}>
+          <SideMenu />
+          {children}
+        </LanguageProvider>
       </body>
     </html>
   );

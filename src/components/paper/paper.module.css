@@ -31,7 +31,8 @@
   gap: 32px;
 }
 
-.papers:not(:first-child) {
+/* What only a desktop shows above it does not count: the rest, and the PDF, start at the top. */
+.papers:not(:first-child, :global(.desk-only:first-child) + *) {
   margin-top: 24px;
 }
 
@@ -452,4 +453,9 @@
   .page:not([data-paper="measuring"]) .watermark span + span {
     display: inline;
   }
+}
+
+/* A link to one page stops below the bar with the parts. */
+.header[id] {
+  scroll-margin-top: 80px;
 }

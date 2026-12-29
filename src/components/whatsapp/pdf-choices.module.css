@@ -40,3 +40,34 @@
     background: color-mix(in srgb, var(--paper) 22%, transparent);
   }
 }
+
+@media screen and (min-width: 1200px) {
+  :global(body:has(> [data-menu])) {
+    & .choices {
+      position: relative;
+    }
+
+    & .send,
+    & .send:hover:not(:disabled) {
+      background: var(--paper);
+      border-color: var(--deep);
+      color: var(--deep);
+    }
+
+    & .send:hover:not(:disabled) {
+      background: var(--tint);
+    }
+
+    & .result {
+      position: absolute;
+      z-index: 2;
+      top: calc(100% + 10px);
+      right: 0;
+      width: 360px;
+      min-width: 0;
+      white-space: normal;
+      box-shadow: 0 8px 24px rgb(10 28 21 / 0.16);
+      border-radius: var(--radius-control);
+    }
+  }
+}

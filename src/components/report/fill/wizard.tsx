@@ -15,12 +15,15 @@ import { Warning } from "@/components/ui/warning";
 import { FIGURE_LABEL, ITEM_LABEL, NO_POINTS } from "@/lib/labels";
 import type { Earlier } from "@/lib/report/compare";
 import { FIELD_ITEM, type Field } from "@/lib/report/edit";
-import { isItemDone } from "@/lib/report/progress";
+import { reportTitle } from "@/lib/report/headline";
+import { isItemDone, progress } from "@/lib/report/progress";
 import { isEditable } from "@/lib/report/state";
 import { figuresOf, nextItem, parseStep, stepOf, stepQuery } from "@/lib/report/steps";
 import { EXTRA_ITEM, MAX_BULLETS, type ItemKey } from "@/lib/report/types";
 import { warnings } from "@/lib/report/warnings";
 import { routes } from "@/lib/routes";
+import { ReportHead } from "../report-head";
+import { ReportList } from "../report-list";
 import type { SaveView, ServerReport } from "../save-queue";
 import { SaveProblem } from "../unsaved";
 import { useSaveQueue, type ReportName } from "../use-save-queue";
@@ -76,12 +79,15 @@ export function FillWizard({
   monthLabel,
   previous,
   lastYear,
+  whole,
 }: {
   name: ReportName;
   report: ServerReport;
   monthLabel: string;
   previous: Earlier | null;
   lastYear: Earlier | null;
+  /** For the head and the list a desktop shows around the form. */
+  whole: { title: Parameters<typeof reportTitle>[0]; viewer: Parameters<typeof reportTitle>[1]; lead: string };
 }) {
   const t = useT();
   const router = useRouter();
@@ -110,8 +116,8 @@ export function FillWizard({
   const asksPoints = item in POINTS;
   const empty: Field[] = asksPoints ? (item === EXTRA_ITEM || isItemDone(figures, item) ? [] : [item as Field]) : figuresOf(item).filter((f) => figures[f] === null);
   const asking = askedOn === item && empty.length > 0;
-  const checksOf = (f: typeof figures) =>
-    warnings(f, previous && { figures: previous.figures, monthName: previous.name }, t).filter((c) => c.item === item);
+  const allChecks = (f: typeof figures) => warnings(f, previous && { figures: previous.figures, monthName: previous.name }, t);
+  const checksOf = (f: typeof figures) => allChecks(f).filter((c) => c.item === item);
   const found = checksOf(figures);
   const here = view.conflicts.filter((f) => stepOf(f) === item);
   const elsewhere = view.conflicts.find((f) => !here.includes(f));
@@ -207,6 +213,7 @@ export function FillWizard({
       )}
     </>
   );
+  const done = progress(figures);
   const { panel, ...shell } = content(item, { ...props, notices }, monthLabel, t);
   return (
     <form
@@ -224,6 +231,8 @@ export function FillWizard({
         onBack={() => void leave()}
         step={item}
         titleSize="question"
+        above={<ReportHead id={`form ${name.kelompok} ${name.month}`} title={reportTitle({ ...whole.title, progress: done }, whole.viewer, t)} lead={whole.lead} progress={done} />}
+        list={<ReportList name={name} figures={figures} previous={previous} warned={allChecks(settled).map((c) => c.item)} here={item} onPick={go} />}
         {...shell}
         footer={
           <>
@@ -302,7 +311,7 @@ function content(item: ItemKey, form: FormProps, monthLabel: string, t: Translat
                 </>
               ),
         panel: (
-          <div className={styles.panel}>
+          <div className={clsx(styles.panel, styles.written)}>
             {form.notices}
             <PointsPanel
               key={item}
@@ -311,6 +320,12 @@ function content(item: ItemKey, form: FormProps, monthLabel: string, t: Translat
               noneLabel={none && t(none)}
               todo={item !== EXTRA_ITEM && !isItemDone(figures, item)}
             />
+            {form.previous && (form.previous.figures[item].none || form.previous.figures[item].points.length > 0) && (
+              <aside className={clsx("desk-only", styles.before)}>
+                <h2>{form.previous.name}</h2>
+                {form.previous.figures[item].none ? <p>{t(NO_POINTS)}.</p> : <ul>{form.previous.figures[item].points.map((point, i) => <li key={i}>{point}</li>)}</ul>}
+              </aside>
+            )}
           </div>
         ),
       };

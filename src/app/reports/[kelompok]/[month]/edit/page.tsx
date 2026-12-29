@@ -7,7 +7,7 @@ import { earlierReports } from "@/lib/report/compare";
 import { requireViewer } from "@/lib/auth/current";
 import { getReport, listKelompokReports } from "@/lib/data/reports";
 import { getDb } from "@/lib/db/client";
-import { offers } from "@/lib/report/overview";
+import { offers, reportLead } from "@/lib/report/overview";
 import { routes } from "@/lib/routes";
 import { lockFor } from "@/lib/settings";
 import { orNotFound, refFromPath } from "../load";
@@ -30,6 +30,11 @@ export default async function FillPage({ params }: PageProps<"/reports/[kelompok
       report={{ figures: report.figures, revision: report.revision, state: report.state }}
       monthLabel={monthLabel(report.period, t)}
       {...earlierReports(report, all, t)}
+      whole={{
+        title: { state: report.state, period: report.period, progress: report.progress, kelompok: { name: report.kelompok.name } },
+        viewer: { level: viewer.level, role: viewer.role },
+        lead: reportLead(report, new Date(), t),
+      }}
     />
   );
 }

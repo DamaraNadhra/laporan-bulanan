@@ -34,6 +34,11 @@ export function AppShell({
   papers = false,
   pinned = false,
   step,
+  above,
+  list,
+  side,
+  actions,
+  listFirst = false,
   children,
 }: {
   /** Where you are: a kelompok, "Desa", or the item being filled in. */
@@ -70,6 +75,16 @@ export function AppShell({
   pinned?: boolean;
   /** Which form step this is. A new one comes in quickly, and the page around it stays. */
   step?: string;
+  /** Desktop only: where the whole report stands, over the full width. The title of the page then heads the part beside the list. */
+  above?: ReactNode;
+  /** Desktop only: a list that stays at the left while something of it is open. */
+  list?: ReactNode;
+  /** Desktop only: a panel at the right. The footer goes below it. */
+  side?: ReactNode;
+  /** Desktop only: buttons in the head, for what a phone has in the page itself. */
+  actions?: ReactNode;
+  /** Desktop only: `list` gets the room, and what is open stands in a panel at its right. */
+  listFirst?: boolean;
   children: ReactNode;
 }) {
   const t = useT();
@@ -81,7 +96,11 @@ export function AppShell({
     </>
   );
   return (
-    <div className={clsx(styles.shell, wide && styles.wide, papers && styles.papers, pinned && styles.pinned, step && styles.form)}>
+    <div className={clsx(styles.shell, wide && styles.wide, papers && styles.papers, pinned && styles.pinned, step && styles.form, above ? styles.detail : styles.page, side && styles.sided, listFirst && styles.listFirst)}>
+      {above && <div className={styles.above}>{above}</div>}
+      {list && <div className={styles.list}>{list}</div>}
+      {side && <div className={styles.side}>{side}</div>}
+      {actions && <div className={styles.actions}>{actions}</div>}
       <header className={styles.bar}>
         <div className={styles.left}>
           {back ? (

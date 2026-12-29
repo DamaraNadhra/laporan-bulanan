@@ -1,5 +1,6 @@
 import { useT } from "#use-t";
 import { plural } from "@/lib/language";
+import clsx from "clsx";
 import Link from "next/link";
 import { TrendGraphs } from "@/components/graph/trend";
 import type { Account } from "@/components/ui/account-menu";
@@ -45,7 +46,7 @@ export function KiHome({ account, all, shown, now }: { account: Account; all: Re
       lead={first ? t("Periksa dulu sebelum laporan masuk ke desa.", "Check the report before it goes to the desa.") : t(`Laporan muncul di sini setelah dikirim penerobos. ${now < shown.period.closesAt ? deadlineText(shown.period.deadlineAt, now, t) : ""}`, `A report appears here once the penerobos has sent it. ${now < shown.period.closesAt ? deadlineText(shown.period.deadlineAt, now, t) : ""}`)}
       footer={first && <ButtonLink href={href(first)}>{t(`Periksa laporan ${monthLabel(first.period, t)}`, `Check the ${monthLabel(first.period, t)} report`)}</ButtonLink>}
     >
-      <div data-enter="each" className={styles.groups}>
+      <div data-enter="each" className={clsx(styles.groups, styles.ki)}>
         {waiting.length > 0 && (
           <section>
             <h2 className={styles.heading}>{t("Menunggu persetujuan Anda", "Waiting for your approval")}</h2>
@@ -69,7 +70,7 @@ export function KiHome({ account, all, shown, now }: { account: Account; all: Re
           </section>
         )}
         {others.length > 0 && (
-          <section>
+          <section className={styles.others}>
             <h2 className={styles.heading}>{t("Bulan lain", "Other months")}</h2>
             <ul data-rows className={styles.rows}>
               {others.map((r) => (

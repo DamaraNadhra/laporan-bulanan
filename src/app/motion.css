@@ -283,8 +283,9 @@ html[data-nav="none"] {
   from {
     clip-path: inset(var(--grow-inset, 100% 24px 0 24px) round 16px);
   }
+  /* Past the edges: the slow end of the movement would otherwise leave thin lines of the page behind at the sides. */
   to {
-    clip-path: inset(0 0 0 0 round 0px);
+    clip-path: inset(-32px round 16px);
   }
 }
 

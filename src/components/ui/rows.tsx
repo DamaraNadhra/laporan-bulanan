@@ -6,8 +6,8 @@ import { LinkArrow } from "./link-arrow";
 import styles from "./rows.module.css";
 
 /** A list of things with lines between them. */
-export function Rows({ children }: { children: ReactNode }) {
-  return <ul data-rows className={styles.rows}>{children}</ul>;
+export function Rows({ className, children }: { className?: string; children: ReactNode }) {
+  return <ul data-rows className={clsx(styles.rows, className)}>{children}</ul>;
 }
 
 /** One line of a `Rows` list. With `href` the whole line is the link. */

@@ -66,3 +66,25 @@
     background: var(--tint);
   }
 }
+
+/* A mouse needs less, and a button on a desktop is as wide as its words. */
+@media screen and (min-width: 1200px) {
+  :global(body:has(> [data-menu])) .button {
+    min-height: 44px;
+    padding: 9px 18px;
+    font-size: var(--text-body);
+  }
+
+  :global(body:has(> [data-menu]) main) .button {
+    width: fit-content;
+  }
+
+  :global(body:has(> [data-menu]) main) .ondark {
+    background: var(--deep);
+    color: var(--paper);
+  }
+
+  :global(body:has(> [data-menu]) main) .ondark:hover {
+    background: var(--deep-press);
+  }
+}

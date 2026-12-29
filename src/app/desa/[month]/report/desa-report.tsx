@@ -13,6 +13,7 @@ import { comparisonNotes, counted, coverage, hasExtra, pointCount, totalSource }
 import { formatNumber } from "@/lib/report/format";
 import { desaSummary, unrecordedText } from "@/lib/report/sheet-text";
 import { BULLET_SECTIONS, EXTRA_ITEM, type ItemKey, type ReportFigures } from "@/lib/report/types";
+import { ITEM_PARAM } from "@/lib/routes";
 import styles from "./desa-report.module.css";
 
 interface Page {
@@ -112,6 +113,7 @@ export function DesaReport({ data, now }: { data: DesaMonth; now: Date }) {
       {pages.map(({ item, title, content }, i) => (
         <Paper
           key={item}
+          id={ITEM_PARAM[item]}
           title={title}
           month={`${data.name}, ${data.period.label}`}
           lead={lead(data, item)}

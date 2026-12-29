@@ -25,7 +25,7 @@ export default async function PeriodsPage({ params }: PageProps<"/reports/[kelom
     <AppShell
       left={t("Beranda", "Home")}
       back={routes.home}
-      right={kelompok.name}
+      right={<span className="phone-only">{kelompok.name}</span>}
       account={await getAccount(getDb(), viewer)}
       title={t("Pilih periode laporan", "Choose a period for the report")}
       lead={t("Beberapa bulan digabung jadi satu laporan, dari laporan yang sudah disetujui KI.", "Several months together in one report, made from reports the KI has approved.")}
