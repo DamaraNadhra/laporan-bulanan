@@ -15,6 +15,7 @@ import { formatTime, monthLabel, SYDNEY, type Month } from "@/lib/time";
 import type { OutboxNote } from "./dispatch";
 import { stateOf } from "./log";
 import { messages } from "./messages";
+import { switchKey } from "./switches";
 import { about, appUrl } from "./notices";
 
 /** Asking again within this time is a second tap, not a second wish. */
@@ -28,9 +29,13 @@ interface Wish {
   periodId?: number;
 }
 
+const OFF = both("Admin mematikan pengiriman PDF lewat WhatsApp. Untuk sekarang, unduh PDF-nya.", "Admin has turned off sending PDFs by WhatsApp. For now, download the PDF.");
+
 /** Queues one PDF to the number on this person's own account. There is no way to name another number. */
 async function ask(db: Db, viewer: Viewer, wish: Wish, now: Date): Promise<number> {
-  if ((await getSettings(db)).systemLocked) throw new RuleError("system_locked", both("Sistem sedang dikunci, jadi WhatsApp belum mengirim apa pun. Untuk sekarang, unduh PDF-nya.", "The system is locked, so WhatsApp sends nothing for now. Download the PDF instead."));
+  const chosen = await getSettings(db);
+  if (!chosen[switchKey("own_pdf")]) throw new RuleError("muted", OFF);
+  if (chosen.systemLocked) throw new RuleError("system_locked", both("Sistem sedang dikunci, jadi WhatsApp belum mengirim apa pun. Untuk sekarang, unduh PDF-nya.", "The system is locked, so WhatsApp sends nothing for now. Download the PDF instead."));
   const [user] = await db.select({ phone: users.phone }).from(users).where(eq(users.id, viewer.id));
   if (!user?.phone) throw new RuleError("no_phone", both("Nomor WhatsApp Anda belum terdaftar. Minta admin mengisinya di akun Anda.", "Your WhatsApp number is not registered yet. Ask admin to add it to your account."));
   const { about: subject, ...values } = wish;
@@ -134,6 +139,7 @@ export async function ownResult(db: Db, viewer: Viewer, id: number, now = new Da
     case "unknown":
       return { ok: false, title: t("Belum pasti terkirim", "Not certain that it was sent"), text: t("Cek WhatsApp Anda dulu. Kalau PDF-nya belum ada, coba lagi 10 menit lagi.", "Check your WhatsApp first. If the PDF is not there, try again in 10 minutes.") };
     case "logged":
+      if ((row.lastError as OutboxNote | null) === "muted") return { ok: false, title: t("PDF belum dikirim", "The PDF has not been sent"), text: t(OFF) };
       return { ok: false, title: t("PDF belum dikirim", "The PDF has not been sent"), text: t("Pengiriman WhatsApp belum dinyalakan admin. Untuk sekarang, unduh PDF-nya.", "Admin has not turned on sending by WhatsApp yet. For now, download the PDF.") };
     case "obsolete":
       return { ok: false, title: t("PDF tidak dikirim", "The PDF was not sent"), text: t("Laporannya baru saja berubah. Muat ulang halaman ini.", "The report has just changed. Reload this page.") };

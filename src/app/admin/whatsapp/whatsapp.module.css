@@ -149,14 +149,6 @@
   padding: 4px 0 18px;
 }
 
-.bubble {
-  padding: 14px 16px;
-  border-radius: var(--radius-control);
-  background: var(--tint);
-  white-space: pre-wrap;
-  overflow-wrap: anywhere;
-}
-
 .pager {
   display: flex;
   flex-wrap: wrap;

@@ -26,7 +26,7 @@ import { warnings } from "@/lib/report/warnings";
 import { routes } from "@/lib/routes";
 import { monthName, monthLabel } from "@/lib/time";
 import { getWhatsApp } from "@/lib/whatsapp/client";
-import { reviewLinkWorks } from "@/lib/whatsapp/review-link";
+import { reviewLinkWorks, whyNotTold } from "@/lib/whatsapp/review-link";
 import { ReportContents } from "./contents";
 import { PullBackButton, ReviewButtons, SendButton } from "./decisions";
 import { PageBehind } from "./grow-page";
@@ -93,7 +93,7 @@ export async function ReportPage({
 
   const trend = recentTrend(all, period, now, t);
   let footer = null;
-  if (can.review) footer = <ReviewButtons name={name} revision={report.revision} about={t(`Laporan ${monthLabel(period, t)}, ${kelompok.name}`, `${monthLabel(period, t)} report, ${kelompok.name}`)} signer={viewer.name} />;
+  if (can.review) footer = <ReviewButtons name={name} revision={report.revision} about={t(`Laporan ${monthLabel(period, t)}, ${kelompok.name}`, `${monthLabel(period, t)} report, ${kelompok.name}`)} signer={viewer.name} notTold={await whyNotTold(getDb(), viewer, kelompok.id, "returned")} />;
   else if (can.send && figures) {
     const byWhatsApp = await reviewLinkWorks(getDb(), getWhatsApp(), viewer, kelompok.id);
     footer = (

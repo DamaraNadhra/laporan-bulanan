@@ -1,10 +1,11 @@
-import { and, desc, eq, isNotNull, isNull, like } from "drizzle-orm";
-import { messageOutbox, reportEvents, users } from "@/lib/db/schema";
+import { desc, eq, like } from "drizzle-orm";
+import { messageOutbox, reportEvents } from "@/lib/db/schema";
 import type { Db } from "@/lib/db/types";
 import { getKelompok } from "@/lib/data/kelompok";
 import { assertCanViewKelompok, type Viewer } from "@/lib/permissions";
 import { getSettings } from "@/lib/settings";
-import { hasAppUrl } from "./notices";
+import { hasAppUrl, recipients } from "./notices";
+import { switchKey } from "./switches";
 import type { WhatsApp } from "./types";
 
 /** A page does not wait longer than this for WAHA. */
@@ -21,15 +22,21 @@ export async function canSendNow(db: Db, whatsapp: WhatsApp): Promise<boolean> {
   return hasAppUrl() && (await getSettings(db)).whatsappSending && isConnected(whatsapp);
 }
 
+export type NotTold = "sending_off" | "muted" | "no_phone";
+
+/** Why nobody would get this message about a report of this kelompok, or null when someone would. */
+export async function whyNotTold(db: Db, viewer: Viewer, kelompokId: number, name: "submitted" | "returned" | "reopened"): Promise<NotTold | null> {
+  await getKelompok(db, viewer, { id: kelompokId });
+  const chosen = await getSettings(db);
+  if (!chosen.whatsappSending || !hasAppUrl()) return "sending_off";
+  if (!chosen[switchKey(name)]) return "muted";
+  return (await recipients(db, { kelompokId, role: name === "submitted" ? "ki" : "penerobos" })).length ? null : "no_phone";
+}
+
 /** Whether the KI would get the review link by WhatsApp if the report were sent now. */
 export async function reviewLinkWorks(db: Db, whatsapp: WhatsApp, viewer: Viewer, kelompokId: number): Promise<boolean> {
   await getKelompok(db, viewer, { id: kelompokId });
-  const [ki] = await db
-    .select({ id: users.id })
-    .from(users)
-    .where(and(eq(users.kelompokId, kelompokId), eq(users.role, "ki"), eq(users.active, true), isNull(users.blockedAt), isNotNull(users.phone)))
-    .limit(1);
-  return Boolean(ki) && canSendNow(db, whatsapp);
+  return (await whyNotTold(db, viewer, kelompokId, "submitted")) === null && isConnected(whatsapp);
 }
 
 /** When the KI got the link to this version of the report, or whether it may still go out within seconds. */

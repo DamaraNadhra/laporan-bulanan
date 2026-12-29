@@ -348,7 +348,7 @@ export async function changeReport(
       })
       .returning();
     if (event) {
-      await queueReportNotice(tx, event);
+      await queueReportNotice(tx, event, { notify: !("notify" in action) || action.notify !== false });
       await options.also?.(tx, event);
     }
   });

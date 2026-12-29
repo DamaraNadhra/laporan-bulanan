@@ -66,9 +66,10 @@ export type ReportAction =
   | { type: "pull_back" }
   /** `revision` is the version the KI was looking at. Signing it is what approves it. */
   | { type: "approve"; revision: number; signature: Signature }
-  | { type: "return"; revision: number; note: string }
+  /** `notify` is false when the KI chose not to tell the penerobos by WhatsApp. */
+  | { type: "return"; revision: number; note: string; notify?: boolean }
   /** Admin opens an approved or closed report. */
-  | { type: "reopen"; note?: string };
+  | { type: "reopen"; note?: string; notify?: boolean };
 
 export type RefusedReason =
   | "upcoming"

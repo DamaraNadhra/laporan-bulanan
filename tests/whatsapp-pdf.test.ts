@@ -211,7 +211,7 @@ describe("the PDF of an approved report", () => {
     await run(minutes(11));
     expect(printed).toEqual([]);
     expect(waha.sent).toEqual([]);
-    expect((await outbox()).map((r) => r.status)).toEqual(["logged", "logged", "logged"]);
+    expect((await outbox()).map((r) => r.status)).toEqual(["logged", "logged", "logged", "logged"]);
   });
 
   it("is not repeated without a clear answer", async () => {
