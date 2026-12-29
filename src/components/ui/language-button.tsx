@@ -3,7 +3,7 @@
 import { useT } from "#use-t";
 import clsx from "clsx";
 import { startTransition, useOptimistic } from "react";
-import { chooseLanguageAction } from "@/app/bahasa/actions";
+import { chooseLanguageAction } from "@/app/language/actions";
 import type { Lang } from "@/lib/language";
 import { heading } from "./direction";
 import { Flag } from "./flag";

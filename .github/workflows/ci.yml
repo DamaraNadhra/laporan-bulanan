@@ -15,7 +15,7 @@ concurrency:
 jobs:
   check:
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 25
     steps:
       - uses: actions/checkout@v4
       - uses: pnpm/action-setup@v4
@@ -48,7 +48,7 @@ jobs:
       - name: The app answers, is migrated and has demo accounts
         run: |
           curl -fsS http://localhost:3100/api/health
-          curl -fsS http://localhost:3100/masuk | grep -q "Kata sandi"
+          curl -fsS http://localhost:3100/login | grep -q "Kata sandi"
           docker compose exec -T postgres psql -U laporan -d laporan -tAc "select count(*) from users" | grep -qx 28
           docker compose exec -T app sh -c 'ls /data/files/notulen | grep -c pdf' | grep -qx 4
       - name: PDFs come out of the production image

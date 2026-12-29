@@ -70,7 +70,7 @@ describe("messages about a report", () => {
       ["approved", PHONES.ki],
       ["reopened", PHONES.penerobos],
     ]);
-    for (const r of rows) expect(r.body).toContain("https://laporan.example/laporan/satu/2027-03");
+    for (const r of rows) expect(r.body).toContain("https://laporan.example/reports/satu/2027-03");
     expect(rows[1]?.body).toContain("Cek jumlah balita.");
     // Approval is final, so nobody is told until when it can still be corrected.
     for (const r of rows.slice(3, 5)) expect(r.body).not.toMatch(/pukul|memperbaiki/);

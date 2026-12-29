@@ -15,7 +15,7 @@ export async function ReportPhotos({ viewer, report, editable }: { viewer: Viewe
   return (
     <section>
       <h2 className={styles.heading}>{t("Foto", "Photos")}</h2>
-      {editable ? <PhotoField address={{ kelompok: report.kelompok.slug, bulan: report.period.key }} photos={photos} /> : <PhotoList photos={photos} />}
+      {editable ? <PhotoField address={{ kelompok: report.kelompok.slug, month: report.period.key }} photos={photos} /> : <PhotoList photos={photos} />}
     </section>
   );
 }

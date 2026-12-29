@@ -33,7 +33,7 @@ export function ConnectionPanel({ initial }: { initial: Connection }) {
     if (state === "not_configured") return;
     const timer = setInterval(
       async () => {
-        const res = await fetch("/admin/whatsapp/sambungan").catch(() => null);
+        const res = await fetch("/admin/whatsapp/connection").catch(() => null);
         if (!res?.ok) return;
         const next = (await res.json()) as Connection;
         setConnection(next);

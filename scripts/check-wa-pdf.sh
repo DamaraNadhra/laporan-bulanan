@@ -69,7 +69,7 @@ for n in 1 2 3; do
 done
 
 # The page is still closed to anyone without a login, also with a made-up pass.
-for page in "/laporan/sydney-2/$month/lembar" "/laporan/sydney-2/$month/lembar/pdf" "/desa/$month/laporan" "/laporan/sydney-2/periode/$range" "/laporan/sydney-2/periode/$range/pdf" "/desa/periode/$range"; do
+for page in "/reports/sydney-2/$month/sheet" "/reports/sydney-2/$month/sheet/pdf" "/desa/$month/report" "/reports/sydney-2/period/$range" "/reports/sydney-2/period/$range/pdf" "/desa/period/$range"; do
   code=$(curl -sS -o /dev/null -w '%{http_code}' -H "Cookie: laporan_cetak=$(openssl rand -hex 32)" "$app$page")
   [ "$code" = 307 ] || fail "$page answered $code without a login"
 done

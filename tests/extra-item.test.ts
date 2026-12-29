@@ -1,8 +1,8 @@
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { beforeAll, describe, expect, it } from "vitest";
-import { DesaPeriodSheet } from "@/app/desa/periode/[rentang]/desa-period-sheet";
-import { PeriodSheet } from "@/app/laporan/[kelompok]/periode/[rentang]/period-sheet";
+import { DesaPeriodSheet } from "@/app/desa/period/[range]/desa-period-sheet";
+import { PeriodSheet } from "@/app/reports/[kelompok]/period/[range]/period-sheet";
 import { getDesaPeriod, getKelompokPeriod } from "@/lib/data/period-report";
 import { changeReport, editReport, getReport, saveReport } from "@/lib/data/reports";
 import { itemsToRead, progress } from "@/lib/report/progress";

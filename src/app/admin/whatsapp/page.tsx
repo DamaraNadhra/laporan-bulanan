@@ -53,9 +53,9 @@ export default async function WhatsAppPage({ searchParams }: PageProps<"/admin/w
   const t = await getT();
   const viewer = await requireViewer();
   if (!canManageWhatsApp(viewer)) notFound();
-  const { pesan, sebelum } = await searchParams;
-  const filter: LogFilter = typeof pesan === "string" && Object.hasOwn(FILTERS, pesan) ? (pesan as LogFilter) : "semua";
-  const before = typeof sebelum === "string" && /^\d{1,9}$/.test(sebelum) ? Number(sebelum) : undefined;
+  const { messages, before: from } = await searchParams;
+  const filter: LogFilter = typeof messages === "string" && Object.hasOwn(FILTERS, messages) ? (messages as LogFilter) : "all";
+  const before = typeof from === "string" && /^\d{1,9}$/.test(from) ? Number(from) : undefined;
 
   const db = getDb();
   const [connection, { whatsappSending }, log, counts, withoutPhone, account] = await Promise.all([
@@ -67,7 +67,7 @@ export default async function WhatsAppPage({ searchParams }: PageProps<"/admin/w
     getAccount(db, viewer),
   ]);
   const page = (name: LogFilter, next?: number) =>
-    `/admin/whatsapp?${new URLSearchParams({ pesan: name, ...(next && { sebelum: String(next) }) })}#catatan`;
+    `${routes.admin.whatsapp}?${new URLSearchParams({ messages: name, ...(next && { before: String(next) }) })}#log`;
 
   return (
     <AppShell
@@ -114,7 +114,7 @@ export default async function WhatsAppPage({ searchParams }: PageProps<"/admin/w
           </section>
         )}
 
-        <section id="catatan" className={styles.log}>
+        <section id="log" className={styles.log}>
           <h2 className={styles.heading}>{t("Catatan pesan", "Message log")}</h2>
           <nav className={styles.filters} aria-label={t("Saring catatan pesan", "Filter the message log")}>
             {(Object.keys(FILTERS) as LogFilter[]).map((name) => (
@@ -125,7 +125,7 @@ export default async function WhatsAppPage({ searchParams }: PageProps<"/admin/w
           </nav>
           {log.messages.length === 0 ? (
             <p className={styles.intro}>
-              {filter === "semua"
+              {filter === "all"
                 ? t("Belum ada pesan. Pesan muncul di sini saat laporan dikirim ke KI, disetujui, dikembalikan, atau saat ada pengingat.", "No messages yet. They appear here when a report is sent to the KI, approved or sent back, or when there is a reminder.")
                 : t("Tidak ada pesan di bagian ini.", "No messages in this part.")}
             </p>

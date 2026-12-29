@@ -1,6 +1,6 @@
 # Photos
 
-Photos belong to a report, and to one of its six items when someone chooses one: at most 10, 10 MB each, JPEG, PNG, WebP, AVIF or HEIC. The server makes a new JPEG of at most 2000 px and throws the original away, which also removes location and camera data. A photo is visible to whoever may see the report's figures, through `/foto/<id>`, which asks every time.
+Photos belong to a report, and to one of its six items when someone chooses one: at most 10, 10 MB each, JPEG, PNG, WebP, AVIF or HEIC. The server makes a new JPEG of at most 2000 px and throws the original away, which also removes location and camera data. A photo is visible to whoever may see the report's figures, through `/photos/<id>`, which asks every time.
 
 ## The check
 
@@ -15,7 +15,7 @@ Two open models look at every photo on our own server. No photo leaves it and th
 | Can | Refuse from 0.9, hold from 0.5 | Hold from 0.7 |
 
 - **Refused:** the photo is deleted and the person is told why. Only a note stays for admin.
-- **Held:** only admin and the uploader see it until admin decides at `/admin/foto`.
+- **Held:** only admin and the uploader see it until admin decides at `/admin/photos`.
 - **The check cannot run:** the photo is held.
 
 ## How well it works
@@ -31,7 +31,7 @@ Measured on 26 December 2026 with openly licensed pictures from Wikimedia Common
 
 What that means:
 
-- **It is a filter, not a guarantee.** 24 photos are too few to promise anything. Admin can remove a photo that slipped through, at `/admin/foto`.
+- **It is a filter, not a guarantee.** 24 photos are too few to promise anything. Admin can remove a photo that slipped through, at `/admin/photos`.
 - **Nudity was not measured here.** No explicit pictures were collected for this. The maker of the first model publishes his own results on its page.
 - **It is strict about skin.** Six medical photos of a scar on a bare belly, and one beach photo, were refused as nudity. Expect the same for some swimming photos.
 - **Raw meat can look like gore.** The one butcher's photo was refused. Of 12 qurban photos, 1 was held.

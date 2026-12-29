@@ -2,7 +2,7 @@
 
 import { useT } from "#use-t";
 import type { Text } from "@/lib/language";
-import { logOutAction } from "@/app/masuk/actions";
+import { logOutAction } from "@/app/login/actions";
 import { routes } from "@/lib/routes";
 import { ButtonLink } from "./button";
 import { Icon } from "./icons";
