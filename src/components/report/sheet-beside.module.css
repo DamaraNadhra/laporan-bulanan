@@ -1,0 +1,42 @@
+/* On the tinted ground a sheet always has, up to the edges of the page. */
+.ground {
+  margin: -28px calc(-1 * var(--gutter)) 0;
+  padding: 28px var(--gutter);
+  background: var(--tint);
+}
+
+/* The sheet keeps its A4 width and is made smaller as a whole, so nothing on it moves. */
+.sheet {
+  width: 1123px;
+  zoom: 0.54;
+}
+
+@media (min-width: 1280px) {
+  .sheet {
+    zoom: 0.61;
+  }
+}
+
+@media (min-width: 1360px) {
+  .sheet {
+    zoom: 0.64;
+  }
+}
+
+@media (min-width: 1440px) {
+  .sheet {
+    zoom: 0.71;
+  }
+}
+
+@media (min-width: 1600px) {
+  .sheet {
+    zoom: 0.85;
+  }
+}
+
+@media (min-width: 1760px) {
+  .sheet {
+    zoom: 1;
+  }
+}

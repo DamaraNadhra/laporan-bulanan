@@ -82,8 +82,10 @@ export function TotalField({ form, field }: { form: FormProps; field: "totalJama
   return (
     <div className={styles.total}>
       <label htmlFor={id}>
-        {t(FIGURE_LABEL[field])}
-        <RequiredMark />
+        <span className={styles.totalName}>
+          {t(FIGURE_LABEL[field])}
+          <RequiredMark />
+        </span>
         <Earliers form={form} kind="count" value={form.figures[field]} pick={(f) => f[field]} className={styles.totalNote} />
       </label>
       <Figure form={form} field={field} kind="count" id={id} />
@@ -189,8 +191,10 @@ export function AbsensiPanel({ form }: { form: FormProps }) {
         </div>
       </div>
       {form.notices}
-      <Checks checks={checks} fine={absensiNote(r, previous, calm, t)} />
-      {checks.length > 0 && <p className={styles.small}>{t("Tetap bisa disimpan kalau memang begitu.", "You can still save it if that is how it is.")}</p>}
+      <div className={styles.checks}>
+        <Checks checks={checks} fine={absensiNote(r, previous, calm, t)} />
+        {checks.length > 0 && <p className={styles.small}>{t("Tetap bisa disimpan kalau memang begitu.", "You can still save it if that is how it is.")}</p>}
+      </div>
       <RemarksField value={r.absensiRemarks} onChange={(v) => form.set("absensiRemarks", v)} asked={checks.length > 0} withReasons />
     </div>
   );

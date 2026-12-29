@@ -151,3 +151,18 @@
   font-size: var(--text-strong);
   white-space: nowrap;
 }
+
+/* Beside a title, on white. */
+@media screen and (min-width: 1200px) {
+  :global(body:has(> [data-menu])) {
+    & .dots {
+      flex: none;
+    }
+
+    & .line {
+      flex: none;
+      width: 12px;
+      background: var(--mid);
+    }
+  }
+}

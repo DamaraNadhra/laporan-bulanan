@@ -1,0 +1,49 @@
+/*
+ * The desktop, "Meja kerja": the menu stays at the left, and a page is a white desk beside it instead of a green phone page.
+ * It starts at 1200px, so an iPad on its side keeps the layout of a phone. CSS modules hold their own part of it, behind
+ * the same width and `body:has(> [data-menu])`: a page without the menu, such as the login page, has none of this.
+ */
+:root {
+  --menu: 240px;
+  --deep-up: #2a5a4a;
+  --desk: #f3f8f5;
+}
+
+/* A second place for something that stands elsewhere on a phone. */
+.desk-only {
+  display: none;
+}
+
+@media screen and (min-width: 1200px) {
+  body:has(> [data-menu]) {
+    --gutter: 28px;
+    --content: 760px;
+    /* The list at the left of a page, and the panel at its right. */
+    --list: 290px;
+    --side: 344px;
+    --radius-small: 8px;
+    --radius-control: 10px;
+    --radius-panel: 16px;
+    --text-title: 1.75rem;
+    --text-question: 1.375rem;
+    --text-sheet-title: 1.375rem;
+    --text-row: 1.0625rem;
+    padding-left: var(--menu);
+    background: var(--paper);
+
+    & .desk-only {
+      display: revert;
+    }
+
+    & .phone-only {
+      display: none;
+    }
+  }
+}
+
+@media screen and (min-width: 1360px) {
+  body:has(> [data-menu]) {
+    --gutter: 36px;
+    --list: 324px;
+  }
+}

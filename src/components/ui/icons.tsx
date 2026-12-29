@@ -1,5 +1,6 @@
 import {
   Ban,
+  Calendar,
   CalendarClock,
   ChartColumn,
   Check,
@@ -18,6 +19,7 @@ import {
   FileText,
   Hammer,
   HandCoins,
+  House,
   Inbox,
   KeyRound,
   Lightbulb,
@@ -57,6 +59,7 @@ import type { ItemKey } from "@/lib/report/types";
 const ICONS = {
   account: CircleUserRound,
   ban: Ban,
+  calendar: Calendar,
   "calendar-clock": CalendarClock,
   "chart-column": ChartColumn,
   check: Check,
@@ -74,6 +77,7 @@ const ICONS = {
   "file-text": FileText,
   hammer: Hammer,
   "hand-coins": HandCoins,
+  house: House,
   inbox: Inbox,
   key: KeyRound,
   lightbulb: Lightbulb,

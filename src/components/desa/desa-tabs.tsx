@@ -27,7 +27,7 @@ export function DesaTabs({ current, month, desa }: { current: (typeof TABS)[numb
   const mark = useRef<HTMLSpanElement>(null);
   useCarriedPlace(mark);
   return (
-    <nav aria-label={t("Halaman desa", "Desa pages")} className={styles.tabs} data-current={current}>
+    <nav aria-label={t("Halaman desa", "Desa pages")} className={clsx("phone-only", styles.tabs)} data-current={current}>
       <span ref={mark} className={styles.mark} aria-hidden />
       {TABS.map((tab) => (
         <Link

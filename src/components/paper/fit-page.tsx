@@ -57,8 +57,16 @@ export function FitPage({ className, smallest = SMALLEST, children }: { classNam
     fit(page, smallest);
     let current = true;
     document.fonts.ready.then(() => current && fit(page, smallest));
+    // Not on the screen yet: nothing can be measured until the window is wide enough to show it.
+    const watch = page.offsetWidth ? null : new ResizeObserver(() => {
+      if (!page.offsetWidth) return;
+      watch?.disconnect();
+      fit(page, smallest);
+    });
+    watch?.observe(page);
     return () => {
       current = false;
+      watch?.disconnect();
     };
   }, [children, smallest]);
   return (

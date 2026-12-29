@@ -1,0 +1,105 @@
+.list {
+  position: sticky;
+  top: 20px;
+  display: grid;
+  gap: 18px;
+}
+
+.heading {
+  margin-bottom: 6px;
+  color: var(--muted);
+  font-size: var(--text-small);
+  font-weight: 700;
+}
+
+.red {
+  color: var(--danger);
+}
+
+.list li + li {
+  margin-top: 4px;
+}
+
+.line {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 50px;
+  padding: 6px 12px;
+  border-radius: var(--radius-control);
+  line-height: 1.25;
+  text-decoration: none;
+  transition: background-color 160ms ease;
+}
+
+.line svg {
+  color: var(--deep);
+}
+
+.name {
+  flex: 1;
+  min-width: 0;
+  font-weight: 700;
+}
+
+.end {
+  max-width: 62%;
+  font-size: 0.875rem;
+  text-align: right;
+}
+
+.end > * {
+  display: block;
+}
+
+.end > strong {
+  font-size: var(--text-small);
+}
+
+.end > span {
+  color: var(--muted);
+}
+
+.end > .warned {
+  color: var(--warn);
+  font-weight: 700;
+}
+
+.todo {
+  background: var(--danger-tint);
+}
+
+.todo,
+.todo svg {
+  color: var(--danger);
+}
+
+.here {
+  background: var(--paper);
+  box-shadow: 0 0 0 2px var(--deep);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  a.line:hover:not(.here, .todo) {
+    background: var(--tint);
+  }
+
+  .todo:hover:not(.here) {
+    box-shadow: 0 0 0 1.5px var(--danger);
+  }
+}
+
+@media (max-height: 819px) {
+  .list {
+    gap: 12px;
+  }
+
+  .line {
+    min-height: 44px;
+    padding-block: 4px;
+  }
+
+  .list li + li {
+    margin-top: 2px;
+  }
+}
