@@ -92,7 +92,7 @@ gh variable set DEPLOY_KNOWN_HOSTS --body "$(ssh-keyscan -t ed25519 <ip>)"
 gh variable set DEPLOY_HOST --body <ip>
 ```
 
-`DEPLOY_HOST` is the switch, so set it last. Until it exists, the Deploy workflow does nothing. From then on every merge to `main` goes live once CI has passed. When a merge puts exactly the files on `main` that were green in its pull request, CI does not check them a second time (`scripts/already-checked.sh`); in every other case it runs in full.
+`DEPLOY_HOST` is the switch, so set it last. Until it exists, the Deploy workflow does nothing. From then on every merge to `main` goes live once CI has passed. When a merge puts exactly the files on `main` that were green in its pull request, CI does not check them a second time (`scripts/already-checked.sh`); in every other case it runs in full. The deploy takes the image that CI built and checked, and builds one itself only when there is none for these files.
 
 ### 4. Deploy
 

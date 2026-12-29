@@ -1,10 +1,11 @@
 #!/usr/bin/env bash
-# Prints true when CI was already green in the pull request for exactly the files of this commit, otherwise false.
-# CI on main asks this before it skips the checks. Every doubt, also a failed question to GitHub, is a false.
+# Prints the CI run that was green in the pull request for exactly the files of this commit, or nothing.
+# CI on main asks this before it skips the checks. Every doubt, also a failed question to GitHub, prints nothing.
+# A run from a fork never counts.
 # Needs GH_TOKEN, GITHUB_REPOSITORY, and the commit with its parents (fetch-depth 2).
 set -uo pipefail
 
-no() { echo "Running every check: $1" >&2; echo false; exit 0; }
+no() { echo "No earlier check counts: $1" >&2; exit 0; }
 
 [ -n "${GITHUB_REPOSITORY:-}" ] || no "GITHUB_REPOSITORY is not set."
 repo="repos/$GITHUB_REPOSITORY"
@@ -23,7 +24,7 @@ for run in $runs; do
   jobs=$(gh api "$repo/actions/runs/$run/jobs?per_page=100" --jq '[.jobs[] | select(.conclusion == "success") | .name] | sort | join(" ")') || continue
   [ "$jobs" = "check docker" ] || continue
   echo "Already green in the pull request: https://github.com/$GITHUB_REPOSITORY/actions/runs/$run" >&2
-  echo true
+  echo "$run"
   exit 0
 done
 no "the run in the pull request was not green."

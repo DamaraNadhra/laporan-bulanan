@@ -23,7 +23,7 @@ jobs:
       contents: read
       actions: read
     outputs:
-      checked: ${{ steps.same.outputs.checked }}
+      run: ${{ steps.same.outputs.run }}
     steps:
       - uses: actions/checkout@v4
         with:
@@ -31,11 +31,11 @@ jobs:
       - id: same
         env:
           GH_TOKEN: ${{ github.token }}
-        run: echo "checked=$(bash scripts/already-checked.sh)" >> "$GITHUB_OUTPUT"
+        run: echo "run=$(bash scripts/already-checked.sh)" >> "$GITHUB_OUTPUT"
 
   check:
     needs: same
-    if: ${{ !cancelled() && needs.same.outputs.checked != 'true' }}
+    if: ${{ !cancelled() && needs.same.outputs.run == '' }}
     runs-on: ubuntu-latest
     timeout-minutes: 25
     steps:
@@ -75,21 +75,31 @@ jobs:
 
   docker:
     needs: same
-    if: ${{ !cancelled() && needs.same.outputs.checked != 'true' }}
+    if: ${{ !cancelled() && needs.same.outputs.run == '' }}
     runs-on: ubuntu-latest
     timeout-minutes: 15
+    permissions:
+      contents: read
+      packages: write
+    env:
+      # A pull request from a fork may not push an image. Everything else is checked the same way.
+      OURS: ${{ github.event_name == 'push' || github.event.pull_request.head.repo.full_name == github.repository }}
     steps:
       - uses: actions/checkout@v4
-      - name: Fetch the other images meanwhile
-        run: docker compose --profile whatsapp pull --quiet postgres waha > /dev/null 2>&1 &
-      # Layers that did not change come from the last deploy, which keeps them in the cache of main. Compose looks for this name.
-      - uses: docker/setup-buildx-action@v3
-      - uses: docker/build-push-action@v6
-        with:
-          context: .
-          load: true
-          tags: laporan-bulanan-app
-          cache-from: type=gha
+      - name: Fetch what the checks need, while the image builds
+        run: |
+          docker compose --profile whatsapp pull --quiet postgres waha > /dev/null 2>&1 &
+          (sudo apt-get update -qq && sudo apt-get install -y -qq poppler-utils && touch "$RUNNER_TEMP/poppler") > "$RUNNER_TEMP/poppler.log" 2>&1 &
+      - if: env.OURS == 'true'
+        env:
+          TOKEN: ${{ github.token }}
+        run: docker login ghcr.io -u "$GITHUB_ACTOR" --password-stdin <<< "$TOKEN"
+      # Layers that did not change come from the registry. The other two names are what compose looks for.
+      - name: Build the image
+        run: |
+          echo "IMAGE=ghcr.io/${GITHUB_REPOSITORY,,}" >> "$GITHUB_ENV"
+          docker buildx build --load --provenance=false --cache-from "type=registry,ref=ghcr.io/${GITHUB_REPOSITORY,,}:cache" \
+            -t image -t laporan-bulanan-app -t laporan-bulanan-wa-app .
       - name: Start the app and database
         run: docker compose up -d --no-build --wait --wait-timeout 180
       - name: The app answers, is migrated and has demo accounts
@@ -98,20 +108,53 @@ jobs:
           curl -fsS http://localhost:3100/login | grep -q "Kata sandi"
           docker compose exec -T postgres psql -U laporan -d laporan -tAc "select count(*) from users" | grep -qx 28
           docker compose exec -T app sh -c 'ls /data/files/notulen | grep -c pdf' | grep -qx 4
+      # On an app and database of its own, because it restarts the app and changes the reports that the next step prints.
+      - name: Meanwhile, the approved PDF goes out by WhatsApp from the production image, to a fake server
+        env:
+          COMPOSE_PROJECT_NAME: laporan-bulanan-wa
+          APP_PORT: 3101
+          APP_URL: http://localhost:3101
+          POSTGRES_PORT: 5471
+        run: |
+          timeout 120 bash -c 'until [ -f "$RUNNER_TEMP/poppler" ]; do sleep 1; done' || { cat "$RUNNER_TEMP/poppler.log"; exit 1; }
+          (
+            code=0
+            { docker compose up -d --no-build --wait --wait-timeout 180 && bash scripts/check-wa-pdf.sh pdf; } > "$RUNNER_TEMP/wa.log" 2>&1 || code=$?
+            echo "$code" > "$RUNNER_TEMP/wa.code"
+          ) &
       - name: PDFs come out of the production image
         run: |
-          sudo apt-get update -qq && sudo apt-get install -y -qq poppler-utils
           bash scripts/check-pdf.sh pdf
           docker compose images app
       - name: Photos are checked in the production image
         run: bash scripts/check-photo.sh pdf
-      - name: The approved PDF goes out by WhatsApp from the production image, to a fake server
-        run: bash scripts/check-wa-pdf.sh pdf
       - name: Our WhatsApp server starts, asks for its key, and the app can reach it. No number is linked and no session made.
         run: |
           export WAHA_API_KEY=$(openssl rand -hex 24)
-          docker compose --profile whatsapp up -d
+          docker compose --profile whatsapp up -d --no-build
           bash scripts/check-waha.sh
+      - name: The approved PDF went out by WhatsApp
+        run: |
+          timeout 240 bash -c 'until [ -s "$RUNNER_TEMP/wa.code" ]; do sleep 1; done' || true
+          cat "$RUNNER_TEMP/wa.log"
+          [ "$(cat "$RUNNER_TEMP/wa.code")" = 0 ]
+      # Only after every check. The deploy takes this image instead of building it again: scripts/checked-image.sh.
+      - name: Keep the checked image
+        if: env.OURS == 'true'
+        run: |
+          tree=$(git rev-parse "HEAD^{tree}")
+          echo "TREE=$tree" >> "$GITHUB_ENV"
+          docker tag image "$IMAGE:$tree"
+          docker push --quiet "$IMAGE:$tree"
+          docker inspect --format '{{range .RepoDigests}}{{println .}}{{end}}' "$IMAGE:$tree" | grep -m1 "^$IMAGE@" | tee "$RUNNER_TEMP/image"
+          docker buildx build --provenance=false --cache-from "type=registry,ref=$IMAGE:cache" --cache-to "type=registry,ref=$IMAGE:cache,mode=max" .
+      - if: env.OURS == 'true'
+        uses: actions/upload-artifact@v4
+        with:
+          name: image-${{ env.TREE }}
+          path: ${{ runner.temp }}/image
+          retention-days: 3
+          overwrite: true
       - if: always()
         uses: actions/upload-artifact@v4
         with:
