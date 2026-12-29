@@ -453,3 +453,8 @@
     display: inline;
   }
 }
+
+/* A link to one page stops below the bar with the parts. */
+.header[id] {
+  scroll-margin-top: 80px;
+}

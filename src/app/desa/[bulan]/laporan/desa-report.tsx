@@ -112,6 +112,7 @@ export function DesaReport({ data, now }: { data: DesaMonth; now: Date }) {
       {pages.map(({ item, title, content }, i) => (
         <Paper
           key={item}
+          id={item}
           title={title}
           month={`${data.name}, ${data.period.label}`}
           lead={lead(data, item)}

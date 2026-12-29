@@ -38,6 +38,8 @@ export const routes = {
   notulenFile: (id: number, download = false) => `/notulen/${id}/berkas${download ? "?unduh=1" : ""}`,
   admin: {
     accounts: "/admin/akun",
+    /** Only the penerobos and KI who get no WhatsApp messages. */
+    accountsWithoutPhone: "/admin/akun?nomor=kosong",
     newAccount: "/admin/akun/baru",
     manyAccounts: "/admin/akun/banyak",
     account: (id: number) => `/admin/akun/${id}`,

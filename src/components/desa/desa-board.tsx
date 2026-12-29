@@ -1,17 +1,21 @@
 import { monthLabel } from "@/lib/time";
 import { useT } from "#use-t";
 import clsx from "clsx";
+import type { ReactNode } from "react";
 import { ButtonLink } from "@/components/ui/button";
 import { Icon, ITEM_ICON } from "@/components/ui/icons";
 import { Tag } from "@/components/ui/tag";
+import { PdfLink } from "@/components/ui/pdf-link";
 import type { DesaMonth, DesaRow } from "@/lib/data/desa";
+import { ITEM_LABEL } from "@/lib/labels";
 import { boardStatus } from "@/lib/report/board";
 import { comparisonNotes, coverage, hasExtra, rowSource, totalSource } from "@/lib/report/desa-cells";
 import { EXTRA_ITEM } from "@/lib/report/types";
 import { routes } from "@/lib/routes";
 import { EXTRA, ITEMS, type Cell } from "./board-lines";
 import styles from "./desa-board.module.css";
-import { DesaList } from "./desa-list";
+import { Details, DesaList } from "./desa-list";
+import { KelompokPanel } from "./kelompok-panel";
 
 function Figure({ value, note, below, before = [] }: Cell) {
   return (
@@ -27,14 +31,17 @@ function Figure({ value, note, below, before = [] }: Cell) {
   );
 }
 
-function Head({ row, now }: { row: DesaRow; now: Date }) {
+function Head({ row, now, children }: { row: DesaRow; now: Date; /** What the name opens on a desktop. */ children: ReactNode }) {
   const t = useT();
   const { report, figures } = row;
   const { progress, kelompok } = report;
   const status = boardStatus(report, now, t);
   return (
     <th scope="col" className={clsx(figures && styles.arrived)}>
-      <span className={styles.name}>{kelompok.name}</span>
+      <span className={clsx("phone-only", styles.name)}>{kelompok.name}</span>
+      <KelompokPanel name={kelompok.name} status={status.text} label={t(`Lihat ${kelompok.name} di samping`, `Show ${kelompok.name} beside the board`)}>
+        {children}
+      </KelompokPanel>
       <span className={styles.progress}>
         <span data-grow className={styles.dashes} aria-hidden>
           {progress.items.map((i) => (
@@ -50,6 +57,22 @@ function Head({ row, now }: { row: DesaRow; now: Date }) {
         </span>
       )}
     </th>
+  );
+}
+
+/** A kelompok whose report is not approved: which parts are filled in, as far as desa may know. */
+function Parts({ row: { report } }: { row: DesaRow }) {
+  const t = useT();
+  return (
+    <ul className={styles.parts}>
+      {report.progress.items.map(({ key, done }) => (
+        <li key={key}>
+          <Icon name={ITEM_ICON[key]} size={18} />
+          <span>{t(ITEM_LABEL[key])}</span>
+          <strong className={clsx(styles.state, !done && styles.missing)}>{done ? t("Terisi", "Filled in") : t("Belum", "Not yet")}</strong>
+        </li>
+      ))}
+    </ul>
   );
 }
 
@@ -74,7 +97,18 @@ export function DesaBoard({ data, now, report }: { data: DesaMonth; now: Date; r
             <tr>
               <td />
               {rows.map((row) => (
-                <Head key={row.report.kelompok.id} row={row} now={now} />
+                <Head key={row.report.kelompok.id} row={row} now={now}>
+                  {row.figures ? (
+                    <Details source={rowSource(data, row, row.figures, t)} items={row.figures[EXTRA_ITEM].points.length ? [...ITEMS, EXTRA] : ITEMS} figures={row.figures}>
+                      <ButtonLink href={routes.sheet(row.report.kelompok.slug, period.key)} icon="file-text">
+                        {t("Buka lembar", "Open the sheet")}
+                      </ButtonLink>
+                      <PdfLink href={routes.sheetPdf(row.report.kelompok.slug, period.key)} />
+                    </Details>
+                  ) : (
+                    <Parts row={row} />
+                  )}
+                </Head>
               ))}
               <th scope="col" className={styles.total}>
                 <span className={styles.name}>{t("Total desa", "Desa total")}</span>

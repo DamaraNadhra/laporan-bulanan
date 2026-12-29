@@ -90,8 +90,8 @@ function DetailLine({ line, source, icon }: { line: Line; source: CellSource; ic
   );
 }
 
-/** The rest of the sheet for one kelompok, or for the desa. `figures` has the points themselves. */
-function Details({ source, items, figures, status, children }: { source: CellSource; items: ItemLines[]; figures?: ReportFigures; status?: ReactNode; children: ReactNode }) {
+/** The rest of the sheet for one kelompok, or for the desa. Also what the board of a desktop opens beside it. `figures` has the points themselves. */
+export function Details({ source, items, figures, status, children }: { source: CellSource; items: ItemLines[]; figures?: ReportFigures; status?: ReactNode; children: ReactNode }) {
   return (
     <div className={styles.details}>
       {status}

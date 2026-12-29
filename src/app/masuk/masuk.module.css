@@ -7,8 +7,8 @@
   background: var(--deep);
 }
 
-/* On the line of the logo on a phone, in the corner of a desktop. */
-.language {
+/* On the line of the logo on a phone, in the corner of a desktop. Two classes, or the button's own `position` can win. */
+.page > .language {
   position: absolute;
   z-index: 1;
   top: calc(22px + env(safe-area-inset-top, 0px));
@@ -113,5 +113,48 @@ input.code {
     width: 100%;
     padding: 32px;
     border-radius: var(--radius-panel);
+  }
+}
+
+/* A desktop: the green with the name and what this is for at the left, the form at the right. */
+@media screen and (min-width: 1200px) {
+  .page {
+    display: grid;
+    grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
+    align-items: stretch;
+    padding: 0;
+    background: var(--paper);
+  }
+
+  .page > .language {
+    top: 32px;
+    right: 40px;
+    color: var(--ink);
+  }
+
+  .intro {
+    max-width: none;
+    padding: 48px 56px;
+    background: var(--deep);
+  }
+
+  .intro > div {
+    margin-block: auto;
+    padding-bottom: 60px;
+  }
+
+  .title {
+    font-size: 2.75rem;
+    line-height: 1.1;
+    text-wrap: balance;
+  }
+
+  .panel {
+    --panel-y: 0;
+    align-self: center;
+    justify-self: center;
+    max-width: 428px;
+    padding: 24px;
+    border-radius: 0;
   }
 }

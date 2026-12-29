@@ -1,12 +1,16 @@
 "use client";
 
 import { useT } from "#use-t";
+import clsx from "clsx";
+import Link from "next/link";
 import { useState } from "react";
 import { TextField } from "@/components/ui/field";
+import { Icon } from "@/components/ui/icons";
 import { Row, Rows } from "@/components/ui/rows";
 import { Tag } from "@/components/ui/tag";
 import styles from "@/components/admin/admin.module.css";
 import { routes } from "@/lib/routes";
+import table from "./account-table.module.css";
 
 export interface ListedAccount {
   id: number;
@@ -24,15 +28,32 @@ export interface ListedAccount {
 /** The rest comes in the order of the list: desa by desa. */
 const LAST = [undefined, "admin", "removed"];
 
-export function AccountList({ accounts }: { accounts: ListedAccount[] }) {
+/** The columns of the list on a desktop. */
+const SORTS = ["name", "role", "group", "phone"] as const;
+type Sort = (typeof SORTS)[number];
+
+/** Lines by group on a phone, one table on a desktop. `selected` is the account that is open beside the table. */
+export function AccountList({ accounts, withoutPhone = false, selected }: { accounts: ListedAccount[]; /** Starts with only those who need a phone number. */ withoutPhone?: boolean; selected?: number }) {
   const t = useT();
   const [search, setSearch] = useState("");
+  const [needsPhone, setNeedsPhone] = useState(withoutPhone);
+  const [sort, setSort] = useState<{ by: Sort; down: boolean } | null>(null);
   const words = search.toLowerCase().split(/\s+/).filter(Boolean);
   const found = accounts.filter((a) => {
+    if (needsPhone && !a.needsPhone) return false;
     const text = `${a.name} ${a.role} ${a.group} ${a.username} ${a.phone ?? ""} ${a.phone?.replace(/\s/g, "") ?? ""} ${a.blocked ? t("diblokir", "blocked") : ""}`.toLowerCase();
     return words.every((w) => text.includes(w));
   });
   const groups = [...new Set(found.toSorted((a, b) => LAST.indexOf(a.last) - LAST.indexOf(b.last)).map((a) => a.group))];
+  const sorted = found.toSorted((a, b) => {
+    const last = LAST.indexOf(a.last) - LAST.indexOf(b.last);
+    if (last || !sort) return last;
+    // Without a number they come together, after the numbers.
+    const [x, y] = [a[sort.by] ?? "", b[sort.by] ?? ""];
+    return (x === "" ? 1 : 0) - (y === "" ? 1 : 0) || x.localeCompare(y, "id", { numeric: true }) * (sort.down ? -1 : 1);
+  });
+  const columns: Record<Sort, string> = { name: t("Nama", "Name"), role: t("Peran", "Role"), group: t("Kelompok", "Kelompok"), phone: t("Nomor HP", "Phone number") };
+  const keep = needsPhone ? "?nomor=kosong" : "";
   return (
     <>
       <TextField
@@ -43,8 +64,49 @@ export function AccountList({ accounts }: { accounts: ListedAccount[] }) {
         onChange={(e) => setSearch(e.target.value)}
         enterKeyHint="search"
       />
+      {needsPhone && (
+        <p className={styles.chips}>
+          <button type="button" className={clsx(styles.chip, table.filter)} onClick={() => setNeedsPhone(false)}>
+            {t(`Hanya yang belum punya nomor HP: ${found.length}`, `Only without a phone number: ${found.length}`)}
+            <Icon name="x" size={18} />
+            <span className="unseen">{t("Tampilkan semua akun", "Show all accounts")}</span>
+          </button>
+        </p>
+      )}
+      {found.length > 0 && (
+        <table className={clsx("desk-only", table.table)}>
+          <thead>
+            <tr>
+              {SORTS.map((by) => (
+                <th key={by} scope="col" aria-sort={sort?.by === by ? (sort.down ? "descending" : "ascending") : undefined}>
+                  <button type="button" onClick={() => setSort({ by, down: sort?.by === by && !sort.down })}>
+                    {columns[by]}
+                    <Icon name={sort?.by === by && sort.down ? "arrow-down" : "arrow-up"} size={15} />
+                  </button>
+                </th>
+              ))}
+            </tr>
+          </thead>
+          <tbody>
+            {sorted.map((a) => (
+              <tr key={a.id} className={clsx(a.id === selected && table.here, a.last === "removed" && table.removed)}>
+                <th scope="row">
+                  <Link href={routes.admin.account(a.id) + keep} scroll={false} aria-current={a.id === selected ? "true" : undefined}>
+                    {a.name}
+                  </Link>
+                </th>
+                <td>{a.role}</td>
+                <td>{a.group}</td>
+                <td>
+                  {a.blocked ? <Tag tone="belum">{t("Diblokir", "Blocked")}</Tag> : (a.phone ?? <span className={clsx(a.needsPhone ? table.needs : table.none)}>{a.needsPhone ? t("Belum ada nomor HP", "No phone number yet") : t("Tanpa nomor HP", "No phone number")}</span>)}
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      )}
       {groups.map((group) => (
-        <section key={group}>
+        <section key={group} className="phone-only">
           <h2 className={styles.heading}>{group}</h2>
           <Rows>
             {found

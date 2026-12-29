@@ -63,3 +63,10 @@
     display: none;
   }
 }
+
+/* On white, where the login page and the choice of a password have it on a desktop. */
+@media (hover: hover) and (pointer: fine) and (min-width: 1200px) {
+  :global(body:not(:has(> [data-menu]))) .button:hover {
+    background: var(--tint);
+  }
+}

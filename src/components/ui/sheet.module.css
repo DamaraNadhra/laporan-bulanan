@@ -117,6 +117,65 @@
   }
 }
 
+.close {
+  display: none;
+}
+
+@media screen and (min-width: 1200px) {
+  .beside {
+    align-items: stretch;
+    justify-content: flex-end;
+  }
+
+  .backdrop:has(+ .beside) {
+    background: rgb(10 28 21 / 0.18);
+  }
+
+  .beside > .sheet {
+    position: relative;
+    max-width: 440px;
+    max-height: none;
+    padding: 26px;
+    border-radius: 0;
+    transition: transform 320ms var(--ease-sheet);
+  }
+
+  .beside > .sheet[data-starting-style],
+  .beside > .sheet[data-ending-style] {
+    transform: translateX(100%);
+    opacity: 1;
+  }
+
+  .beside > .sheet[data-ending-style] {
+    transition-duration: 200ms;
+  }
+
+  .beside .title {
+    padding-right: 48px;
+  }
+
+  .close {
+    position: absolute;
+    top: 18px;
+    right: 18px;
+    display: grid;
+    place-items: center;
+    width: 44px;
+    height: 44px;
+    border-radius: var(--radius-small);
+    color: var(--ink);
+    transition: var(--respond);
+  }
+
+  .close:hover {
+    background: var(--tint);
+  }
+
+  .close:active {
+    transform: scale(0.94);
+  }
+}
+
 /* Less motion: it fades in where it stands. */
 @media (prefers-reduced-motion: reduce) {
   .sheet {

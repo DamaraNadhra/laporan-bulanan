@@ -1,0 +1,92 @@
+.filter {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
+/* Desktop only. The whole line leads to the account. */
+.table {
+  width: 100%;
+  border-spacing: 0;
+}
+
+.table :is(th, td) {
+  height: 44px;
+  padding: 4px 12px;
+  border-bottom: 1px solid var(--line);
+  font-weight: 400;
+  text-align: left;
+}
+
+.table thead th {
+  padding-inline: 0;
+  border-bottom-color: var(--deep);
+}
+
+.table thead button {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 40px;
+  padding-inline: 12px;
+  border-radius: var(--radius-small);
+  color: var(--muted);
+  font-size: 0.875rem;
+  font-weight: 700;
+}
+
+.table thead svg {
+  opacity: 0.35;
+}
+
+.table [aria-sort] button,
+.table thead button:hover {
+  color: var(--ink);
+}
+
+.table [aria-sort] svg {
+  opacity: 1;
+}
+
+.table tbody tr {
+  position: relative;
+}
+
+.table tbody a {
+  font-weight: 700;
+  text-decoration: none;
+}
+
+.table tbody a::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+}
+
+.table tbody a:focus-visible {
+  outline: 0;
+}
+
+.table tbody a:focus-visible::after {
+  outline: 3px solid var(--mid);
+  outline-offset: -3px;
+}
+
+.table .here > * {
+  background: var(--tint);
+}
+
+.none,
+.removed > * {
+  color: var(--muted);
+}
+
+.needs {
+  color: var(--warn);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .table tbody tr:not(.here):hover > * {
+    background: var(--desk);
+  }
+}

@@ -75,6 +75,10 @@
     font-size: var(--text-body);
   }
 
+  :global(body:has(> [data-menu]) main) .button {
+    width: fit-content;
+  }
+
   :global(body:has(> [data-menu]) main) .ondark {
     background: var(--deep);
     color: var(--paper);

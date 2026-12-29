@@ -1,12 +1,13 @@
 import { getT } from "@/lib/language/server";
 import { monthLabel } from "@/lib/time";
+import clsx from "clsx";
 import Link from "next/link";
 import { DesaTabs } from "@/components/desa/desa-tabs";
 import { desaMonthPicker } from "@/components/desa/month-picker";
 import { desaPeriodChoice } from "@/components/desa/period-choice";
 import { PeriodPicker } from "@/components/report/period-picker";
 import { AppShell } from "@/components/ui/app-shell";
-import { Icon } from "@/components/ui/icons";
+import { Icon, ITEM_ICON } from "@/components/ui/icons";
 import { PdfLink } from "@/components/ui/pdf-link";
 import { Warning } from "@/components/ui/warning";
 import { PdfChoices } from "@/components/whatsapp/pdf-choices";
@@ -15,7 +16,9 @@ import type { DesaMonth } from "@/lib/data/desa";
 import { getDb } from "@/lib/db/client";
 import { PDF_FAILED } from "@/lib/pdf-response";
 import type { Viewer } from "@/lib/permissions";
-import { counted } from "@/lib/report/desa-cells";
+import { ITEM_LABEL } from "@/lib/labels";
+import { counted, hasExtra } from "@/lib/report/desa-cells";
+import { EXTRA_ITEM, ITEMS } from "@/lib/report/types";
 import { routes } from "@/lib/routes";
 import { sendDesaAction } from "./actions";
 import styles from "./report-shell.module.css";
@@ -68,7 +71,7 @@ export async function ReportShell({
             ) : (
               <PdfLink href={routes.desaItemsPdf(period.key, chosen)}>{t("Unduh PDF per bagian", "Download PDF by part")}</PdfLink>
             )}
-            <Link className={styles.other} href={(onePage ? routes.desaItems : routes.desaReport)(period.key, chosen)}>
+            <Link className={clsx("phone-only", styles.other)} href={(onePage ? routes.desaItems : routes.desaReport)(period.key, chosen)}>
               {onePage ? t("Lihat laporan per bagian", "See the report by part") : t("Lihat laporan satu lembar", "See the report on one page")}
               <Icon name="chevron-right" size={20} />
             </Link>
@@ -77,6 +80,26 @@ export async function ReportShell({
       }
     >
       {PDF_FAILED in search && <Warning title={t("PDF belum bisa dibuat", "The PDF cannot be made yet")}>{t("Coba unduh lagi sebentar lagi.", "Try to download it again in a moment.")}</Warning>}
+      {approved > 0 && (
+        <nav className={clsx("desk-only", styles.parts)} aria-label={t("Bagian laporan", "Parts of the report")}>
+          <ul>
+            <li>
+              <Link href={routes.desaReport(period.key, chosen)} aria-current={onePage ? "page" : undefined}>
+                <Icon name="file-text" size={18} />
+                {t("Satu lembar", "One page")}
+              </Link>
+            </li>
+            {[...ITEMS, ...(hasExtra(data) ? ([EXTRA_ITEM] as const) : [])].map((item) => (
+              <li key={item}>
+                <Link href={`${routes.desaItems(period.key, chosen)}#${item}`}>
+                  <Icon name={ITEM_ICON[item]} size={18} />
+                  {t(ITEM_LABEL[item])}
+                </Link>
+              </li>
+            ))}
+          </ul>
+        </nav>
+      )}
       {approved > 0 ? children : <p>{t("Lihat tab Papan untuk tahu kelompok mana yang belum selesai.", "See the Board tab to find out which kelompok are not done yet.")}</p>}
     </AppShell>
   );
