@@ -11,6 +11,7 @@ import { RequiredNote } from "@/components/ui/required";
 import { ItemCard, SummaryLine } from "@/components/ui/item-card";
 import { ProgressDots } from "@/components/ui/progress-dots";
 import { Sheet, SheetClose } from "@/components/ui/sheet";
+import { Switch } from "@/components/ui/switch";
 import { StatusButton, type ButtonState } from "@/components/ui/status-button";
 import { Tag } from "@/components/ui/tag";
 import { Warning } from "@/components/ui/warning";
@@ -76,6 +77,7 @@ export function Gallery() {
         <StatusButton icon="send" state={sending} pendingLabel={t("Sedang mengirim", "Sending")} doneLabel={t("Terkirim", "Sent")} onClick={send}>
           {t("Coba kirim", "Try sending")}
         </StatusButton>
+        <Switch label={t("Beri tahu penerobos", "Tell the penerobos")} detail={t("Alasan Anda ikut terkirim.", "Your reason goes along.")} defaultChecked />
         <Button tone="outline" disabled>
           {t("Tidak aktif", "Not active")}
         </Button>

@@ -10,10 +10,10 @@ import { getAccount } from "@/lib/data/account";
 import { getDb } from "@/lib/db/client";
 import { routes } from "@/lib/routes";
 import { getSettings } from "@/lib/settings";
+import { SWITCHES, switchKey } from "@/lib/whatsapp/switches";
 import { requireAdmin } from "../access";
 import { setLockedAction } from "./actions";
 import { PatternForm } from "./pattern-form";
-import { SendingSwitch } from "./sending-switch";
 
 export const generateMetadata = titled(both("Pengaturan", "Settings"));
 
@@ -22,6 +22,7 @@ export default async function SettingsPage() {
   const viewer = await requireAdmin();
   const db = getDb();
   const settings = await getSettings(db);
+  const on = SWITCHES.filter((name) => settings[switchKey(name)]).length;
   return (
     <AppShell
       left={t("Pengaturan", "Settings")}
@@ -32,7 +33,7 @@ export default async function SettingsPage() {
     >
       <div data-enter="each" className={styles.groups}>
         <section>
-          <h2 className={styles.heading}>{t("Kunci sistem:", "System lock:")} {settings.systemLocked ? "terkunci" : "terbuka"}</h2>
+          <h2 className={styles.heading}>{t("Kunci sistem:", "System lock:")} {settings.systemLocked ? t("terkunci", "locked") : t("terbuka", "unlocked")}</h2>
           <p className={styles.intro}>
             {settings.systemLocked
               ? t(`Selain admin, semua orang hanya bisa melihat laporan dan PDF. Pesan WhatsApp juga berhenti.${settings.systemLockReason ? ` Alasan yang mereka baca: ${settings.systemLockReason}` : ""}`, `Everyone but admin can only look at reports and PDFs. WhatsApp messages stop too.${settings.systemLockReason ? ` The reason they read: ${settings.systemLockReason}` : ""}`)
@@ -76,15 +77,17 @@ export default async function SettingsPage() {
         </section>
         <section>
           <h2 className={styles.heading}>
-            {t("Pengiriman WhatsApp:", "Sending by WhatsApp:")} {settings.whatsappSending ? "menyala" : "mati"}
+            {t("Notifikasi WhatsApp:", "WhatsApp notifications:")} {settings.whatsappSending ? t("menyala", "on") : t("mati", "off")}
           </h2>
           <p className={styles.intro}>
             {settings.whatsappSending
-              ? t("Pengingat dan pemberitahuan dikirim ke nomor HP di akun.", "Reminders and notices go to the phone numbers in the accounts.")
+              ? t(`${on} dari ${SWITCHES.length} macam pesan dikirim ke nomor HP di akun.`, `${on} of ${SWITCHES.length} kinds of message go to the phone numbers in the accounts.`)
               : t("Pesan hanya dicatat, tidak ada yang dikirim. Pesan yang tercatat tidak dikirim belakangan.", "Messages are only recorded and none is sent. Recorded messages are not sent later.")}
           </p>
           <div className={styles.actions}>
-            <SendingSwitch on={settings.whatsappSending} />
+            <ButtonLink tone="outline" href={routes.admin.notices}>
+              {t("Atur notifikasi", "Set notifications")}
+            </ButtonLink>
             <ButtonLink tone="quiet" href={routes.admin.whatsapp}>
               {t("Nomor pengirim dan catatan pesan", "Sending number and message log")}
             </ButtonLink>

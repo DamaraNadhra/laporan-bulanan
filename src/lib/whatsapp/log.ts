@@ -11,6 +11,7 @@ import { SYDNEY } from "@/lib/time";
 import type { OutboxNote } from "./dispatch";
 import { messages, type NoticeKind } from "./messages";
 import { stillApplies, type OutboxRow } from "./notices";
+import { switchKey, switchOf } from "./switches";
 
 /** What happened to a message, as admin sees it. */
 export type MessageState = "waiting" | "sending" | "sent" | "failed" | "unknown" | "logged" | "obsolete" | "resent";
@@ -151,9 +152,12 @@ export async function sendAgain(db: Db, viewer: Viewer, id: number, now = new Da
   if (!canSendAgain(row.kind)) throw new RuleError("code", both("Kode tidak bisa dikirim lagi dari sini. Orangnya meminta kode baru di halaman masuk.", "A code cannot be sent again from here. The person asks for a new one on the login page."));
   const state = stateOf(row, false, now);
   if (state !== "failed" && state !== "unknown") throw new RuleError("state", both("Hanya pesan yang gagal atau tidak pasti yang bisa dikirim lagi.", "Only a message that failed or is not certain can be sent again."));
-  if (!(await getSettings(db)).whatsappSending) throw new RuleError("off", both("Pengiriman sedang mati. Nyalakan dulu, lalu kirim lagi.", "Sending is off. Turn it on first, then send again."));
+  const chosen = await getSettings(db);
+  if (!chosen.whatsappSending) throw new RuleError("off", both("Pengiriman sedang mati. Nyalakan dulu, lalu kirim lagi.", "Sending is off. Turn it on first, then send again."));
+  const [user] = row.toUserId ? await db.select({ phone: users.phone, role: users.role }).from(users).where(eq(users.id, row.toUserId)) : [];
+  const name = switchOf(row.kind, user?.role ?? null);
+  if (name && !chosen[switchKey(name)]) throw new RuleError("muted", both("Jenis pesan ini sedang dimatikan. Nyalakan dulu di Notifikasi, lalu kirim lagi.", "This kind of message is off. Turn it on under Notifications first, then send again."));
   if (!(await stillApplies(db, row, now))) throw new RuleError("obsolete", both("Pesan ini sudah tidak berlaku, karena laporannya sudah berubah sejak itu.", "This message no longer applies, because the report has changed since then."));
-  const [user] = row.toUserId ? await db.select({ phone: users.phone }).from(users).where(eq(users.id, row.toUserId)) : [];
   const added = await db
     .insert(messageOutbox)
     .values({

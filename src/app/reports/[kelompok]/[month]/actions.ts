@@ -17,7 +17,7 @@ const input = z.discriminatedUnion("type", [
   z.object({ type: z.literal("submit"), revision }),
   z.object({ type: z.literal("pull_back") }),
   z.object({ type: z.literal("approve"), revision, signature: signatureSchema }),
-  z.object({ type: z.literal("return"), revision, note: z.string().max(500) }),
+  z.object({ type: z.literal("return"), revision, note: z.string().max(500), notify: z.boolean().optional() }),
 ]);
 
 export type PageAction = z.infer<typeof input>;

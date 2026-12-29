@@ -12,9 +12,11 @@ import { RequiredNote } from "@/components/ui/required";
 import { Sheet, SheetClose } from "@/components/ui/sheet";
 import { StatusButton } from "@/components/ui/status-button";
 import { Warning } from "@/components/ui/warning";
+import { NotifyField } from "@/components/whatsapp/notify-field";
 import { REFUSED_TEXT } from "@/lib/labels";
 import { isSigned, type Signature } from "@/lib/report/signature";
 import { routes } from "@/lib/routes";
+import type { NotTold } from "@/lib/whatsapp/review-link";
 import type { ServerReport } from "./save-queue";
 import { growFrom } from "./grow-page";
 import { expectSignature, panelClosed } from "./signature-flight";
@@ -181,16 +183,20 @@ export function ReviewButtons({
   revision,
   about,
   signer,
+  notTold,
 }: {
   name: Pick<ReportName, "kelompok" | "month">;
   revision: number;
   about: string;
   signer: string;
+  /** Why the penerobos would get no message when it is sent back, or null. */
+  notTold: NotTold | null;
 }) {
   const t = useT();
   const approve = useDecision(name);
   const giveBack = useDecision(name);
   const [note, setNote] = useState("");
+  const [notify, setNotify] = useState(true);
   const [missing, setMissing] = useState(false);
   const [unsigned, setUnsigned] = useState(false);
   const [approved, setApproved] = useState(false);
@@ -206,7 +212,7 @@ export function ReviewButtons({
 
   const sendBack = () => {
     setMissing(!note.trim());
-    if (note.trim()) giveBack.run({ type: "return", revision, note });
+    if (note.trim()) giveBack.run({ type: "return", revision, note, notify: notTold === null ? notify : undefined });
   };
   const sign = () => {
     setUnsigned(!isSigned(signature));
@@ -243,6 +249,7 @@ export function ReviewButtons({
             rows={4}
             error={missing && !note.trim() ? t("Tulis dulu apa yang perlu diperbaiki.", "First write what needs fixing.") : null}
           />
+          <NotifyField notTold={notTold} detail={t("Catatan Anda ikut terkirim.", "Your note goes along.")} checked={notify} onChange={(e) => setNotify(e.target.checked)} />
           <Problem>{giveBack.error}</Problem>
           <div className={styles.choices}>
             <SheetClose>

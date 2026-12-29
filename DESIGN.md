@@ -27,7 +27,7 @@ Atkinson Hyperlegible Next, self-hosted, with tabular figures. Titles are 800 we
 
 ## Components (`src/components/ui`)
 
-`AppShell`, `Button` / `ButtonLink` / `SubmitButton`, `TextField`, `PasswordField`, `TextArea`, `NumberField`, `ItemCard` (unfinished), `SummaryLine` (finished), `ProgressDots`, `Warning`, `Tag`, `Sheet`, `Icon`, `Logo`, `SelectField`, `ChoiceField`, `MonthFields`, `Rows` / `Row`, `IconButton`, `Notice`, `CopyButton`, `ActionForm`, `StatusButton`, `Slide`, `LanguageButton`. See them at `/components`.
+`AppShell`, `Button` / `ButtonLink` / `SubmitButton`, `TextField`, `PasswordField`, `TextArea`, `NumberField`, `ItemCard` (unfinished), `SummaryLine` (finished), `ProgressDots`, `Warning`, `Tag`, `Sheet`, `Icon`, `Logo`, `SelectField`, `ChoiceField`, `MonthFields`, `Rows` / `Row`, `IconButton`, `Notice`, `CopyButton`, `ActionForm`, `StatusButton`, `Slide`, `Switch`, `LanguageButton`. See them at `/components`.
 
 - Icons are Lucide through `Icon`, one stroke weight. Each report item has its own in `ITEM_ICON`.
 - `Sheet` slides up on a phone and is a centred dialog from 800px. Use it for a short decision, not for a form step.
@@ -36,6 +36,7 @@ Atkinson Hyperlegible Next, self-hosted, with tabular figures. Titles are 800 we
 - A field with `required` has a red asterisk behind its label and is blue while it is empty; both come with the field. One that may stay empty says "(boleh dikosongkan)" (`optional`). A form starts with "* wajib diisi": `ActionForm` adds it by itself, any other form uses `RequiredNote`.
 - `ActionForm` keeps what was typed when something is wrong, and says so above its button.
 - A code from a message is one field with wide figures, not six boxes, so a phone can fill it in and pasting works.
+- `Switch` is for something that is on or off at once, without a button to save it. It shows its state by the place of the knob, not only by colour. On a green ground the page gives it its colours (`--switch-on`, `--switch-off`, `--switch-inside`). One that does nothing, because something above it is off, is `idle` and can still be changed.
 - Touch targets are at least 44px.
 - `LanguageButton` stands at the top right of every page, before the account button. It shows the language in use, as a flag and as ID or EN: a flag alone is not clear to everyone. One tap changes it. The button answers at once and the page follows as a whole, in place and without an entrance: what is typed, open or scrolled stays.
 - The bar of a phone holds the place, the month and two buttons, so the month is short there ("Des 2026", `BarMonth`). When it is still too full, the month goes on two lines before the name of the place does.

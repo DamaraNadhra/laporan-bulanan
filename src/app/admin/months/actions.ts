@@ -49,7 +49,9 @@ export async function setDefaultDeadlineAction(state: FormState, form: FormData)
 
 export async function reopenReportAction(kelompokId: number, key: string, state: FormState, form: FormData): Promise<FormState> {
   const month = monthOf(key);
-  const done = await change(state, (db, viewer) => reopenReport(db, viewer, { kelompokId, month }, text(form, "reason")));
+  // Without the switch on the page there was nothing to choose.
+  const notify = !form.has("asked") || form.has("notify");
+  const done = await change(state, (db, viewer) => reopenReport(db, viewer, { kelompokId, month }, text(form, "reason"), new Date(), notify));
   // Reopening has queued the message to the penerobos.
   if (!done.error) after(sendSoon);
   return done;
