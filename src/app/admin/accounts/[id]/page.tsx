@@ -18,9 +18,9 @@ import { routes } from "@/lib/routes";
 import { orNotFound, requireAdmin } from "../../access";
 import { setActiveAction, setBlockedAction, updateAccountAction } from "../actions";
 import { AccountList } from "../account-list";
-import { listed } from "../listed";
+import { listed, listStart } from "../listed";
 import { NewAccountButtons } from "../new-buttons";
-import { BlockAccount, RemoveAccount, ResetPassword } from "./account-actions";
+import { BlockAccount, PanelTop, RemoveAccount, ResetPassword } from "./account-actions";
 
 export const generateMetadata = titled(both("Akun", "Accounts"));
 
@@ -44,7 +44,7 @@ export default async function AccountPage({ params, searchParams }: PageProps<"/
     ),
     list: (
       <div className={styles.groups}>
-        <AccountList accounts={all.map((a) => listed(a, t))} withoutPhone={(await searchParams).phone === "missing"} selected={row.id} />
+        <AccountList accounts={all.map((a) => listed(a, t))} start={listStart(await searchParams)} selected={row.id} />
       </div>
     ),
     left: t("Akun", "Accounts"),
@@ -88,6 +88,7 @@ export default async function AccountPage({ params, searchParams }: PageProps<"/
                 <Notice icon="ban" title={t("Akun ini diblokir", "This account is blocked")}>
                   {t("Orangnya tidak bisa masuk dan tidak mendapat pesan WhatsApp.", "This person cannot log in and gets no WhatsApp messages.")}
                 </Notice>
+                <PanelTop />
                 <ActionForm action={setBlockedAction.bind(null, row.id, false)} submit={t("Buka blokir", "Unblock")} pending={t("Sedang membuka blokir", "Unblocking")} />
               </>
             )}

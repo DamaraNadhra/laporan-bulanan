@@ -10,7 +10,7 @@ import { getDb } from "@/lib/db/client";
 import { routes } from "@/lib/routes";
 import { requireAdmin } from "../access";
 import { AccountList } from "./account-list";
-import { listed } from "./listed";
+import { listed, listStart } from "./listed";
 import { NewAccountButtons } from "./new-buttons";
 
 export const generateMetadata = titled(both("Akun", "Accounts"));
@@ -21,7 +21,6 @@ export default async function AccountsPage({ searchParams }: PageProps<"/admin/a
   const db = getDb();
   const rows = await listAccounts(db, viewer);
   const accounts = rows.map((a) => listed(a, t));
-  const withoutPhone = (await searchParams).phone === "missing";
   const active = rows.filter((a) => a.active).length;
   return (
     <AppShell
@@ -46,7 +45,7 @@ export default async function AccountsPage({ searchParams }: PageProps<"/admin/a
             {t("Daftarkan banyak sekaligus", "Add several at once")}
           </ButtonLink>
         </div>
-        <AccountList accounts={accounts} withoutPhone={withoutPhone} />
+        <AccountList accounts={accounts} start={listStart(await searchParams)} />
       </div>
     </AppShell>
   );
