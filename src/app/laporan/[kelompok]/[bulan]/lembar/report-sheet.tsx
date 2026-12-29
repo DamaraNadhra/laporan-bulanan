@@ -1,5 +1,5 @@
 import { KelancaranFigures } from "@/components/paper/kelancaran";
-import { Missing, Paper, PaperHeading, Points, Remark } from "@/components/paper/paper";
+import { Halves, Missing, Paper, PaperHeading, Points, Remark } from "@/components/paper/paper";
 import { People } from "@/components/paper/people";
 import { Icon, ITEM_ICON } from "@/components/ui/icons";
 import type { SheetView } from "@/lib/data/sheet";
@@ -78,94 +78,97 @@ export function ReportSheet({ sheet, figures, draft }: { sheet: SheetView; figur
       draft={draft}
       footer={
         <>
-          {signed ? (
-            <div>
+          {!signed && approval}
+          <span className={styles.rounded}>Jumlah orang dihitung dari persentase</span>
+        </>
+      }
+    >
+      <Halves
+        figures={
+          <>
+            <section className={styles.figures}>
+              <PaperHeading icon={ITEM_ICON.sensus}>Jumlah jamaah</PaperHeading>
+              {totals.sensus ? <People split sensus={totals.sensus} changes={earlierPeople} /> : <Missing />}
+              {figures.sensusRemarks && <Remark>{figures.sensusRemarks}</Remark>}
+            </section>
+
+            <div className={styles.ruled}>
+              <KelancaranFigures totals={totals} />
+            </div>
+
+            <section className={styles.figures}>
+              <div className={styles.headingRow}>
+                <PaperHeading icon={ITEM_ICON.absensi}>
+                  {a ? `Absensi, total ${formatNumber(a.total)} jamaah` : ITEM_LABEL.absensi.id}
+                </PaperHeading>
+                {a && lastMonth && (
+                  <p className={styles.legend}>
+                    posisi {lastMonth.label}, {formatNumber(lastMonth.figures.totalJamaah ?? 0)} jamaah
+                  </p>
+                )}
+              </div>
+              {people ? (
+                <AbsensiBars people={people} percent={figures} before={lastMonth?.figures} />
+              ) : (
+                <Missing />
+              )}
+              {!lastMonth && <p className={styles.before}>{NO_PREVIOUS.id}</p>}
+              {a && lastYear && (
+                <p className={styles.before}>
+                  {lastYear.label}: hadir {formatPercent(lastYear.figures.hadirPct ?? 0)} dari {formatNumber(lastYear.figures.totalJamaah ?? 0)} jamaah
+                </p>
+              )}
+              {(gap || figures.absensiRemarks) && (
+                <Remark>
+                  {gap && <strong>{gap} </strong>}
+                  {figures.absensiRemarks}
+                </Remark>
+              )}
+            </section>
+
+            <section className={styles.figures}>
+              <PaperHeading icon={ITEM_ICON.infaq}>{i ? `Infaq, ${formatNumber(i.wajib)} orang wajib infaq` : ITEM_LABEL.infaq.id}</PaperHeading>
+              {i ? (
+                <div className={styles.lines}>
+                  <Line name={`Infaq, ${formatNumber(i.infaq)} orang`} value={formatPercent(i.infaqPct)} />
+                  <Line name={`Tidak infaq, ${formatNumber(i.tidakInfaq)} orang`} value={formatPercent(i.tidakInfaqPct)} />
+                  {earlier.map((c) => (
+                    <p key={c.label} className={styles.before}>
+                      {c.label}: infaq {formatPercent(c.figures.infaqPct ?? 0)} dari {formatNumber(c.figures.wajibInfaq ?? 0)} orang
+                    </p>
+                  ))}
+                </div>
+              ) : (
+                <Missing />
+              )}
+              {figures.infaqRemarks && <Remark>{figures.infaqRemarks}</Remark>}
+            </section>
+          </>
+        }
+        points={
+          <>
+            {BULLET_SECTIONS.map((section) => (
+              <section key={section}>
+                <PaperHeading icon={ITEM_ICON[section]}>{ITEM_LABEL[section].id}</PaperHeading>
+                <Points item={figures[section]} />
+              </section>
+            ))}
+            {figures[EXTRA_ITEM].points.length > 0 && (
+              <section>
+                <PaperHeading icon={ITEM_ICON[EXTRA_ITEM]}>{ITEM_LABEL[EXTRA_ITEM].id}</PaperHeading>
+                <Points item={figures[EXTRA_ITEM]} />
+              </section>
+            )}
+            {signed && (
               <div className={styles.signed}>
                 <SignatureDrawing signature={signed.signature} />
                 <strong>{signed.name}</strong>
                 {approval}
               </div>
-            </div>
-          ) : (
-            approval
-          )}
-          <span>Jumlah orang dihitung dari persentase</span>
-        </>
-      }
-    >
-      <section className={styles.figures}>
-        <PaperHeading icon={ITEM_ICON.sensus}>Jumlah jamaah</PaperHeading>
-        {totals.sensus ? <People split sensus={totals.sensus} changes={earlierPeople} /> : <Missing />}
-        {figures.sensusRemarks && <Remark>{figures.sensusRemarks}</Remark>}
-      </section>
-
-      <div className={styles.ruled}>
-        <KelancaranFigures totals={totals} />
-      </div>
-
-      <section className={styles.figures}>
-        <div className={styles.headingRow}>
-          <PaperHeading icon={ITEM_ICON.absensi}>
-            {a ? `Absensi, total ${formatNumber(a.total)} jamaah` : ITEM_LABEL.absensi.id}
-          </PaperHeading>
-          {a && lastMonth && (
-            <p className={styles.legend}>
-              posisi {lastMonth.label}, {formatNumber(lastMonth.figures.totalJamaah ?? 0)} jamaah
-            </p>
-          )}
-        </div>
-        {people ? (
-          <AbsensiBars people={people} percent={figures} before={lastMonth?.figures} />
-        ) : (
-          <Missing />
-        )}
-        {!lastMonth && <p className={styles.before}>{NO_PREVIOUS.id}</p>}
-        {a && lastYear && (
-          <p className={styles.before}>
-            {lastYear.label}: hadir {formatPercent(lastYear.figures.hadirPct ?? 0)} dari {formatNumber(lastYear.figures.totalJamaah ?? 0)} jamaah
-          </p>
-        )}
-        {(gap || figures.absensiRemarks) && (
-          <Remark>
-            {gap && <strong>{gap} </strong>}
-            {figures.absensiRemarks}
-          </Remark>
-        )}
-      </section>
-
-      <section className={styles.figures}>
-        <PaperHeading icon={ITEM_ICON.infaq}>{i ? `Infaq, ${formatNumber(i.wajib)} orang wajib infaq` : ITEM_LABEL.infaq.id}</PaperHeading>
-        {i ? (
-          <div className={styles.bars}>
-            <Line name={`Infaq, ${formatNumber(i.infaq)} orang`} value={formatPercent(i.infaqPct)} />
-            <Line name={`Tidak infaq, ${formatNumber(i.tidakInfaq)} orang`} value={formatPercent(i.tidakInfaqPct)} />
-            {earlier.map((c) => (
-              <p key={c.label} className={styles.before}>
-                {c.label}: infaq {formatPercent(c.figures.infaqPct ?? 0)} dari {formatNumber(c.figures.wajibInfaq ?? 0)} orang
-              </p>
-            ))}
-          </div>
-        ) : (
-          <Missing />
-        )}
-        {figures.infaqRemarks && <Remark>{figures.infaqRemarks}</Remark>}
-      </section>
-
-      <div className={styles.lists}>
-        {BULLET_SECTIONS.map((section) => (
-          <section key={section}>
-            <PaperHeading icon={ITEM_ICON[section]}>{ITEM_LABEL[section].id}</PaperHeading>
-            <Points item={figures[section]} />
-          </section>
-        ))}
-      </div>
-
-      {figures[EXTRA_ITEM].points.length > 0 && (
-        <section className={styles.extra}>
-          <PaperHeading icon={ITEM_ICON[EXTRA_ITEM]}>{ITEM_LABEL[EXTRA_ITEM].id}</PaperHeading>
-          <Points item={figures[EXTRA_ITEM]} />
-        </section>
-      )}
+            )}
+          </>
+        }
+      />
     </Paper>
   );
 }

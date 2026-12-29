@@ -3,7 +3,7 @@ import { NO_POINTS } from "@/lib/labels";
 import type { LabelledPoint } from "@/lib/report/merged-points";
 import styles from "./merged-points.module.css";
 
-/** From this many points a full-width list goes in two columns. */
+/** From this many points a list goes in two columns when the page is full. */
 const TWO_COLUMNS_FROM = 6;
 
 /** Every point ends with who or when it is from: `Rak sepatu sudah dipasang (Auckland)`. */

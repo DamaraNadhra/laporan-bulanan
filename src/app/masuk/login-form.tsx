@@ -1,11 +1,13 @@
 "use client";
 
 import { useT } from "#use-t";
+import Link from "next/link";
 import { useActionState } from "react";
 import { PasswordField, TextField } from "@/components/ui/field";
+import { RequiredNote } from "@/components/ui/required";
 import { SubmitButton } from "@/components/ui/submit-button";
 import { Warning } from "@/components/ui/warning";
-import { RETURN_PARAM } from "@/lib/routes";
+import { RETURN_PARAM, routes, withReturn } from "@/lib/routes";
 import { logInAction } from "./actions";
 import styles from "./masuk.module.css";
 
@@ -15,6 +17,7 @@ export function LoginForm({ returnTo }: { returnTo: string | null }) {
   return (
     <form action={action} className={styles.form}>
       {returnTo && <input type="hidden" name={RETURN_PARAM} value={returnTo} />}
+      <RequiredNote />
       <TextField
         label={t("User ID atau nomor HP", "User ID or phone number")}
         name="login"
@@ -34,7 +37,9 @@ export function LoginForm({ returnTo }: { returnTo: string | null }) {
         </Warning>
       )}
       <SubmitButton pendingLabel={t("Sedang masuk", "Logging in")}>{t("Masuk", "Log in")}</SubmitButton>
-      <p className={styles.help}>{t("Lupa kata sandi? Minta admin mengaturnya ulang.", "Forgot your password? Ask admin to reset it.")}</p>
+      <Link className={styles.forgot} href={withReturn(routes.forgotPassword, returnTo)}>
+        {t("Lupa kata sandi?", "Forgot your password?")}
+      </Link>
     </form>
   );
 }

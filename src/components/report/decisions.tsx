@@ -8,6 +8,7 @@ import { changeReportAction, type PageAction } from "@/app/laporan/[kelompok]/[b
 import { Button } from "@/components/ui/button";
 import { heading } from "@/components/ui/direction";
 import { TextArea } from "@/components/ui/field";
+import { RequiredNote } from "@/components/ui/required";
 import { Sheet, SheetClose } from "@/components/ui/sheet";
 import { StatusButton } from "@/components/ui/status-button";
 import { Warning } from "@/components/ui/warning";
@@ -232,8 +233,10 @@ export function ReviewButtons({
         }
       >
         <div className={styles.stack}>
+          <RequiredNote />
           <TextArea
             label={t("Catatan", "Note")}
+            required
             value={note}
             onChange={(e) => setNote(e.target.value)}
             maxLength={500}

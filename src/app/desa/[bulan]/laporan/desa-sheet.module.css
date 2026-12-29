@@ -8,18 +8,10 @@
   border-block: 1px solid var(--line);
 }
 
-.two {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 2.4em;
-}
-
-@container paper (max-width: 700px) {
-  .two {
-    grid-template-columns: 1fr;
-  }
-
-  .two {
-    gap: 28px;
+/* Beside the number of people there. */
+@container paper (min-width: 860px) {
+  [data-fit="over"] .ruled {
+    padding: 0;
+    border: 0;
   }
 }

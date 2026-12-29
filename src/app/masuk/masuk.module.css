@@ -54,6 +54,44 @@
   color: var(--muted);
 }
 
+.forgot {
+  justify-self: center;
+  display: flex;
+  align-items: center;
+  min-height: 44px;
+  padding: 0 12px;
+  color: var(--deep);
+  font-weight: 700;
+  text-decoration: underline 2px var(--mid);
+  text-underline-offset: 4px;
+}
+
+.typed {
+  overflow-wrap: anywhere;
+}
+
+/* Room between the figures, so they can be compared one by one with the message. The last one has none behind it. */
+input.code {
+  min-height: 72px;
+  padding-inline: 0.7em 0.35em;
+  font-size: 2.25rem;
+  font-weight: 800;
+  letter-spacing: 0.35em;
+  text-align: center;
+}
+
+.nothing {
+  display: grid;
+  gap: 12px;
+  padding-top: 20px;
+  border-top: 1px solid var(--line);
+}
+
+.question {
+  font-size: var(--text-strong);
+  font-weight: 700;
+}
+
 @media (min-width: 800px) {
   .page {
     align-items: center;
@@ -67,15 +105,7 @@
     max-width: 460px;
   }
 
-  /* On the line of the logo on a phone, in the corner of a desktop. */
-.language {
-  position: absolute;
-  z-index: 1;
-  top: calc(22px + env(safe-area-inset-top, 0px));
-  right: 18px;
-}
-
-.intro {
+  .intro {
     padding: 0 0 28px;
   }
 

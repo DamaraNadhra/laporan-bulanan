@@ -1,11 +1,12 @@
-import { and, asc, eq, gt, lte, sql } from "drizzle-orm";
+import { and, asc, desc, eq, gt, inArray, lte, sql } from "drizzle-orm";
+import { tooLateToSend, writeCodeMessage } from "@/lib/auth/reset";
 import { kelompok, messageOutbox, settings, users } from "@/lib/db/schema";
 import type { Db } from "@/lib/db/types";
 import { printPageFor } from "@/lib/pdf";
 import { getSettings } from "@/lib/settings";
 import { SYDNEY } from "@/lib/time";
 import { makePdf, type Print } from "./attachment";
-import { hasPdf } from "./messages";
+import { AT_ONCE, goesAtOnce, hasPdf } from "./messages";
 import { hasAppUrl, stillApplies, type OutboxRow } from "./notices";
 import { nextSendTime } from "./schedule";
 import { NotSentError, type NotSentReason, type WhatsApp } from "./types";
@@ -20,7 +21,7 @@ const MAX_TRIES = 3;
 const LOCK = 7_310_142;
 
 /** Stored in `lastError`, shown through lib/whatsapp/log.ts. */
-export type OutboxNote = "not_connected" | Exclude<NotSentReason, "locked"> | "no_answer";
+export type OutboxNote = "not_connected" | "expired" | Exclude<NotSentReason, "locked"> | "no_answer";
 
 export interface DispatchOptions {
   now?: () => Date;
@@ -53,7 +54,7 @@ async function timeZoneOf(db: Db, row: OutboxRow) {
 type Next = { do: "send"; row: OutboxRow } | { do: "again" } | { do: "wait" } | { do: "stop" };
 
 /**
- * Decides about the oldest due message, one copy of the app at a time. A message to be sent is marked `unknown` before this
+ * Decides about the oldest due message, or a code that is waiting, one copy of the app at a time. A message to be sent is marked `unknown` before this
  * returns, so whatever happens afterwards it is never picked up a second time.
  */
 function takeNext(db: Db, connected: boolean, now: Date, gapMs: number): Promise<Next> {
@@ -63,9 +64,9 @@ function takeNext(db: Db, connected: boolean, now: Date, gapMs: number): Promise
     const [row] = await tx
       .select()
       .from(messageOutbox)
-      // Nobody can act on a message while the system is locked, so everything but a test waits until it opens.
-      .where(and(eq(messageOutbox.status, "pending"), lte(messageOutbox.sendAfter, now), systemLocked ? eq(messageOutbox.kind, "test") : undefined))
-      .orderBy(asc(messageOutbox.sendAfter), asc(messageOutbox.id))
+      // Nobody can act on a report while the system is locked, so messages about one wait until it opens.
+      .where(and(eq(messageOutbox.status, "pending"), lte(messageOutbox.sendAfter, now), systemLocked ? inArray(messageOutbox.kind, AT_ONCE) : undefined))
+      .orderBy(desc(eq(messageOutbox.kind, "reset_code")), asc(messageOutbox.sendAfter), asc(messageOutbox.id))
       .limit(1);
     if (!row) return { do: "stop" };
 
@@ -80,7 +81,11 @@ function takeNext(db: Db, connected: boolean, now: Date, gapMs: number): Promise
       return { do: "again" };
     }
 
-    const allowed = row.kind === "test" ? now : nextSendTime(now, await timeZoneOf(tx, row));
+    if (row.kind === "reset_code" && tooLateToSend(row.createdAt, now)) {
+      await set(tx, row.id, { status: "failed", lastError: "expired" satisfies OutboxNote });
+      return { do: "again" };
+    }
+    const allowed = goesAtOnce(row.kind) ? now : nextSendTime(now, await timeZoneOf(tx, row));
     if (now.getTime() - row.sendAfter.getTime() >= GIVE_UP_AFTER_MS) {
       await set(tx, row.id, { status: "failed", lastError: "not_connected" satisfies OutboxNote });
       return { do: "again" };
@@ -96,7 +101,8 @@ function takeNext(db: Db, connected: boolean, now: Date, gapMs: number): Promise
       .from(messageOutbox)
       .where(gt(messageOutbox.attemptedAt, new Date(now.getTime() - gapMs)))
       .limit(1);
-    if (recent) return { do: "wait" };
+    // Someone is waiting for a code. How many can go out is limited in lib/auth/reset.ts.
+    if (recent && row.kind !== "reset_code") return { do: "wait" };
 
     await set(tx, row.id, { status: "unknown", toPhone, attempts: row.attempts + 1, attemptedAt: now, lastError: null });
     return { do: "send", row: { ...row, toPhone, attempts: row.attempts + 1 } };
@@ -123,15 +129,25 @@ export async function dispatch(db: Db, whatsapp: WhatsApp, options: DispatchOpti
   }
 }
 
+/** A code is made right before it goes out, and is nowhere but in this text. */
+async function textOf(db: Db, row: OutboxRow, now: Date) {
+  if (row.kind !== "reset_code") return row.body;
+  const text = await writeCodeMessage(db, row, now);
+  if (text === null) throw new NotSentError("obsolete", "The code is not wanted any more");
+  return text;
+}
+
 async function send(db: Db, whatsapp: WhatsApp, row: OutboxRow, now: () => Date, print: Print) {
+  // The WhatsApp server can repeat the message in its error.
+  const reason = (error: unknown) => (row.kind === "reset_code" ? "(hidden)" : String(error));
   try {
     const { id } = hasPdf(row.kind)
       ? await whatsapp.sendFile(row.toPhone, row.body, () => makePdf(db, row, print))
-      : await whatsapp.sendText(row.toPhone, row.body);
+      : await whatsapp.sendText(row.toPhone, await textOf(db, row, now()));
     await set(db, row.id, { status: "sent", sentAt: now(), providerMessageId: id });
   } catch (error) {
     if (!(error instanceof NotSentError)) {
-      console.error(`WhatsApp message ${row.id}: no clear answer, it stays unknown.`, String(error));
+      console.error(`WhatsApp message ${row.id}: no clear answer, it stays unknown.`, reason(error));
       await set(db, row.id, { lastError: "no_answer" satisfies OutboxNote });
       return;
     }
@@ -143,7 +159,7 @@ async function send(db: Db, whatsapp: WhatsApp, row: OutboxRow, now: () => Date,
       await set(db, row.id, { status: "pending", attempts: row.attempts - 1 });
       return;
     }
-    console.error(`WhatsApp message ${row.id} was not sent:`, error.message);
+    console.error(`WhatsApp message ${row.id} was not sent (${error.reason}):`, reason(error));
     const again = (error.reason === "unreachable" || error.reason === "no_pdf") && row.attempts < MAX_TRIES;
     await set(db, row.id, {
       status: again ? "pending" : "failed",

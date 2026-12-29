@@ -5,7 +5,6 @@ import ts from "typescript";
 /** Made of these, a page is in Indonesian for everyone: the report, its PDF, and WhatsApp messages. */
 const INDONESIAN_ONLY = [
   "src/components/paper/",
-  "src/components/photos/photo-pages.tsx",
   "src/components/desa/desa-table.tsx",
   "src/app/laporan/[kelompok]/[bulan]/lembar/report-sheet.tsx",
   "src/app/laporan/[kelompok]/[bulan]/lembar/photo-pages.tsx",
@@ -26,6 +25,8 @@ const SILENT = /^(\w*Error|onlyIndonesian|console\.\w+|z\.\w+|sql|[\s\S]*\.(incl
 const HISTORY = /^(record|note|historyNote)$/;
 /** Attributes that are never read out or shown. */
 const SILENT_ATTRIBUTE = /^(className|href|src|type|name|key|id|d|style|sizes|autoComplete|autoCapitalize|autoCorrect|enterKeyHint|inputMode|accept|loading|decoding|role|rel|target|method|viewBox|transform|preserveAspectRatio|data-.*|aria-(live|current|labelledby|describedby|controls|haspopup)|points|stroke.*|fill.*|lang|dateTime|icon|tone|leftIcon|leadIcon)$/;
+/** Attributes that people read or hear, where even one small word counts: `placeholder="isi"`. */
+const READ_ATTRIBUTE = /^(placeholder|label|title|alt|hint|error|submit|pending|\w+Label|aria-(label|description|valuetext|roledescription|placeholder))$/;
 /** The same in both languages, and what stands for a name: `{nama ki}`. */
 const NAMES = /\b(Laporan Bulanan|WhatsApp|WAHA|User ID|Admin|PDF|QR|KI|KU|HP|FAQ|ID|EN|OK|Desa|Kelompok|Sydney \d)\b|\{[^{}]*\}/g;
 /** Words that only stand in Indonesian. */
@@ -66,9 +67,16 @@ export function looseTexts(file: string, source: string): LooseText[] {
     return below;
   };
 
+  let read = false;
   const visit = (node: ts.Node): void => {
     if (ts.isImportDeclaration(node) || ts.isExportDeclaration(node) || ts.isTypeNode(node) || ts.isInterfaceDeclaration(node) || ts.isTypeAliasDeclaration(node)) return;
     if (ts.isJsxAttribute(node) && SILENT_ATTRIBUTE.test(node.name.getText())) return;
+    if (ts.isJsxAttribute(node) && !read && READ_ATTRIBUTE.test(node.name.getText())) {
+      read = true;
+      ts.forEachChild(node, visit);
+      read = false;
+      return;
+    }
     if (ts.isTaggedTemplateExpression(node)) return;
     if (ts.isExpressionStatement(node) && ts.isStringLiteral(node.expression)) return; // "use client"
     if (ts.isPropertyDeclaration(node) && node.name.getText() === "name") return; // the name of an error
@@ -86,6 +94,7 @@ export function looseTexts(file: string, source: string): LooseText[] {
         return;
       }
       if (HISTORY.test(name)) return;
+      if (name.startsWith("console.")) return;
       if (SILENT.test(name)) return args.filter((a) => !written(a)).forEach(visit);
     }
     if (ts.isJsxText(node)) {
@@ -98,7 +107,7 @@ export function looseTexts(file: string, source: string): LooseText[] {
     if (ts.isCaseClause(node)) return node.statements.forEach(visit);
     if (ts.isStringLiteralLike(node) || ts.isTemplateExpression(node)) {
       const text = written(node) ?? "";
-      if (reads(text)) add(node, text, "loose");
+      if (reads(text) || (read && /\p{Ll}{2,}/u.test(words(text)))) add(node, text, "loose");
     }
     ts.forEachChild(node, visit);
   };

@@ -137,6 +137,9 @@ export async function messageState(db: Db, viewer: Viewer, key: string, now = ne
   return row ? { state: stateOf(row, false, now), note: row.lastError as OutboxNote | null } : null;
 }
 
+/** A code belongs to the browser that asked for it, so only that person can ask for another. */
+export const canSendAgain = (kind: string) => kind !== "reset_code";
+
 /**
  * Sends a failed message again, or one without a clear answer after admin has looked in WhatsApp. It becomes a new line in
  * the log, and only one: pressing twice, or two admins at once, still sends it once.
@@ -145,6 +148,7 @@ export async function sendAgain(db: Db, viewer: Viewer, id: number, now = new Da
   assertAllowed(canManageWhatsApp(viewer));
   const [row] = await db.select().from(messageOutbox).where(eq(messageOutbox.id, id));
   if (!row) throw new NotFoundError(both("Pesan tidak ditemukan.", "Message not found."));
+  if (!canSendAgain(row.kind)) throw new RuleError("code", both("Kode tidak bisa dikirim lagi dari sini. Orangnya meminta kode baru di halaman masuk.", "A code cannot be sent again from here. The person asks for a new one on the login page."));
   const state = stateOf(row, false, now);
   if (state !== "failed" && state !== "unknown") throw new RuleError("state", both("Hanya pesan yang gagal atau tidak pasti yang bisa dikirim lagi.", "Only a message that failed or is not certain can be sent again."));
   if (!(await getSettings(db)).whatsappSending) throw new RuleError("off", both("Pengiriman sedang mati. Nyalakan dulu, lalu kirim lagi.", "Sending is off. Turn it on first, then send again."));

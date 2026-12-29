@@ -10,7 +10,7 @@ Run `pnpm dev:local` to start (no Docker needed) and `pnpm check` before you pus
 | --- | --- |
 | `src/app/` | Pages, with their own `actions.ts` and `*.module.css` |
 | `src/components/ui/` | Base components, shown at `/komponen` in development |
-| `src/components/paper/` | A4 pages, the same on screen and in the PDF |
+| `src/components/paper/` | A4 landscape pages, the same on screen and in the PDF |
 | `src/lib/pdf-response.ts` | Any page made of `Paper` as a PDF download |
 | `src/components/report/` | The report page of one month, its form (`fill/`), and the queue that saves it |
 | `src/lib/permissions.ts` | Every rule about who may see or do what |
@@ -46,6 +46,7 @@ Run `pnpm dev:local` to start (no Docker needed) and `pnpm check` before you pus
 - Another kelompok's data answers 404, not 403. So does another desa's.
 - There can be several desa. A kelompok, a desa account and a notulen each belong to one. Put `desaScope()` in every list query with a desa column. Admin's lists hold every desa: use `listDesaReports` for the reports of one. Never write a desa's name in the code: the name and kelompok of one desa come from `getDesa` in `src/lib/data/desa.ts`.
 - Make links between desa pages with `link` from `src/app/desa/load.ts`, which keeps the desa admin chose (`?desa=desa-timur`, only when there are several).
+- Until the right code is typed, nothing about a forgotten password (`src/lib/auth/reset.ts`, `src/app/masuk/lupa-sandi/`) may tell whether the account exists: not the words, not the time it takes. The code itself goes in no log, error, address or stored message.
 - The system lock stops every change by anyone but admin. Start a function that changes reports, photos or notulen with `assertUnlocked()` from `src/lib/settings.ts`, and hide its button with `account.lock` or `lockFor()`. Reading never asks.
 - An account can be in use, blocked (`blockedAt`, temporary, keeps its user ID) or deregistered (`active` false, frees its user ID).
 

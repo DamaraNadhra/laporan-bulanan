@@ -16,6 +16,7 @@ describe("the app says everything in both languages", () => {
     expect(found(`const a = <Button>Simpan</Button>;`)).toEqual(["loose: Simpan"]);
     expect(found(`const a = <TextField label="Kata sandi" name="password" />;`)).toEqual(["loose: Kata sandi"]);
     expect(found(`const a = <button aria-label="Tutup" className="x" />;`)).toEqual(["loose: Tutup"]);
+    expect(found(`const a = <input placeholder={required ? "isi" : undefined} />;`)).toEqual(["loose: isi"]);
     expect(found(`const a = <p>{ok ? "Sudah masuk" : t("Belum", "Not yet")}</p>;`)).toEqual(["loose: Sudah masuk"]);
     expect(found("const a = `Masih ${n} hari lagi`;", "src/lib/a.ts")).toEqual(["loose: Masih … hari lagi"]);
     expect(found(`const LABEL = { draft: "Sedang diisi" };`, "src/lib/a.ts")).toEqual(["loose: Sedang diisi"]);

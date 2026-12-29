@@ -4,6 +4,7 @@ import { useT } from "#use-t";
 import { useActionState } from "react";
 import { ButtonLink } from "@/components/ui/button";
 import { PasswordField } from "@/components/ui/field";
+import { RequiredNote } from "@/components/ui/required";
 import { SubmitButton } from "@/components/ui/submit-button";
 import { Warning } from "@/components/ui/warning";
 import { RETURN_PARAM, routes } from "@/lib/routes";
@@ -26,6 +27,7 @@ export function PasswordForm({ canSkip, minLength, returnTo }: { canSkip: boolea
     <div className={styles.form}>
       <form action={action} className={styles.form}>
         {keepReturn}
+        <RequiredNote />
         <PasswordField label={t("Kata sandi sekarang", "Current password")} name="current" autoComplete="current-password" required />
         <PasswordField
           label={t("Kata sandi baru", "New password")}

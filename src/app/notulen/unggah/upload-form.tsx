@@ -10,6 +10,7 @@ import { ChoiceField } from "@/components/ui/choice-field";
 import { TextField } from "@/components/ui/field";
 import { Icon } from "@/components/ui/icons";
 import { MonthFields } from "@/components/ui/month-fields";
+import { RequiredMark, RequiredNote } from "@/components/ui/required";
 import { SelectField } from "@/components/ui/select-field";
 import { Warning } from "@/components/ui/warning";
 import type { NotulenType } from "@/lib/db/schema";
@@ -66,6 +67,7 @@ export function UploadForm({ now, desas }: { now: Month; desas: { id: number; na
 
   return (
     <form onSubmit={submit} method="post" className={styles.stack}>
+      <RequiredNote />
       {desas.length > 1 && (
         <SelectField
           label={t("Desa", "Desa")}
@@ -92,6 +94,7 @@ export function UploadForm({ now, desas }: { now: Month; desas: { id: number; na
       <div>
         <p className={styles.label} id="pdf-label">
           {t("Berkas PDF", "PDF file")}
+          <RequiredMark spoken />
         </p>
         <div className={clsx(styles.file, file && styles.chosen)}>
           <Icon name={file ? "file-text" : "upload"} size={26} />
@@ -104,6 +107,7 @@ export function UploadForm({ now, desas }: { now: Month; desas: { id: number; na
             name="file"
             accept="application/pdf,.pdf"
             aria-labelledby="pdf-label"
+            aria-invalid={tooBig}
             onChange={(e) => {
               setFile(e.target.files?.[0] ?? null);
               setError(null);

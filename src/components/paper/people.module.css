@@ -1,8 +1,6 @@
 .people {
   display: grid;
-  grid-template-columns: auto 1fr;
-  gap: 1em 2.8em;
-  align-items: center;
+  gap: 1em;
 }
 
 .total {
@@ -84,6 +82,7 @@
 .parts dd {
   font-size: 1.07em;
   font-weight: 700;
+  white-space: nowrap;
 }
 
 .detail {
@@ -92,27 +91,44 @@
   font-size: 0.94em;
 }
 
-/* A kelompok's fullest report: the three groups beside each other. */
-@container paper (min-width: 701px) {
-  [data-tight] .split .total strong {
-    font-size: 3.6em;
+/* A sheet: larger, and a kelompok's own report has the total beside the groups, because more follows below. */
+@container paper (min-width: 860px) {
+  .total strong {
+    font-size: 6.8em;
   }
 
-  [data-tight] .split .parts {
-    display: grid;
-    grid-template-columns: repeat(3, auto);
-    align-items: start;
-    column-gap: 2em;
+  .parts > div {
+    padding: 0.5em 0;
   }
 
-  [data-tight] .split .parts > div {
+  .split .parts > div {
+    padding: 0.3em 0;
+  }
+
+  .split {
+    grid-template-columns: auto minmax(0, 1fr);
+    gap: 2.4em;
+  }
+
+  .split .total {
+    display: block;
+  }
+
+  .split .total strong {
+    display: block;
+    font-size: 5.4em;
+  }
+
+  .split .total > span {
+    display: block;
+    margin-top: 0.3em;
+  }
+
+  [data-fit~="tight"] .total strong {
+    font-size: 4.2em;
+  }
+
+  [data-fit~="tight"] .parts > div {
     padding: 0.2em 0;
-    border: 0;
-  }
-}
-
-@container paper (max-width: 700px) {
-  .people {
-    grid-template-columns: 1fr;
   }
 }

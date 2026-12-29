@@ -4,3 +4,7 @@
   gap: 18px;
   max-width: 480px;
 }
+
+.form:not(:has(:required)) > [data-required-note] {
+  display: none;
+}

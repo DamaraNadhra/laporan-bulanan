@@ -60,7 +60,7 @@ export default async function SettingsPage() {
               >
                 <div className={styles.actions}>
                   <ActionForm action={setLockedAction.bind(null, true)} submit={t("Kunci sekarang", "Lock now")} pending={t("Sedang mengunci", "Locking")}>
-                    <TextField label={t("Alasan (boleh kosong)", "Reason (may be left empty)")} name="reason" hint={t("Dibaca semua orang.", "Everyone can read it.")} maxLength={200} autoComplete="off" />
+                    <TextField label={t("Alasan", "Reason")} optional name="reason" hint={t("Dibaca semua orang.", "Everyone can read it.")} maxLength={200} autoComplete="off" />
                   </ActionForm>
                   <SheetClose>
                     <Button tone="quiet">{t("Batal", "Cancel")}</Button>

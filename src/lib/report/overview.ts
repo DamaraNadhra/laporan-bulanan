@@ -1,4 +1,5 @@
 import { canDoReportAction, canEditReport, type Viewer } from "@/lib/permissions";
+import type { ReportEvent } from "@/lib/db/schema";
 import { formatDateTime, deadlineText, monthLabel, SYDNEY, type Month } from "@/lib/time";
 import { indonesian, type Translate } from "@/lib/language";
 import type { Progress } from "./progress";
@@ -80,12 +81,26 @@ export function reportTitle(r: Situation, viewer: Viewer, t: Translate = indones
       return isKi ? t("Laporan sudah Anda setujui", "You have approved the report") : t("Laporan sudah disetujui KI", "The KI has approved the report");
     case "returned":
       return isKi ? t("Laporan sedang diperbaiki", "The report is being fixed") : t("KI minta laporan diperbaiki", "The KI asks you to fix the report");
+    case "reopened":
+      return isKi ? t("Laporan belum dikirim ke Anda", "The report has not been sent to you yet") : t("Laporan dibuka lagi oleh admin", "Admin reopened the report");
     default:
       if (isKi) return t("Laporan belum dikirim ke Anda", "The report has not been sent to you yet");
       if (done === 0) return t(`Laporan ${month} belum diisi`, `The ${month} report is still empty`);
       if (!complete) return t(`Tinggal ${total - done} lagi, lalu kirim`, `Only ${total - done} to go, then send it`);
       return viewer.role === "penerobos" ? t("Semua terisi, tinggal kirim", "All filled in, ready to send") : t("Semua terisi, tunggu dikirim penerobos", "All filled in, the penerobos can send it");
   }
+}
+
+/** What a report that admin opened again still needs, and why. `events` is oldest first. */
+export function reopenedNotice(state: ReportState, events: Pick<ReportEvent, "type" | "fromStatus" | "note">[], t: Translate = indonesian) {
+  const last = state === "reopened" && events.findLast((e) => e.type === "reopened");
+  if (!last) return null;
+  const signed = last.fromStatus === "approved";
+  return {
+    title: signed ? t("Perlu dikirim dan ditandatangani lagi", "It has to be sent and signed again") : t("Perlu dikirim ke KI", "It has to be sent to the KI"),
+    text: signed ? t("Persetujuan KI yang lama sudah tidak berlaku.", "The earlier approval of the KI no longer counts.") : t("Setelah lengkap, laporan dikirim ke KI untuk ditandatangani.", "Once it is complete, send it to the KI to sign."),
+    reason: last.note,
+  };
 }
 
 /** The line below the title. */

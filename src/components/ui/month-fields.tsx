@@ -13,8 +13,8 @@ export function MonthFields({ year, month, years }: { year: number; month: numbe
   const t = useT();
   return (
     <div className={styles.pair}>
-      <SelectField label={t("Bulan", "Month")} name="month" defaultValue={String(month)} options={monthOptions(t)} />
-      <SelectField label={t("Tahun", "Year")} name="year" defaultValue={String(year)} options={years.map((y) => ({ value: String(y), label: String(y) }))} />
+      <SelectField label={t("Bulan", "Month")} name="month" defaultValue={String(month)} required options={monthOptions(t)} />
+      <SelectField label={t("Tahun", "Year")} name="year" defaultValue={String(year)} required options={years.map((y) => ({ value: String(y), label: String(y) }))} />
     </div>
   );
 }

@@ -9,6 +9,7 @@ import { dispatch } from "@/lib/whatsapp/dispatch";
 import { countMessages, listMessages, listWithoutPhone, queueTest, sendAgain } from "@/lib/whatsapp/log";
 import { queueReminders } from "@/lib/whatsapp/notices";
 import { reviewLinkSent, reviewLinkWorks } from "@/lib/whatsapp/review-link";
+import { asRead, messages } from "@/lib/whatsapp/messages";
 import { nextSendTime, reminderTime } from "@/lib/whatsapp/schedule";
 import { WahaClient } from "@/lib/whatsapp/waha";
 import { COMPLETE, SIGNATURE, testWorld } from "./helpers";
@@ -396,6 +397,15 @@ describe("the admin page", () => {
     expect((await outbox()).map((r) => [r.toPhone, r.status])).toEqual([[PHONES.penerobos, "logged"]]);
     expect(waha.sent).toEqual([]);
     await expect(queueTest(w.db, w.admin, { ...test, phone: "bukan nomor" })).rejects.toMatchObject({ code: "phone" });
+  });
+
+  it("shows the closing line without its marks, and leaves other underscores alone", () => {
+    const sent = messages.returned({ kelompok: "Satu", month: "Maret 2027", link: "http://localhost/laporan" }, "Lihat _berkas_satu_");
+    const { text, closing } = asRead(sent);
+    expect(closing).toBe("Pesan otomatis dari Laporan Bulanan. Tidak perlu dibalas.");
+    expect(sent).toBe(`${text}\n\n_${closing}_`);
+    expect(text).toContain("Lihat _berkas_satu_");
+    expect(asRead("Tanpa penutup")).toEqual({ text: "Tanpa penutup", closing: null });
   });
 });
 

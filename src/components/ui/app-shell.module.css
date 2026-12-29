@@ -94,6 +94,7 @@ html:has(.pinned) {
   gap: 12px;
   padding-block: 22px;
   color: var(--paper);
+  --required: #ff9f94;
 }
 
 .head {

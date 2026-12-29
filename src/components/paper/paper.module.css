@@ -1,6 +1,9 @@
-/* A4 at 210mm wide. The phone layout is at the end; parts of a page use `@container paper` for theirs. */
+/*
+ * A4 landscape, 297mm wide, laid out like a slide. A window under 972px leaves less than 860px for the page: there it is
+ * one readable column. Parts of a page use `@container paper (max-width: 859px)` for theirs.
+ */
 @page {
-  size: A4;
+  size: A4 landscape;
   margin: 0;
 }
 
@@ -23,6 +26,7 @@
 
 .papers {
   display: grid;
+  grid-template-columns: minmax(0, 297mm);
   justify-content: center;
   gap: 32px;
 }
@@ -37,12 +41,12 @@
   position: relative;
   display: flex;
   flex-direction: column;
-  width: 210mm;
-  min-height: 296.8mm;
+  width: 100%;
+  min-height: 209.8mm;
   overflow: hidden;
   background: var(--paper);
   color: var(--ink);
-  font-size: calc(15px * var(--scale));
+  font-size: calc(18px * var(--scale));
   line-height: 1.4;
   overflow-wrap: anywhere;
   print-color-adjust: exact;
@@ -50,29 +54,42 @@
 }
 
 .page[data-paper="measuring"] {
+  width: 297mm;
   min-height: 0;
 }
 
+/* The title and what it says on the left, the month and our name on the right. */
 .header {
-  padding: 2.2em 56px 1.8em;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto auto;
+  gap: 0.35em 1em;
+  align-items: baseline;
+  padding: 1.35em 48px 1.2em;
   background: var(--deep);
   color: var(--paper);
 }
 
 .top {
-  display: flex;
-  align-items: center;
-  gap: 1em;
-  font-size: 1.13em;
+  display: contents;
 }
 
 .top img {
-  height: 1.9em;
+  grid-area: 2 / 3;
+  justify-self: end;
+  align-self: center;
   width: auto;
-  margin-right: auto;
+  height: 1.5em;
+}
+
+.month {
+  grid-area: 1 / 3;
+  justify-self: end;
+  font-size: 1.35em;
 }
 
 .draft {
+  grid-area: 1 / 2;
+  align-self: center;
   padding: 0.15em 0.7em;
   border-radius: 999px;
   background: var(--danger-tint);
@@ -80,39 +97,52 @@
   font-size: 0.88em;
 }
 
-.titleLarge {
-  margin: 0.36em 0 0.2em;
-  font-size: 4em;
+.titleLarge,
+.title {
+  grid-area: 1 / 1;
+  font-size: 2.7em;
   font-weight: 800;
   line-height: 1;
-  letter-spacing: -0.03em;
+  letter-spacing: -0.025em;
 }
 
 .title {
-  margin: 0.5em 0 0.15em;
-  font-size: 2.6em;
-  font-weight: 800;
-  line-height: 1.05;
-  letter-spacing: -0.02em;
+  font-size: 2.1em;
+}
+
+.title:last-child {
+  grid-row: 1 / span 2;
+  align-self: center;
 }
 
 .lead {
-  max-width: 34em;
+  grid-area: 2 / 1 / auto / span 2;
   color: var(--on-deep);
-  font-size: 1.33em;
+  font-size: 1.05em;
 }
 
 .body {
   display: flex;
   flex: 1;
   flex-direction: column;
-  gap: 1.6em;
-  padding: 1.75em 56px 1.2em;
+  gap: 1.3em;
+  padding: 1.4em 48px 1em;
 }
 
-/* The one-page report fills its page. */
-.spread {
-  justify-content: space-between;
+/* Figures on the left, points on the right. `FitPage` moves the line between them to where the text can be largest. */
+.halves {
+  --space: 3em;
+  display: grid;
+  flex: 1;
+  grid-template-columns: calc(var(--split, 0.48) * (100% - var(--space))) minmax(0, 1fr);
+  column-gap: var(--space);
+}
+
+.half {
+  display: flex;
+  flex-direction: column;
+  gap: 1.3em;
+  min-width: 0;
 }
 
 .footer {
@@ -120,11 +150,11 @@
   align-items: end;
   justify-content: space-between;
   gap: 2em;
-  margin: 0 56px;
-  padding: 0.7em 0 1.8em;
+  margin: 0 48px;
+  padding: 0.6em 0 1.1em;
   border-top: 1px solid var(--line);
   color: var(--muted);
-  font-size: 0.87em;
+  font-size: 0.8em;
 }
 
 .footer > * {
@@ -144,7 +174,7 @@
   gap: 0.4em;
   margin-bottom: 0.4em;
   color: var(--deep);
-  font-size: 1.27em;
+  font-size: 1.2em;
   font-weight: 800;
   line-height: 1.2;
 }
@@ -186,29 +216,92 @@
   font-weight: 700;
 }
 
-/* A page whose smallest text is still too much. Only while it has its A4 width: on a phone nothing has to fit. */
-@container paper (min-width: 701px) {
-  .page[data-tight] .header {
-    padding: 1em 40px 0.9em;
+/* Much to say: less white space, and more room for the points, in two columns. Only while it is a sheet: on a phone nothing has to fit. */
+@container paper (min-width: 860px) {
+  .page[data-fit~="tight"] .header {
+    padding: 0.9em 36px 0.8em;
   }
 
-  .page[data-tight] .titleLarge {
-    margin-top: 0.2em;
-    font-size: 2.6em;
+  .page[data-fit~="tight"] .titleLarge {
+    font-size: 2.1em;
   }
 
-  .page[data-tight] .lead {
-    max-width: none;
+  .page[data-fit~="tight"] .body {
+    gap: 0.9em;
+    padding: 1em 36px 0.6em;
   }
 
-  .page[data-tight] .body {
-    gap: 0.75em;
-    padding: 1em 40px 0.6em;
+  .page[data-fit~="tight"] .halves {
+    --space: 2.2em;
   }
 
-  .page[data-tight] .footer {
-    margin-inline: 40px;
-    padding-block: 0.5em 1em;
+  /* There is room for larger points, because the figures take more height. */
+  .page:not([data-fit~="columns"], [data-fit~="flow"]) .points {
+    font-size: 1.1em;
+  }
+
+  .page[data-fit~="columns"] .points {
+    display: block;
+    columns: 2 17em;
+    column-gap: 2em;
+  }
+
+  /* The fullest report: three columns of text, still with the figures first. */
+  .page[data-fit~="flow"] .halves {
+    display: block;
+    columns: 3;
+    column-gap: 2.2em;
+    line-height: 1.34;
+  }
+
+  .page[data-fit~="flow"] .half,
+  .page[data-fit~="flow"] .points {
+    display: block;
+  }
+
+  .page[data-fit~="flow"] .half > * + *,
+  .page[data-fit~="flow"] .half + .half {
+    margin-top: 0.9em;
+  }
+
+  .page[data-fit~="columns"] .points li,
+  .page[data-fit~="flow"] .points li {
+    break-inside: avoid;
+  }
+
+  .page[data-fit~="columns"] .points li + li,
+  .page[data-fit~="flow"] .points li + li {
+    margin-top: 0.35em;
+  }
+
+  .page[data-fit~="tight"] .half {
+    gap: 0.9em;
+  }
+
+  .page[data-fit~="tight"] .footer {
+    margin-inline: 36px;
+    padding-block: 0.45em 0.8em;
+  }
+
+  /* More than one page: the figures first, over the whole width, then the points. */
+  .page[data-fit="over"] .halves,
+  .page[data-fit="over"] .half + .half {
+    display: block;
+  }
+
+  .page[data-fit="over"] .half:first-child {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 1.5em 3em;
+  }
+
+  .page[data-fit="over"] .half:first-child > :nth-child(n + 3) {
+    grid-column: 1 / -1;
+  }
+
+  .page[data-fit="over"] .half + .half,
+  .page[data-fit="over"] .half + .half > * + * {
+    margin-top: 1.5em;
   }
 }
 
@@ -220,7 +313,7 @@
   place-items: center;
   overflow: hidden;
   color: var(--danger);
-  font-size: 58px;
+  font-size: 64px;
   font-weight: 800;
   line-height: 1;
   white-space: nowrap;
@@ -229,7 +322,7 @@
 }
 
 .watermark span {
-  transform: rotate(-52deg);
+  transform: rotate(-30deg);
 }
 
 .watermark span + span {
@@ -237,40 +330,27 @@
 }
 
 @media print {
-  .language {
-  display: flex;
-  gap: 10px;
-  max-width: 60ch;
-  margin: 0 auto 16px;
-}
-
-.language svg {
-  flex: none;
-}
-
-@media print {
-  .language {
-    display: none;
-  }
-}
-
-.papers {
+  .papers {
     display: block;
+  }
+
+  .page {
+    width: 297mm;
   }
 
   /* A page too full to fit goes on to the next, with the same space at its edges. Only plain blocks break well. */
-  .page[data-over],
-  .page[data-over] .body {
+  .page[data-fit="over"],
+  .page[data-fit="over"] .body {
     display: block;
   }
 
-  .page[data-over] .body {
+  .page[data-fit="over"] .body {
     -webkit-box-decoration-break: clone;
     box-decoration-break: clone;
   }
 
-  .page[data-over] .body > * + * {
-    margin-top: 1.6em;
+  .page[data-fit="over"] .body > * + * {
+    margin-top: 1.5em;
   }
 
   .page + .page {
@@ -285,25 +365,17 @@
   }
 }
 
-@media screen and (max-width: 859px) {
-  .language {
-  display: flex;
-  gap: 10px;
-  max-width: 60ch;
-  margin: 0 auto 16px;
-}
-
-.language svg {
-  flex: none;
-}
-
-@media print {
-  .language {
-    display: none;
+/* A window too narrow for the whole sheet: the sheet becomes smaller, text and all, down to 12px. 130px is the space beside it. */
+@media screen and (min-width: 972px) and (max-width: 1252px) {
+  .page:not([data-paper="measuring"]) {
+    --width: calc(100vw - 130px);
+    min-height: calc(var(--width) * 210 / 297);
+    font-size: max(var(--width) * 18 / 1123 * var(--scale), min(12px, 18px * var(--scale)));
   }
 }
 
-.papers {
+@media screen and (max-width: 971px) {
+  .papers {
     display: block;
   }
 
@@ -318,11 +390,23 @@
   }
 
   .page:not([data-paper="measuring"]) .header {
+    display: block;
     padding: 20px 20px 22px;
   }
 
   .page:not([data-paper="measuring"]) .top {
+    display: flex;
     flex-wrap: wrap;
+    align-items: center;
+    gap: 1em;
+  }
+
+  .page:not([data-paper="measuring"]) .top img {
+    height: 1.9em;
+    margin-right: auto;
+  }
+
+  .page:not([data-paper="measuring"]) .month {
     font-size: 1rem;
   }
 
@@ -346,6 +430,11 @@
   .page:not([data-paper="measuring"]) .body {
     gap: 28px;
     padding: 24px 20px;
+  }
+
+  .page:not([data-paper="measuring"]) .halves,
+  .page:not([data-paper="measuring"]) .half {
+    display: contents;
   }
 
   .page:not([data-paper="measuring"]) .footer {

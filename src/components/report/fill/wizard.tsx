@@ -9,6 +9,7 @@ import { AppShell } from "@/components/ui/app-shell";
 import { Button } from "@/components/ui/button";
 import { heading } from "@/components/ui/direction";
 import { Icon, ITEM_ICON } from "@/components/ui/icons";
+import { RequiredText } from "@/components/ui/required";
 import { StatusButton } from "@/components/ui/status-button";
 import { Warning } from "@/components/ui/warning";
 import { FIGURE_LABEL, ITEM_LABEL, NO_POINTS } from "@/lib/labels";
@@ -26,7 +27,7 @@ import { useSaveQueue, type ReportName } from "../use-save-queue";
 import { Conflict } from "./conflict";
 import type { FormProps } from "./form";
 import { AbsensiPanel, AbsensiSum, BigPercent, InfaqPanel, SensusHero, SensusPanel, TotalField } from "./number-steps";
-import { PointsPanel } from "./points-panel";
+import { POINTS_RULE, PointsPanel } from "./points-panel";
 import styles from "./fill.module.css";
 
 const POINTS = {
@@ -239,6 +240,16 @@ export function FillWizard({
   );
 }
 
+/** An empty figure is not a zero, so someone without balita has to know what to type. */
+function ZeroCounts() {
+  const t = useT();
+  return (
+    <>
+      <RequiredText />. {t("Tulis 0 kalau tidak ada.", "Write 0 if there are none.")}
+    </>
+  );
+}
+
 /** The words and fields of one item. */
 function content(item: ItemKey, form: FormProps, monthLabel: string, t: Translate) {
   const { figures } = form;
@@ -248,6 +259,7 @@ function content(item: ItemKey, form: FormProps, monthLabel: string, t: Translat
         right: <AbsensiSum form={form} />,
         pinned: true,
         title: t(`Bagaimana kehadiran ${monthLabel}?`, `How was attendance in ${monthLabel}?`),
+        lead: <ZeroCounts />,
         aside: <TotalField form={form} field="totalJamaah" />,
         panel: <AbsensiPanel form={form} />,
       };
@@ -257,6 +269,8 @@ function content(item: ItemKey, form: FormProps, monthLabel: string, t: Translat
         right: monthLabel,
         top: <TotalField form={form} field="wajibInfaq" />,
         title,
+        required: true,
+        lead: <RequiredText />,
         hero: <BigPercent form={form} question={title} />,
         panel: <InfaqPanel form={form} />,
       };
@@ -265,6 +279,7 @@ function content(item: ItemKey, form: FormProps, monthLabel: string, t: Translat
       return {
         right: monthLabel,
         title: t("Ada berapa jamaah sekarang?", "How many members are there now?"),
+        lead: <ZeroCounts />,
         hero: <SensusHero form={form} />,
         panel: <SensusPanel form={form} />,
       };
@@ -274,14 +289,28 @@ function content(item: ItemKey, form: FormProps, monthLabel: string, t: Translat
       return {
         right: value.none ? t(NO_POINTS) : `${value.points.length}/${MAX_BULLETS}\u00a0${t("poin", "points")}`,
         title: t(POINTS[item].title),
+        required: item !== EXTRA_ITEM,
         lead:
           item === EXTRA_ITEM
             ? t("Tulis jawabannya di sini, satu kalimat per poin. Kosongkan saja kalau tidak ada.", "Write the answers here, one sentence per point. Leave it empty if there are none.")
-            : t("Satu kalimat per poin. Tekan Enter untuk poin baru.", "One sentence per point. Press Enter for a new point."),
+            : (
+                <>
+                  <span id={POINTS_RULE}>
+                    <RequiredText />: {t(`minimal satu poin, atau centang “${NO_POINTS.id}”.`, `at least one point, or tick “${NO_POINTS.en}”.`)}
+                  </span>{" "}
+                  {t("Satu kalimat per poin. Tekan Enter untuk poin baru.", "One sentence per point. Press Enter for a new point.")}
+                </>
+              ),
         panel: (
           <div className={styles.panel}>
             {form.notices}
-            <PointsPanel key={item} value={value} onChange={(v) => form.set(item, v)} noneLabel={none && t(none)} />
+            <PointsPanel
+              key={item}
+              value={value}
+              onChange={(v) => form.set(item, v)}
+              noneLabel={none && t(none)}
+              todo={item !== EXTRA_ITEM && !isItemDone(figures, item)}
+            />
           </div>
         ),
       };

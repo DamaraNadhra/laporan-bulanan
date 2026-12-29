@@ -4,6 +4,7 @@ import { useT } from "#use-t";
 import { both, onlyIndonesian } from "@/lib/language";
 import { useId, useState } from "react";
 import { Icon } from "@/components/ui/icons";
+import { OptionalMark } from "@/components/ui/required";
 import { tidy } from "@/lib/report/edit";
 import styles from "./fill.module.css";
 
@@ -50,7 +51,10 @@ export function RemarksField({
     <div>
       <label className={styles.remarksLabel} htmlFor={id}>
         <Icon name="message-square-text" size={20} />
-        {asked ? t("Kalau sudah benar, apa sebabnya?", "If it is right, what is the reason?") : t("Catatan, kalau perlu", "Note, if needed")}
+        <span>
+          {asked ? t("Kalau sudah benar, apa sebabnya?", "If it is right, what is the reason?") : t("Catatan", "Note")}
+          <OptionalMark />
+        </span>
       </label>
       {withReasons && asked && (
         <div className={styles.chips}>

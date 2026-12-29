@@ -13,12 +13,13 @@ Every page is a dark green ground with a bar and one plain-language title, and a
 | `--ink`, `--muted` | `#17211d`, `#4b5f56` | Text, secondary text |
 | `--on-deep` | `#d4e4dc` | Secondary text on green |
 | `--line`, `--tint` | `#d4e4dc`, `#e0ece6` | Dividers; bar tracks and chosen chips |
-| `--danger`, `--danger-tint` | `#b3261e`, `#fcebe9` | Unfinished, or failed |
+| `--danger`, `--danger-tint` | `#b3261e`, `#fcebe9` | Unfinished, or failed; the asterisk of a required field, `#ff9f94` on green (`--required`) |
+| `--todo`, `--todo-tint` | `#1d5a9e`, `#e3effc` | An empty field that must be filled in. Never for a mistake |
 | `--warn`, `--warn-tint` | `#7a4a00`, `#ffefcf` | "Coba cek lagi", which never blocks |
 | `--radius-small` / `-control` / `-panel` | 12 / 16 / 28px | Small inputs; buttons, fields and cards; panel and sheets |
 | `--gutter` | 24px, 56px from 800px wide | Side space |
 
-Red and amber carry meaning only. Say the same thing in words or with an icon too, never by colour alone.
+Red, amber and blue carry meaning only. Say the same thing in words or with an icon too, never by colour alone.
 
 ## Type
 
@@ -32,14 +33,33 @@ Atkinson Hyperlegible Next, self-hosted, with tabular figures. Titles are 800 we
 - `Sheet` slides up on a phone and is a centred dialog from 800px. Use it for a short decision, not for a form step.
 - The next step is one full-width button at the bottom of the screen.
 - Lists that lead somewhere are `Rows`. A finished action answers with `Notice`, next to the button that did it.
+- A field with `required` has a red asterisk behind its label and is blue while it is empty; both come with the field. One that may stay empty says "(boleh dikosongkan)" (`optional`). A form starts with "* wajib diisi": `ActionForm` adds it by itself, any other form uses `RequiredNote`.
 - `ActionForm` keeps what was typed when something is wrong, and says so above its button.
+- A code from a message is one field with wide figures, not six boxes, so a phone can fill it in and pasting works.
 - Touch targets are at least 44px.
 - `LanguageButton` stands at the top right of every page, before the account button. It shows the language in use, as a flag and as ID or EN: a flag alone is not clear to everyone. One tap changes it. The button answers at once and the page follows as a whole, in place and without an entrance: what is typed, open or scrolled stays.
 - The bar of a phone holds the place, the month and two buttons, so the month is short there ("Des 2026", `BarMonth`). When it is still too full, the month goes on two lines before the name of the place does.
 
 ## A4 pages (`src/components/paper`)
 
-`Paper` is one A4 page with a green header, used by the one-page report and the desa report. Sizes inside are in `em`, because a full page shrinks all its text together until it fits (15px down to 10px). On a phone a page becomes one readable column; parts use `@container paper` for that. `People` opens the one-page report of a kelompok and of the desa, as in the client's own report: the total large, with a bar of dewasa, generus and balita. A kelompok's also names the men and women among the adults (`split`). `KelancaranFigures` follow, with the same percentages as the rest of the page and their headcounts. When the smallest text is still too much, the page also gives up white space (`data-tight`). A report the KI has not approved gets the draft mark across the page and in the header. An approved monthly report of a kelompok ends with his signature above his name and the date; on a full page the name and date share a line. Desa reports and reports over several months have none, and neither does a report approved before there were signatures.
+Every report is A4 landscape and laid out like a slide, because the client asked for a page as in PowerPoint: the figures on the left, the points below each other on the right (`Halves`). It is still a PDF, and it is the only format.
+
+`Paper` is one such page: a green band with the title and what it says on the left, the month and our name on the right. Sizes inside are in `em`, because the text of a page is made as large as fits (`FitPage`, from 18px down). It tries these in order, and moves the line between the two halves to where the text can be largest:
+
+1. as drawn, down to 15px;
+2. with less white space, down to 14px (`tight`);
+3. with the points in two columns, down to 12px (`columns`);
+4. as three columns of text, down to 9.5px (`flow`), for the fullest report of a kelompok, which has to stay on one page.
+
+A desa report and a report over several months do not go below 12px. When that is too much, they go on to a next page at 13px (`over`): the figures first, over the whole width, then the points in rows of two. An ordinary report of a kelompok has text of about 15px, which is 11 pt on paper.
+
+Below 972px of window a page becomes one readable column, as on a phone; parts use `@container paper (max-width: 859px)` for that. Up to 1252px the sheet is there, smaller as a whole. Printing always gives the sheet, from a phone too.
+
+`People` opens the report of a kelompok and of the desa, as in the client's own report: the total large, with a bar of dewasa, generus and balita. A kelompok's also names the men and women among the adults (`split`) and puts them beside the total. `KelancaranFigures` follow, a line each with the percentage at its end, the same percentages as the rest of the page. The four bars of absensi stand below each other, so they can be compared.
+
+A report the KI has not approved gets the draft mark across the page and in the header. An approved monthly report of a kelompok has his signature at the bottom of the right half, above his name and the date. Desa reports and reports over several months have none, and neither does a report approved before there were signatures.
+
+Photos come four to a page, in one row when they are upright and in two when they are wide. The photos of a row are equally high.
 
 ## Desa pages
 
@@ -47,12 +67,13 @@ Atkinson Hyperlegible Next, self-hosted, with tabular figures. Titles are 800 we
 
 `DesaBoard` is prototype B's combined sheet: a column for every kelompok, the desa total at the end. A kelompok's column is tinted and holds figures once its KI has approved; until then it says "Terisi" or, in red, "Belum" for every item. Eight kelompok fit at 1280px. On anything narrower the sheet scrolls sideways, and the names of the rows stay.
 
-The desa report has two forms. `DesaSheet` is the whole desa on one page: people, kelancaran, and the points of all kelompok in one list, each ending in where it is from. Its text stops shrinking at 12px and then goes on to a next page. `DesaReport` has a page for every item. Its `DesaTable` puts kelompok below each other with the total in green; without room for the columns, each kelompok becomes a block with a label at every figure. "Laporan lainnya" is on all of these only when an approved report has it.
+The desa report has two forms. `DesaSheet` is the whole desa on one page: people, kelancaran, and the points of all kelompok in one list, each ending in where it is from. `DesaReport` has a page for every item. Its `DesaTable` puts kelompok below each other with the total in green; without room for the columns, each kelompok becomes a block with a label at every figure. "Laporan lainnya" is on all of these only when an approved report has it.
 
 ## Filling in a report
 
 - One item per screen, each figure beside its headcount. All of them run in the browser, so they work without a connection.
 - Absensi asks for its total and four percentages together, as the client chose from prototype C. Each percentage has a bar with a mark where last month stood. The sum stays in sight in the bar at the top (`pinned`), amber when it is off.
+- Every figure is required: an empty one is blue and says "isi", and keeps its size when it is filled in. It turns red only after someone presses "Simpan" without it. A list of points is blue until it has a point or its "Belum ada" tick.
 - Warnings, a clash and empty fields appear below the numbers, so nothing moves under someone's fingers. A row says in words that it is empty or was changed elsewhere.
 - A phone keyboard can leave less than 200px. The field, its headcount and the sum must fit in that, so below 480px of height the button at the bottom scrolls along. Try it on a phone or an emulator: a small browser window has no keyboard.
 - Next to a figure stands last month's, and last year's once there is one: "Februari 76%, turun 28 poin".
@@ -67,7 +88,7 @@ The desa report has two forms. `DesaSheet` is the whole desa on one page: people
 ## Choosing a period
 
 - On a report page the month in the green bar opens `PeriodPicker`: a month, a quarter, a semester, since January, or two months of one's own. Every choice is a link and says how many of its months are approved.
-- A report over several months has absensi, infaq, sensus and three lists of points, in that order. Its header says which months are missing, and every remark and point names its month. Absensi and infaq are sums, so they read `240 dari 400`, never `240 orang`, with a line that says so (`sumNote`). When the text does not fit on one page, the three lists go below each other in two columns. "Laporan lainnya" comes last, only when an approved month has it.
+- A report over several months has absensi, infaq, sensus and three lists of points, in that order. Its header says which months are missing, and every remark and point names its month. Absensi and infaq are sums, so they read `240 dari 400`, never `240 orang`, with a line that says so (`sumNote`). On the sheet the graphs and the lists are on the right. "Laporan lainnya" comes last, only when an approved month has it.
 
 ## Graphs (`src/components/graph`)
 

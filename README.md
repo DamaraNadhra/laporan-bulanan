@@ -63,7 +63,7 @@ While `pnpm dev:local` runs, http://localhost:3100/komponen shows every base com
 
 ## PDFs
 
-"Unduh PDF" opens the page people see in headless Chromium, with their own session, and prints it to A4. A PDF that goes out by WhatsApp is made the same way for its receiver, with a pass instead of a session: see [docs/whatsapp.md](docs/whatsapp.md). On your own computer this uses the installed Google Chrome; `CHROMIUM_PATH` picks another one. The Docker image contains Chromium. Two PDFs are made at a time, so allow about 1 GB of memory for the app. `scripts/check-pdf.sh` downloads and checks real PDFs from the running containers, and CI keeps them as the `pdf` artifact.
+"Unduh PDF" opens the page people see in headless Chromium, with their own session, and prints it to A4 landscape. A PDF that goes out by WhatsApp is made the same way for its receiver, with a pass instead of a session: see [docs/whatsapp.md](docs/whatsapp.md). On your own computer this uses the installed Google Chrome; `CHROMIUM_PATH` picks another one. The Docker image contains Chromium. Two PDFs are made at a time, so allow about 1 GB of memory for the app. `scripts/check-pdf.sh` downloads and checks real PDFs from the running containers, and CI keeps them as the `pdf` artifact.
 
 ## On a server
 

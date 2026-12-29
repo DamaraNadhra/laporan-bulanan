@@ -17,6 +17,8 @@ export const KIND_LABEL: Record<NoticeKind, Text> = {
   remind_ki_copy: both("Tembusan pengingat untuk KI", "Copy of the reminder for the KI"),
   remind_ki_waiting: both("Pengingat KI, sudah 24 jam", "KI reminder, after 24 hours"),
   remind_ki_deadline: both("Pengingat KI, hari terakhir", "KI reminder, last day"),
+  reset_code: both("Kode untuk kata sandi baru", "Code for a new password"),
+  password_changed: both("Kabar kata sandi diganti", "Notice that a password was changed"),
   test: both("Pesan uji", "Test message"),
 };
 
@@ -33,7 +35,8 @@ export const MESSAGE_STATE: Record<MessageState, { label: Text; tone: TagTone }>
 
 /** Why, and what to do about it. */
 export const NOTE_TEXT: Record<OutboxNote, Text> = {
-  obsolete: both("Laporan atau akunnya sudah berubah sebelum pesan ini sempat dikirim.", "The report or the account changed before this message could go out."),
+  obsolete: both("Laporan, akun, atau kodenya sudah berubah sebelum pesan ini sempat dikirim.", "The report, the account or the code changed before this message could go out."),
+  expired: both("Kodenya tidak sempat dikirim selama masih berlaku, jadi dibatalkan. Orangnya bisa meminta kode baru.", "The code could not be sent while it was still valid, so it was cancelled. The person can ask for a new one."),
   no_pdf: both("PDF-nya tidak bisa dibuat.", "The PDF could not be made."),
   not_connected: both("WhatsApp tidak tersambung selama sehari.", "WhatsApp was not connected for a day."),
   no_whatsapp: both("Nomor ini tidak terdaftar di WhatsApp. Perbaiki nomor di akunnya.", "This number is not on WhatsApp. Correct the number in the account."),

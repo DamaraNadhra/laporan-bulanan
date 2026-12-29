@@ -252,6 +252,17 @@
   transition: border-color 160ms ease;
 }
 
+.panel[data-todo] .point,
+.panel[data-todo] .box {
+  border-color: var(--todo);
+  background: var(--todo-tint);
+}
+
+.panel[data-todo] .grow textarea::placeholder {
+  color: var(--todo);
+  opacity: 1;
+}
+
 .point:focus-within {
   border-color: var(--deep);
 }
@@ -419,7 +430,7 @@
   .rowLine {
     display: grid;
     grid-template-columns: 1fr auto auto;
-    gap: 4px 6px;
+    gap: 4px;
   }
 
   .rowLine > span {
@@ -436,6 +447,7 @@
 
   .rowLabel strong {
     grid-area: 1 / 1;
+    font-size: var(--text-strong);
   }
 
   .rowLabel + * {

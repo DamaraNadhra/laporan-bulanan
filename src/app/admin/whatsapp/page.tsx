@@ -16,8 +16,8 @@ import { getSettings } from "@/lib/settings";
 import { formatDateTime, SYDNEY } from "@/lib/time";
 import { getWhatsApp } from "@/lib/whatsapp/client";
 import { FILTER_LABEL, KIND_LABEL, MESSAGE_STATE, NOTE_TEXT } from "@/lib/whatsapp/labels";
-import { hasPdf } from "@/lib/whatsapp/messages";
-import { countMessages, FILTERS, listMessages, listWithoutPhone, type LogFilter } from "@/lib/whatsapp/log";
+import { asRead, hasPdf } from "@/lib/whatsapp/messages";
+import { canSendAgain, countMessages, FILTERS, listMessages, listWithoutPhone, type LogFilter } from "@/lib/whatsapp/log";
 import { hasAppUrl } from "@/lib/whatsapp/notices";
 import type { ConnectionState } from "@/lib/whatsapp/types";
 import { ConnectionPanel } from "./connection-panel";
@@ -32,6 +32,21 @@ function heading(state: ConnectionState, sending: boolean, t: Translate) {
   if (state === "unreachable") return t("Server WhatsApp tidak menjawab", "The WhatsApp server does not answer");
   if (state !== "working") return t("WhatsApp belum tersambung", "WhatsApp is not connected yet");
   return sending ? t("WhatsApp tersambung dan mengirim", "WhatsApp is connected and sending") : t("WhatsApp tersambung, pengiriman masih mati", "WhatsApp is connected, sending is still off");
+}
+
+function MessageBubble({ body }: { body: string }) {
+  const { text, closing } = asRead(body);
+  return (
+    <p className={styles.bubble} lang="id">
+      {text}
+      {closing && (
+        <>
+          {"\n\n"}
+          <em>{closing}</em>
+        </>
+      )}
+    </p>
+  );
 }
 
 export default async function WhatsAppPage({ searchParams }: PageProps<"/admin/whatsapp">) {
@@ -62,7 +77,7 @@ export default async function WhatsAppPage({ searchParams }: PageProps<"/admin/w
       title={heading(connection.state, whatsappSending, t)}
       lead={
         whatsappSending
-          ? t("Tautan periksa, PDF laporan yang disetujui, dan pengingat dikirim ke nomor HP di akun.", "Links to check a report, PDFs of approved reports and reminders go to the phone numbers in the accounts.")
+          ? t("Tautan periksa, PDF laporan yang disetujui, pengingat, dan kode kata sandi dikirim ke nomor HP di akun.", "Links to check a report, PDFs of approved reports, reminders and password codes go to the phone numbers in the accounts.")
           : t("Selama pengiriman mati, pesan hanya dicatat. Yang sudah tercatat tidak dikirim belakangan.", "While sending is off, messages are only recorded. What is recorded is not sent later.")
       }
     >
@@ -132,10 +147,11 @@ export default async function WhatsAppPage({ searchParams }: PageProps<"/admin/w
                     </summary>
                     <div className={styles.body}>
                       {m.note && <p>{t(NOTE_TEXT[m.note])}</p>}
-                      <p className={styles.bubble} lang="id">{m.body}</p>
+                      <MessageBubble body={m.body} />
                       {hasPdf(m.kind) && <p className={styles.detail}>{t("Dengan PDF laporannya. PDF dibuat saat dikirim dan tidak disimpan.", "With the PDF of the report. The PDF is made when it is sent and is not kept.")}</p>}
                       <p className={styles.detail}>{t("Nomor tujuan", "To")}: +{m.phone}</p>
-                      {(m.state === "failed" || m.state === "unknown") && <SendAgainButton id={m.id} uncertain={m.state === "unknown"} />}
+                      {m.kind === "reset_code" && <p className={styles.detail}>{t("Kodenya hanya ada di pesan yang dikirim. Di sini tidak pernah dicatat.", "The code is only in the message that was sent. It is never recorded here.")}</p>}
+                      {canSendAgain(m.kind) && (m.state === "failed" || m.state === "unknown") && <SendAgainButton id={m.id} uncertain={m.state === "unknown"} />}
                     </div>
                   </details>
                 </li>

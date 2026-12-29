@@ -35,6 +35,7 @@ export function KelompokFields({
       <SelectField
         label={t("Zona waktu", "Time zone")}
         name="timezone"
+        required
         defaultValue={timezone}
         options={TIMEZONES.map((t) => ({ value: t.id, label: t.label }))}
         hint={t("Untuk jam yang tampil di laporan dan jam kirim pengingat. Batas kirim tetap waktu Sydney.", "For the times shown on reports and the time reminders go out. The deadline stays in Sydney time.")}

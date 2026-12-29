@@ -27,7 +27,8 @@ download() {
   curl -fsS --max-time 60 -H "Cookie: $cookie" "$app$2" -o "$file"
   [ "$(head -c 5 "$file")" = "%PDF-" ] || fail "$3 is not a PDF"
   pdfinfo "$file" | grep -Eq "^Pages: +$4$" || fail "$3 should have $4 pages: $(pdfinfo "$file" | grep Pages)"
-  pdfinfo "$file" | grep -q "(A4)" || fail "$3 is not A4"
+  # Every page is A4 on its side, 297 by 210 mm.
+  pdfinfo -l 99 "$file" | awk '/^Page +[0-9]+ size:/ {n++; if ($4 < 841 || $4 > 843 || $6 < 594 || $6 > 596) bad = 1} END {exit bad || !n}' || fail "$3 is not A4 landscape"
   pdffonts "$file" | grep -q Atkinson || fail "$3 does not use our font"
   pdftotext -layout "$file" - | grep -q "$5" || fail "$3 does not contain: $5"
   pdftoppm -r 80 -png "$file" "${file%.pdf}"

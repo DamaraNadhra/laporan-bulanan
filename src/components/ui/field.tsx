@@ -6,25 +6,33 @@ import clsx from "clsx";
 import { useId, useState, type ComponentProps } from "react";
 import { parseCount, parsePercent } from "@/lib/report/format";
 import { Icon } from "./icons";
+import { OptionalMark, RequiredMark } from "./required";
 import styles from "./field.module.css";
 
 export interface FieldText {
   label: string;
   hint?: string;
   error?: string | null;
+  /** May stay empty, and says so. A field with `required` gets the asterisk. */
+  optional?: boolean;
 }
+
+/** An empty required field shows its own colour from the start, which takes a placeholder to recognise in CSS. */
+const emptyMark = (props: { required?: boolean; placeholder?: string }) => props.placeholder ?? (props.required ? " " : undefined);
 
 export function useField({ hint, error }: Pick<FieldText, "hint" | "error">) {
   const id = useId();
   const describedBy = [hint && `${id}-hint`, error && `${id}-error`].filter(Boolean).join(" ") || undefined;
-  return { id, control: { id, "aria-describedby": describedBy, "aria-invalid": error ? true : undefined } };
+  return { id, control: { id, "aria-describedby": describedBy, "aria-invalid": Boolean(error) } };
 }
 
-export function Frame({ id, label, hint, error, children }: FieldText & { id: string; children: React.ReactNode }) {
+export function Frame({ id, label, hint, error, optional, required, spoken, children }: FieldText & { id: string; required?: boolean; spoken?: boolean; children: React.ReactNode }) {
   return (
     <div className={styles.field}>
       <label className={styles.label} htmlFor={id}>
         {label}
+        {required && <RequiredMark spoken={spoken} />}
+        {optional && <OptionalMark />}
       </label>
       {children}
       {hint && (
@@ -41,21 +49,21 @@ export function Frame({ id, label, hint, error, children }: FieldText & { id: st
   );
 }
 
-export function TextField({ label, hint, error, className, ...props }: ComponentProps<"input"> & FieldText) {
+export function TextField({ label, hint, error, optional, className, ...props }: ComponentProps<"input"> & FieldText) {
   const { id, control } = useField({ hint, error });
   return (
-    <Frame {...{ id, label, hint, error }}>
-      <input className={clsx(styles.input, className)} {...props} {...control} />
+    <Frame {...{ id, label, hint, error, optional }} required={props.required}>
+      <input className={clsx(styles.input, className)} {...props} placeholder={emptyMark(props)} {...control} />
     </Frame>
   );
 }
 
-export function PasswordField({ label, hint, error, className, ...props }: Omit<ComponentProps<"input">, "type"> & FieldText) {
+export function PasswordField({ label, hint, error, optional, className, ...props }: Omit<ComponentProps<"input">, "type"> & FieldText) {
   const t = useT();
   const { id, control } = useField({ hint, error });
   const [shown, setShown] = useState(false);
   return (
-    <Frame {...{ id, label, hint, error }}>
+    <Frame {...{ id, label, hint, error, optional }} required={props.required}>
       <div className={styles.box}>
         <input
           className={clsx(styles.input, styles.withToggle, className)}
@@ -64,6 +72,7 @@ export function PasswordField({ label, hint, error, className, ...props }: Omit<
           autoCorrect="off"
           spellCheck={false}
           {...props}
+          placeholder={emptyMark(props)}
           {...control}
         />
         <button
@@ -79,11 +88,11 @@ export function PasswordField({ label, hint, error, className, ...props }: Omit<
   );
 }
 
-export function TextArea({ label, hint, error, className, ...props }: ComponentProps<"textarea"> & FieldText) {
+export function TextArea({ label, hint, error, optional, className, ...props }: ComponentProps<"textarea"> & FieldText) {
   const { id, control } = useField({ hint, error });
   return (
-    <Frame {...{ id, label, hint, error }}>
-      <textarea className={clsx(styles.input, className)} rows={3} {...props} {...control} />
+    <Frame {...{ id, label, hint, error, optional }} required={props.required}>
+      <textarea className={clsx(styles.input, className)} rows={3} {...props} placeholder={emptyMark(props)} {...control} />
     </Frame>
   );
 }
@@ -101,6 +110,7 @@ export function NumberField({
   big = false,
   invalid = false,
   flagged = false,
+  required = false,
   ...props
 }: Omit<ComponentProps<"input">, "type" | "value" | "onChange"> & {
   kind: "count" | "percent";
@@ -111,6 +121,8 @@ export function NumberField({
   invalid?: boolean;
   /** Amber: worth a second look. */
   flagged?: boolean;
+  /** While empty it is blue and says "isi". */
+  required?: boolean;
 }) {
   const t = useT();
   const parse = kind === "percent" ? parsePercent : parseCount;
@@ -135,7 +147,11 @@ export function NumberField({
         inputMode={kind === "percent" ? "decimal" : "numeric"}
         autoComplete="off"
         enterKeyHint="next"
+        // Not the attribute itself, which makes browsers call an empty field invalid.
+        aria-required={required || undefined}
         aria-invalid={invalid || undefined}
+        data-empty={(required && text === "") || undefined}
+        placeholder={required ? t("isi", "fill in") : undefined}
         data-flagged={flagged || undefined}
         data-long={text.length > 3 || undefined}
         value={text}

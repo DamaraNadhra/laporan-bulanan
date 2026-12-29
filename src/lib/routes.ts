@@ -5,6 +5,7 @@ export const ofDesa = (path: string, desa?: string) => (desa ? `${path}?desa=${d
 export const routes = {
   home: "/",
   login: "/masuk",
+  forgotPassword: "/masuk/lupa-sandi",
   password: "/ganti-sandi",
   /** `month` is a key such as `2026-12`. */
   report: (kelompokSlug: string, month: string) => `/laporan/${kelompokSlug}/${month}`,

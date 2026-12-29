@@ -103,6 +103,7 @@ export function AccountFields({
         label={t("Nomor HP", "Phone number")}
         name="phone"
         type="tel"
+        optional
         inputMode="tel"
         defaultValue={initial.phone}
         autoComplete="off"

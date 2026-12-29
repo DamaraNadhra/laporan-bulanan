@@ -17,6 +17,7 @@ export function SelectField({
   label,
   hint,
   error,
+  optional,
   options,
   placeholder,
   className,
@@ -24,7 +25,7 @@ export function SelectField({
 }: ComponentProps<"select"> & FieldText & { options: Option[]; /** Shown while nothing is chosen. */ placeholder?: string }) {
   const { id, control } = useField({ hint, error });
   return (
-    <Frame {...{ id, label, hint, error }}>
+    <Frame {...{ id, label, hint, error, optional }} required={props.required} spoken>
       <div className={styles.box}>
         <select className={clsx(field.input, styles.select, className)} {...props} {...control}>
           {placeholder && (

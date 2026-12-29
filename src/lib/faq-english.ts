@@ -81,9 +81,9 @@ const STARTING: Record<string, { question: string; answer: string }> = {
     answer: "Press the picture of a person at the top right, then choose “Change password”.",
   },
   // Bagaimana kalau saya lupa kata sandi?
-  "9207b4fe6bee6ceb": {
+  "310bf9a24cd7f0a1": {
     question: "What if I forgot my password?",
-    answer: "Ask admin to make a new password for you.\n\nAfter 5 wrong tries, you have to wait 15 minutes before you can try again.\n\nIf it says that your account is blocked, the password does not need changing. Ask admin to unblock it.",
+    answer: "On the login page, press “Forgot your password?”, then type your user ID or phone number. A 6-digit code is sent by WhatsApp to the number in your account. Type the code, then make a new password. Do not give the code to anyone.\n\nIf the code does not arrive or your phone number is not registered yet, ask admin to make a new password for you. Admin accounts cannot use a WhatsApp code.\n\nAfter 5 wrong passwords, you have to wait 15 minutes before you can try again, or make a new password with a code.\n\nIf it says that your account is blocked, the password does not need changing. Ask admin to unblock it.",
   },
   // Bagaimana mengganti bahasa aplikasi?
   "34d64ad336acc97d": {

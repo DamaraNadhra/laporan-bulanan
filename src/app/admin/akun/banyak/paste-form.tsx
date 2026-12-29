@@ -8,6 +8,7 @@ import { ManyCredentials } from "@/components/admin/credentials";
 import { ButtonLink } from "@/components/ui/button";
 import { TextArea } from "@/components/ui/field";
 import { Notice } from "@/components/ui/notice";
+import { RequiredNote } from "@/components/ui/required";
 import { Row, Rows } from "@/components/ui/rows";
 import { SubmitButton } from "@/components/ui/submit-button";
 import { Warning } from "@/components/ui/warning";
@@ -43,6 +44,7 @@ export function PasteForm({ places }: { places: string[] }) {
           <p>
             {t("Kelompok atau desa:", "Kelompok or desa:")} {places.join(", ")}{t(". Peran: penerobos, KI, KU, pengurus.", ". Roles: penerobos, KI, KU, pengurus.")}
           </p>
+          <RequiredNote />
         </div>
         <TextArea
           label={t("Daftar akun", "List of accounts")}

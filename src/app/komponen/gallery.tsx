@@ -7,6 +7,7 @@ import { useState } from "react";
 import { AppShell } from "@/components/ui/app-shell";
 import { Button } from "@/components/ui/button";
 import { NumberField, TextArea, TextField } from "@/components/ui/field";
+import { RequiredNote } from "@/components/ui/required";
 import { ItemCard, SummaryLine } from "@/components/ui/item-card";
 import { ProgressDots } from "@/components/ui/progress-dots";
 import { Sheet, SheetClose } from "@/components/ui/sheet";
@@ -65,9 +66,11 @@ export function Gallery() {
         </div>
         <label style={{ display: "flex", alignItems: "center", justifyContent: "space-between" }}>
           <strong>{t("Total jamaah", "Total members")}</strong>
-          <NumberField kind="count" value={total} onChange={setTotal} />
+          <NumberField kind="count" required value={total} onChange={setTotal} />
         </label>
-        <TextField label={t("Nama", "Name")} hint={t("Petunjuk singkat di bawah isian.", "A short hint below the field.")} />
+        <RequiredNote />
+        <TextField label={t("Nama", "Name")} hint={t("Petunjuk singkat di bawah isian.", "A short hint below the field.")} required />
+        <TextField label={t("Keterangan", "Caption")} optional />
         <TextField label={t("Nomor HP", "Phone number")} defaultValue="abc" error={t("Isi dengan angka saja.", "Use numbers only.")} />
         <TextArea label={t("Kalau sudah benar, apa sebabnya?", "If it is right, what is the reason?")} />
         <StatusButton icon="send" state={sending} pendingLabel={t("Sedang mengirim", "Sending")} doneLabel={t("Terkirim", "Sent")} onClick={send}>

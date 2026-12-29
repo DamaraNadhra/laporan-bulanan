@@ -80,8 +80,9 @@ export async function startFakeWaha({ port = 0, host = "127.0.0.1", status = nul
     }
     if (route === "POST /api/sendText" || route === "POST /api/sendFile") {
       if (fake.status !== "WORKING") return json(422, { error: "Session status is not as expected. Try again later or restart the session" });
-      if (fake.mode === "refuse") return json(400, { message: "Bad request" });
-      if (fake.mode === "error") return json(500, { message: "Internal server error" });
+      // With the message in it, as a server may do. What must not be in our log must not get there this way either.
+      if (fake.mode === "refuse") return json(400, { message: "Bad request", text: body.text });
+      if (fake.mode === "error") return json(500, { message: "Internal server error", text: body.text });
       const { file } = body;
       if (route.endsWith("/sendFile") && !(file?.data && file.filename && file.mimetype)) return json(422, { error: "Only a file inside the request is supported here" });
       fake.sent.push({

@@ -1,5 +1,4 @@
 import { useT } from "#use-t";
-import clsx from "clsx";
 import type { ReactNode } from "react";
 import { ALWAYS_INDONESIAN, DRAFT_MARK, NO_POINTS } from "@/lib/labels";
 import { Icon, type IconName } from "@/components/ui/icons";
@@ -8,7 +7,8 @@ import { FitPage } from "./fit-page";
 import styles from "./paper.module.css";
 
 /**
- * One A4 page, on screen and in the PDF. On a phone it reflows to one readable column; printing always gives A4.
+ * One A4 page on its side, like a slide, on screen and in the PDF. On a phone it reflows to one readable column;
+ * printing always gives A4.
  * Sizes inside are in `em`: when the text does not fit on the page, everything on it shrinks together.
  * Put several in a row for several pages.
  */
@@ -25,11 +25,11 @@ export function Paper({
   title: string;
   month: string;
   lead?: ReactNode;
-  /** The one-page report: a bigger title, and the parts spread over the whole page. */
+  /** The one-page report: a bigger title. */
   large?: boolean;
   /** Marks the page as a draft, in the header and across the page. */
   draft?: boolean;
-  /** The text goes on to a next page rather than below this share of its normal size: 0.8 is about 9 pt. */
+  /** The text goes on to a next page rather than below this size in px: 12 is 9 pt on paper. */
   smallest?: number;
   footer?: ReactNode;
   children: ReactNode;
@@ -40,12 +40,12 @@ export function Paper({
         <div className={styles.top}>
           <Logo height={32} />
           {draft && <strong className={styles.draft}>{DRAFT_MARK}</strong>}
-          <strong>{month}</strong>
+          <strong className={styles.month}>{month}</strong>
         </div>
         <h2 className={large ? styles.titleLarge : styles.title}>{title}</h2>
         {lead && <p className={styles.lead}>{lead}</p>}
       </header>
-      <div className={clsx(styles.body, large && styles.spread)}>{children}</div>
+      <div className={styles.body}>{children}</div>
       {footer && <footer className={styles.footer}>{footer}</footer>}
       {draft && (
         <div className={styles.watermark} aria-hidden>
@@ -73,6 +73,16 @@ export function Papers({ children }: { children: ReactNode }) {
         {children}
       </div>
     </>
+  );
+}
+
+/** What was counted on the left, what was written on the right. Below each other on a phone. */
+export function Halves({ figures, points }: { figures: ReactNode; points: ReactNode }) {
+  return (
+    <div className={styles.halves} data-halves="">
+      <div className={styles.half}>{figures}</div>
+      <div className={styles.half}>{points}</div>
+    </div>
   );
 }
 

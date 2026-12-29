@@ -32,8 +32,9 @@ Selama pengiriman mati, pesan hanya dicatat. Pesan yang tercatat sebelum dinyala
 | Laporan belum dikirim: tembusan pengingat 3 hari sebelum batas | KI |
 | Laporan menunggu 24 jam, dan pada hari terakhir | KI |
 | Seseorang menekan **Kirim ke WhatsApp saya** di lembar laporan atau laporan desa, juga untuk beberapa bulan | Orang itu sendiri |
+| Seseorang menekan **Lupa kata sandi?** di halaman masuk: kode 6 angka, lalu kabar bahwa kata sandinya sudah diganti | Nomor di akun itu |
 
-Pengingat keluar pukul 09.00 waktu setempat. Tidak ada pesan antara pukul 20.00 dan 08.00, juga yang diminta sendiri. Teksnya status dan tautan, tanpa angka laporan. Angka hanya ada di PDF.
+Pengingat keluar pukul 09.00 waktu setempat. Tidak ada pesan antara pukul 20.00 dan 08.00, juga yang diminta sendiri, kecuali kode kata sandi dan kabarnya. Dua pesan itu juga tetap keluar selama sistem dikunci. Teksnya status dan tautan, tanpa angka laporan. Angka hanya ada di PDF.
 
 ### PDF laporan
 
@@ -42,6 +43,18 @@ Pengingat keluar pukul 09.00 waktu setempat. Tidak ada pesan antara pukul 20.00 
 - Kalau admin membuka lagi laporan dan KI menyetujuinya lagi, PDF baru dikirim dan pesannya bilang bahwa PDF ini menggantikan yang sebelumnya. PDF lama tetap ada di HP penerima.
 - PDF tidak disimpan di server dan tidak punya alamat. Setelah sampai di WhatsApp, penerima bisa meneruskannya ke siapa saja.
 - Yang tidak punya nomor HP di akun tidak dapat PDF. Laporannya tetap bisa dibuka dan diunduh di aplikasi.
+
+### Lupa kata sandi
+
+1. Di halaman masuk, orangnya menekan **Lupa kata sandi?** dan menulis user ID atau nomor HP.
+2. Kode 6 angka dikirim ke nomor di akunnya. Kode berlaku 10 menit, sekali pakai, dan paling banyak 5 kali salah. Kode baru membatalkan yang lama.
+3. Ia menulis kodenya, membuat kata sandi baru, dan langsung masuk. Perangkat lain keluar dari akun itu.
+
+- Layarnya selalu sama, juga kalau akunnya tidak ada, supaya orang lain tidak bisa mencari tahu siapa yang punya akun.
+- Yang tidak mendapat kode: akun tanpa nomor HP, akun yang diblokir atau dikeluarkan, dan akun admin. Buatkan kata sandi baru di **Akun**. Kata sandi admin diatur ulang oleh admin lain atau di server.
+- Batasnya untuk satu nomor: 3 kode per jam dan 6 per hari. Untuk seluruh aplikasi: 20 per jam dan 60 per hari. Kalau batas ini tercapai, layarnya tidak mengatakannya. Tunggu, atau buatkan kata sandi baru.
+- Di catatan pesan tertulis bahwa kode dikirim, tapi kodenya tidak. Kode tidak bisa dikirim lagi dari sana. Orangnya meminta yang baru.
+- Selama pengiriman mati atau nomornya tidak tersambung, halaman itu menyuruh orang minta ke admin.
 
 ### Kalau sambungan terputus
 
@@ -91,6 +104,24 @@ While sending is off, messages are only logged. Nothing logged before the switch
 - Making a PDF takes a few seconds and some memory, the same as **Unduh PDF**.
 
 Sending files needs no paid WAHA. Since version 2026.6.1 everything from WAHA Plus is in the free version ([WAHA Plus](https://waha.devlike.pro/docs/how-to/waha-plus/)), and `sendFile` works with the GOWS engine ([list of features](https://waha.devlike.pro/docs/how-to/send-messages/#features)). We use 2026.11.1. CI checks both with the real container.
+
+### Forgotten passwords
+
+**Lupa kata sandi?** on the login page sends a six-digit code to the number on the account. With the right code the person chooses a new password and is signed in; every other session of that account ends, and a message tells the owner. The rules are in `src/lib/auth/reset.ts`.
+
+- **Code:** random, valid for 10 minutes from asking, works once, five wrong tries, only in the browser that asked. A newer code cancels it. The database holds its scrypt hash. It is made at the moment of sending, so the message in the queue and in admin's log has dots in its place, and errors from WAHA about it are not printed.
+- **Same answer for everyone:** the page answers before the app looks up whose login it is. An account that does not exist, has no number, is blocked or is an admin looks the same up to the last wrong try.
+- **Limits:**
+
+  | For | At most | On screen |
+  | --- | --- | --- |
+  | What was typed | 1 a minute, 3 an hour, 6 a day | Countdown |
+  | One internet address | 10 an hour, 30 a day | Refusal |
+  | One WhatsApp number, over all its accounts | 3 codes an hour, 6 a day | Nothing, because it would tell that the account exists |
+  | The whole app | 20 codes an hour, 60 a day | Nothing. A line in the app's log |
+
+- **No code for:** accounts without a number, blocked or deregistered ones, and admin. Whoever holds an admin's phone would otherwise hold the whole app.
+- **Sending:** at once, also at night and during the system lock, before other messages. A code that cannot leave while it is valid is dropped.
 
 ### When it disconnects
 

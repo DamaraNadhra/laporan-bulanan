@@ -6,6 +6,7 @@ import clsx from "clsx";
 import { useId } from "react";
 import { NumberField } from "@/components/ui/field";
 import { Icon } from "@/components/ui/icons";
+import { RequiredMark } from "@/components/ui/required";
 import { Warning } from "@/components/ui/warning";
 import { FIGURE_LABEL } from "@/lib/labels";
 import { absensiSum, headcount, infaq, sensusTotal } from "@/lib/report/calc";
@@ -64,6 +65,7 @@ function Figure({ form, field, kind, big, ...props }: { form: FormProps; field: 
     <NumberField
       kind={kind}
       big={big}
+      required
       value={form.figures[field]}
       onChange={(v) => form.set(field, v)}
       invalid={form.missing.includes(field)}
@@ -81,6 +83,7 @@ export function TotalField({ form, field }: { form: FormProps; field: "totalJama
     <div className={styles.total}>
       <label htmlFor={id}>
         {t(FIGURE_LABEL[field])}
+        <RequiredMark />
         <Earliers form={form} kind="count" value={form.figures[field]} pick={(f) => f[field]} className={styles.totalNote} />
       </label>
       <Figure form={form} field={field} kind="count" id={id} />
@@ -123,7 +126,10 @@ function NumberRow({ form, field, kind }: { form: FormProps; field: keyof typeof
     <div className={styles.row}>
       <div className={styles.rowLine}>
         <label className={styles.rowLabel} htmlFor={id}>
-          <strong>{t(FIGURE_LABEL[field])}</strong>
+          <strong>
+            {t(FIGURE_LABEL[field])}
+            <RequiredMark />
+          </strong>
           {form.missing.includes(field) && <span className={clsx(styles.rowNote, styles.rowMissing)}>{t("Belum diisi", "Not filled in yet")}</span>}
           {form.conflicts.includes(field) ? (
             <span className={clsx(styles.rowNote, styles.rowConflict)}>{t("Juga diubah di tempat lain", "Also changed somewhere else")}</span>
