@@ -103,6 +103,14 @@ export function canManageAccounts(v: Viewer) {
   return v.level === "admin";
 }
 
+/**
+ * Choosing a new password with a code to the account's own WhatsApp number. Not for admin: whoever holds that phone would
+ * hold the whole app.
+ */
+export function canResetByCode(account: { level: UserLevel; active: boolean; blockedAt: Date | null; phone: string | null }) {
+  return account.level !== "admin" && account.active && account.blockedAt === null && account.phone !== null;
+}
+
 export function canManageSettings(v: Viewer) {
   return v.level === "admin";
 }

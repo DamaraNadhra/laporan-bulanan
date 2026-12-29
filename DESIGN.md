@@ -33,6 +33,7 @@ Atkinson Hyperlegible Next, self-hosted, with tabular figures. Titles are 800 we
 - The next step is one full-width button at the bottom of the screen.
 - Lists that lead somewhere are `Rows`. A finished action answers with `Notice`, next to the button that did it.
 - `ActionForm` keeps what was typed when something is wrong, and says so above its button.
+- A code from a message is one field with wide figures, not six boxes, so a phone can fill it in and pasting works.
 - Touch targets are at least 44px.
 
 ## A4 pages (`src/components/paper`)

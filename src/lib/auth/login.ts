@@ -40,7 +40,14 @@ let dummyHash: Promise<string> | undefined;
 /** Kept in memory only, so nobody can work out what was typed from the database. */
 const secret = randomBytes(32);
 /** For a login that matches no account. People sometimes type their password there, so it is not stored as typed. */
-const disguised = (typed: string) => `tidak-dikenal:${createHmac("sha256", secret).update(typed).digest("hex")}`;
+export const disguised = (typed: string) => `tidak-dikenal:${createHmac("sha256", secret).update(typed).digest("hex")}`;
+
+/** A user ID or phone number as someone typed it. */
+export const readLogin = (typed: string) => typed.trim().toLowerCase().slice(0, 100);
+
+/** The accounts in use that `typed`, from `readLogin`, can mean. */
+export const matchesLogin = (typed: string) =>
+  and(looksLikePhone(typed) ? inArray(users.phone, phoneCandidates(typed)) : eq(users.username, typed), eq(users.active, true));
 
 /** `login` is a user ID or a phone number. */
 export async function logIn(
@@ -48,12 +55,11 @@ export async function logIn(
   input: { login: string; password: string; ip: string; userAgent: string | null },
   now = new Date(),
 ): Promise<LoginResult> {
-  const typed = input.login.trim().toLowerCase().slice(0, 100);
-  const where = looksLikePhone(typed) ? inArray(users.phone, phoneCandidates(typed)) : eq(users.username, typed);
+  const typed = readLogin(input.login);
   const matches = await db
     .select({ id: users.id, username: users.username, passwordHash: users.passwordHash, blockedAt: users.blockedAt })
     .from(users)
-    .where(and(where, eq(users.active, true)))
+    .where(matchesLogin(typed))
     .limit(2);
   const account = matches.length === 1 ? matches[0] : undefined;
   const login = account?.username ?? disguised(typed);

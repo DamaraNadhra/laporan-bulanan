@@ -1,6 +1,9 @@
+import { readFileSync } from "node:fs";
+import { eq, sql } from "drizzle-orm";
 import { beforeEach, describe, expect, it } from "vitest";
 import { createFaq, deleteFaq, getFaq, hideFaq, listAllFaq, listFaq, moveFaq, updateFaq } from "@/lib/data/faq";
 import { listHistory } from "@/lib/data/history";
+import { faq } from "@/lib/db/schema";
 import { ForbiddenError, NotFoundError } from "@/lib/errors";
 import { MAX_ANSWER, MAX_QUESTION } from "@/lib/faq";
 import { testWorld } from "./helpers";
@@ -23,6 +26,17 @@ it("starts with answers for a new server", async () => {
   for (const word of ["mengisi", "mengirim", "memperbaikinya", "KI", "terkunci", "kata sandi", "foto", "notulen", "beberapa bulan"]) {
     expect(all.some((f) => f.question.includes(word)), word).toBe(true);
   }
+});
+
+it("explains the WhatsApp code for a forgotten password, unless admin wrote another answer", async () => {
+  const question = "Bagaimana kalau saya lupa kata sandi?";
+  const answer = async () => (await listFaq(w.db)).find((f) => f.question === question)?.answer;
+  expect(await answer()).toContain("Kode 6 angka dikirim ke WhatsApp");
+
+  const update = readFileSync("drizzle/0008_lupa_sandi.sql", "utf8").split("--> statement-breakpoint").find((s) => s.includes('UPDATE "faq"')) ?? "";
+  await w.db.update(faq).set({ answer: "Telepon admin." }).where(eq(faq.question, question));
+  await w.db.execute(sql.raw(update));
+  expect(await answer()).toBe("Telepon admin.");
 });
 
 it("adds at the end, changes, hides, shows and deletes, and writes it in the history", async () => {

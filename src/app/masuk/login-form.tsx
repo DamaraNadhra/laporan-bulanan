@@ -1,10 +1,11 @@
 "use client";
 
+import Link from "next/link";
 import { useActionState } from "react";
 import { PasswordField, TextField } from "@/components/ui/field";
 import { SubmitButton } from "@/components/ui/submit-button";
 import { Warning } from "@/components/ui/warning";
-import { RETURN_PARAM } from "@/lib/routes";
+import { RETURN_PARAM, routes, withReturn } from "@/lib/routes";
 import { logInAction } from "./actions";
 import styles from "./masuk.module.css";
 
@@ -32,7 +33,9 @@ export function LoginForm({ returnTo }: { returnTo: string | null }) {
         </Warning>
       )}
       <SubmitButton pendingLabel="Sedang masuk">Masuk</SubmitButton>
-      <p className={styles.help}>Lupa kata sandi? Minta admin mengaturnya ulang.</p>
+      <Link className={styles.forgot} href={withReturn(routes.forgotPassword, returnTo)}>
+        Lupa kata sandi?
+      </Link>
     </form>
   );
 }

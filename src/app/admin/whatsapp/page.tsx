@@ -15,7 +15,7 @@ import { formatDateTime, SYDNEY } from "@/lib/time";
 import { getWhatsApp } from "@/lib/whatsapp/client";
 import { FILTER_LABEL, KIND_LABEL, MESSAGE_STATE, NOTE_TEXT } from "@/lib/whatsapp/labels";
 import { hasPdf } from "@/lib/whatsapp/messages";
-import { countMessages, FILTERS, listMessages, listWithoutPhone, type LogFilter } from "@/lib/whatsapp/log";
+import { canSendAgain, countMessages, FILTERS, listMessages, listWithoutPhone, type LogFilter } from "@/lib/whatsapp/log";
 import { hasAppUrl } from "@/lib/whatsapp/notices";
 import type { ConnectionState } from "@/lib/whatsapp/types";
 import { ConnectionPanel } from "./connection-panel";
@@ -59,7 +59,7 @@ export default async function WhatsAppPage({ searchParams }: PageProps<"/admin/w
       title={heading(connection.state, whatsappSending)}
       lead={
         whatsappSending
-          ? "Tautan periksa, PDF laporan yang disetujui, dan pengingat dikirim ke nomor HP di akun."
+          ? "Tautan periksa, PDF laporan yang disetujui, pengingat, dan kode kata sandi dikirim ke nomor HP di akun."
           : "Selama pengiriman mati, pesan hanya dicatat. Yang sudah tercatat tidak dikirim belakangan."
       }
     >
@@ -130,7 +130,8 @@ export default async function WhatsAppPage({ searchParams }: PageProps<"/admin/w
                       <p className={styles.bubble}>{m.body}</p>
                       {hasPdf(m.kind) && <p className={styles.detail}>Dengan PDF laporannya. PDF dibuat saat dikirim dan tidak disimpan.</p>}
                       <p className={styles.detail}>Nomor tujuan: +{m.phone}</p>
-                      {(m.state === "failed" || m.state === "unknown") && <SendAgainButton id={m.id} uncertain={m.state === "unknown"} />}
+                      {m.kind === "reset_code" && <p className={styles.detail}>Kodenya hanya ada di pesan yang dikirim. Di sini tidak pernah dicatat.</p>}
+                      {canSendAgain(m.kind) && (m.state === "failed" || m.state === "unknown") && <SendAgainButton id={m.id} uncertain={m.state === "unknown"} />}
                     </div>
                   </details>
                 </li>

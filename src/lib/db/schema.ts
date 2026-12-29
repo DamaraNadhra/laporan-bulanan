@@ -133,6 +133,39 @@ export const loginAttempts = pgTable(
   ],
 );
 
+/**
+ * Asking for a new password with a code by WhatsApp, see lib/auth/reset.ts. A row is made for whatever was typed, also when
+ * it matches no account. Then `phone` stays empty and no code ever fits. Rows go after a day.
+ */
+export const passwordResets = pgTable(
+  "password_resets",
+  {
+    id: serial("id").primaryKey(),
+    /** SHA-256 of the cookie value in the browser that asked. A code works only there. */
+    tokenHash: text("token_hash").notNull().unique(),
+    /** A code that only tells the same text apart from other text, as in `login_attempts`. */
+    login: text("login").notNull(),
+    ip: text("ip").notNull(),
+    /** Where the code goes. Set only when it may be sent. */
+    phone: text("phone"),
+    /** Set when a user ID was typed: only that account can get the new password. */
+    userId: integer("user_id").references(() => users.id, { onDelete: "cascade" }),
+    /** Of the code that works now, made at the moment of sending. Null once it was used or replaced. */
+    codeHash: text("code_hash"),
+    tries: integer("tries").notNull().default(0),
+    /** When the right code was typed. */
+    verifiedAt: at("verified_at"),
+    /** When the new password was saved. */
+    usedAt: at("used_at"),
+    createdAt: at("created_at").notNull().defaultNow(),
+  },
+  (t) => [
+    index("password_resets_login_idx").on(t.login, t.createdAt),
+    index("password_resets_ip_idx").on(t.ip, t.createdAt),
+    index("password_resets_phone_idx").on(t.phone, t.createdAt),
+  ],
+);
+
 export const periods = pgTable(
   "periods",
   {
@@ -355,6 +388,7 @@ export const notulen = pgTable(
  * so the same notice is never queued twice. Set a row to `unknown` before handing it to WhatsApp and to
  * `sent` or `failed` afterwards: a crash or a timeout then stays `unknown`, which is never retried on its own.
  * While the send switch (`whatsappSending` in settings) is off, a due row becomes `logged` and is never sent later.
+ * `body` is what admin reads in the log. A code for a new password is not in it, only that there was one.
  */
 export const messageOutbox = pgTable(
   "message_outbox",
