@@ -26,3 +26,9 @@ export function boardStatus(r: ReportView, now: Date, t: Translate = indonesian)
   if (done === 0) return say(`${prefix}${t("Belum diisi", "Not filled in yet")}`, true);
   return say(`${prefix}${t("Belum", "Missing")}: ${missing.map((m) => t(ITEM_LABEL[m]).toLowerCase()).join(", ")}`, true);
 }
+
+/** Which kelompok are in, which wait for their KI, and which have not sent anything. Leaves out a group without kelompok. */
+export function boardGroups<R extends Pick<ReportView, "status">>(reports: R[]) {
+  const of = (key: "approved" | "submitted" | "unsent", state: StepState) => ({ key, state, reports: reports.filter((r) => key === (r.status === "approved" || r.status === "submitted" ? r.status : "unsent")) });
+  return [of("approved", "done"), of("submitted", "waiting"), of("unsent", "missing")].filter((g) => g.reports.length > 0);
+}

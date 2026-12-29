@@ -65,7 +65,17 @@ Photos come four to a page, in one row when they are upright and in two when the
 
 `DesaTabs` (Papan, Laporan) sits beside the title on a desktop and below it on a phone, in `AppShell`'s `aside`.
 
-`DesaBoard` is prototype B's combined sheet: a column for every kelompok, the desa total at the end. A kelompok's column is tinted and holds figures once its KI has approved; until then it says "Terisi" or, in red, "Belum" for every item. Eight kelompok fit at 1280px. On anything narrower the sheet scrolls sideways, and the names of the rows stay.
+`DesaBoard` is prototype B's combined sheet: a column for every kelompok, the desa total at the end. A kelompok's column is tinted and holds figures once its KI has approved; until then it says "Terisi" or, in red, "Belum" for every item. Eight kelompok fit at 1280px. The client likes it on a laptop: keep it as it is there.
+
+Below 1100px, on a phone and an upright tablet, the board is `DesaList`: the kelompok below each other, because swiping sideways hid most of them. Nothing on it scrolls sideways. From top to bottom:
+
+- Who is in, who waits for the KI and who has not sent anything, by name. With the total below it this fits on the first screen of an ordinary phone. It is left out when all kelompok stand the same.
+- The desa total on green, above the kelompok and not at the end.
+- A line for each kelompok, in the order of the desa, with hadir, infaq and the number of people below each other so they can be compared. A mark on the bars says where the desa stands. A kelompok that is not approved says what is missing in the place of its figures, in the words and dashes of the sheet.
+- A line with figures opens in its place to the rest of the sheet, the groups of sensus and the points themselves. One that is not approved does not open: there is nothing more to see.
+- The name of a column and "Bandingkan satu angka" open one figure of all kelompok in a `Sheet`, from the highest to the lowest. Any figure of the sheet can be chosen there.
+
+This takes the place of `KelompokBars` below the board, so no figure stands there twice. Below 360px a name stands above its figures. What a figure is called and how it is written is in `board-lines.ts`, for the sheet and the list alike.
 
 The desa report has two forms. `DesaSheet` is the whole desa on one page: people, kelancaran, and the points of all kelompok in one list, each ending in where it is from. `DesaReport` has a page for every item. Its `DesaTable` puts kelompok below each other with the total in green; without room for the columns, each kelompok becomes a block with a label at every figure. "Laporan lainnya" is on all of these only when an approved report has it.
 
@@ -95,7 +105,7 @@ The desa report has two forms. `DesaSheet` is the whole desa on one page: people
 Presensi, infaq and sensus have two graphs. Both are made from what the page already holds, so they follow its access rules, and only approved reports count.
 
 - `TrendGraphs` shows hadir, infaq and the number of people from month to month, a column each with its figure above it. A percentage stands in the room that would be 100%. A month the KI has not approved keeps its place as a dashed box. It needs two approved months. A kelompok's page shows six months, a report over several months all of its own.
-- `KelompokBars` puts the kelompok of a desa below each other in a table, with a mark where the desa stands. It is below the board and in the desa report over several months. It needs two kelompok.
+- `KelompokBars` puts the kelompok of a desa below each other in a table, with a mark where the desa stands. It is below the board on a laptop, and in the desa report over several months. It needs two kelompok.
 - A desa's number of people takes each kelompok's last approved month, as the sensus of a period does: a report that is late must not look like people who left. `3/8` below a month says how many kelompok it covers. The board has no graph over the months, because its own total holds only the reports of that month.
 - Every figure is written out, so nothing has to be read from a length or a colour. A screen reader hears month and figure, or a normal table.
 - They draw when someone gets to them (`Draw`), and stand still in print. The one-page reports of one month have no graphs: they have to fit on one page.

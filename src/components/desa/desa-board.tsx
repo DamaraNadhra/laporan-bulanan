@@ -1,6 +1,3 @@
-import type { Translate } from "@/lib/language";
-import { peopleText } from "@/lib/report/compare";
-import type { Text } from "@/lib/language";
 import { monthLabel } from "@/lib/time";
 import { useT } from "#use-t";
 import clsx from "clsx";
@@ -8,101 +5,13 @@ import { ButtonLink } from "@/components/ui/button";
 import { Icon, ITEM_ICON } from "@/components/ui/icons";
 import { Tag } from "@/components/ui/tag";
 import type { DesaMonth, DesaRow } from "@/lib/data/desa";
-import { FIGURE_LABEL, ITEM_LABEL, NO_POINTS } from "@/lib/labels";
 import { boardStatus } from "@/lib/report/board";
-import type { DesaTotals } from "@/lib/report/calc";
-import { comparisonNotes, coverage, earlierLines, hasExtra, pointCount, rowSource, totalSource, type CellSource } from "@/lib/report/desa-cells";
-import { formatNumber, formatPercent } from "@/lib/report/format";
-import { BULLET_SECTIONS, EXTRA_ITEM, type ItemKey } from "@/lib/report/types";
+import { comparisonNotes, coverage, hasExtra, rowSource, totalSource } from "@/lib/report/desa-cells";
+import { EXTRA_ITEM } from "@/lib/report/types";
 import { routes } from "@/lib/routes";
+import { EXTRA, ITEMS, type Cell } from "./board-lines";
 import styles from "./desa-board.module.css";
-
-interface Cell {
-  value: string;
-  note?: string;
-  /** The note goes below the value, where both do not fit beside each other in every column. */
-  below?: boolean;
-  /** The same figure in earlier months. */
-  before?: string[];
-}
-
-interface Line {
-  label: Text;
-  cell: (s: CellSource, t: Translate) => Cell;
-}
-
-type Pick = (totals: DesaTotals) => number | null | undefined;
-
-const share = (label: Text, percent: Pick, people: Pick, compare = false): Line => ({
-  label,
-  cell: (s, t) => {
-    const n = percent(s.now);
-    return {
-      value: n === null || n === undefined ? "–" : formatPercent(n, t),
-      note: t(`${formatNumber(people(s.now) ?? 0, t)} orang`, peopleText(people(s.now) ?? 0, t)),
-      below: true,
-      before: compare ? earlierLines(s, "percent", percent, t) : [],
-    };
-  },
-});
-
-interface ItemLines {
-  item: ItemKey;
-  lines: [Line, ...Line[]];
-}
-
-/** The rows of the sheet, by item. A report that is not approved gets one cell per item. */
-const ITEMS: ItemLines[] = [
-  {
-    item: "absensi",
-    lines: [
-      share(FIGURE_LABEL.hadirPct, (d) => d.absensi?.hadirPct, (d) => d.absensi?.hadir, true),
-      share(FIGURE_LABEL.terlambatPct, (d) => d.absensi?.terlambatPct, (d) => d.absensi?.terlambat),
-      share(FIGURE_LABEL.izinPct, (d) => d.absensi?.izinPct, (d) => d.absensi?.izin),
-      share(FIGURE_LABEL.tanpaKeteranganPct, (d) => d.absensi?.tanpaKeteranganPct, (d) => d.absensi?.tanpaKeterangan),
-    ],
-  },
-  { item: "infaq", lines: [share(ITEM_LABEL.infaq, (d) => d.infaq?.infaqPct, (d) => d.infaq?.infaq, true)] },
-  {
-    item: "sensus",
-    lines: [
-      {
-        label: ITEM_LABEL.sensus,
-        cell: (s, t) => ({
-          value: formatNumber(s.now.sensus?.total ?? 0, t),
-          note: t("jiwa", "people"),
-          before: earlierLines(s, "sensus", (d) => d.sensus?.total, t),
-        }),
-      },
-    ],
-  },
-  ...BULLET_SECTIONS.map((section): { item: ItemKey; lines: [Line] } => ({
-    item: section,
-    lines: [
-      {
-        label: ITEM_LABEL[section],
-        cell: (s, t) => {
-          const n = pointCount(s, section);
-          return typeof n === "number" ? { value: formatNumber(n, t), note: t("poin", n === 1 ? "point" : "points") } : { value: t(NO_POINTS) };
-        },
-      },
-    ],
-  })),
-];
-
-/** Optional: only in the sheet when a kelompok wrote something, and empty is not missing. */
-const EXTRA: ItemLines = {
-  item: EXTRA_ITEM,
-  lines: [
-    {
-      label: ITEM_LABEL[EXTRA_ITEM],
-      cell: (s, t) => {
-        const n = pointCount(s, EXTRA_ITEM);
-        return typeof n === "number" && n > 0 ? { value: String(n), note: t("poin", n === 1 ? "point" : "points") } : { value: "–" };
-      },
-    },
-  ],
-};
+import { DesaList } from "./desa-list";
 
 function Figure({ value, note, below, before = [] }: Cell) {
   return (
@@ -146,7 +55,7 @@ function Head({ row, now }: { row: DesaRow; now: Date }) {
 
 /**
  * Prototype B's combined sheet: every kelompok in its own column, from what is still missing to the approved figures.
- * It scrolls sideways when the columns do not fit, with the names of the rows staying in view.
+ * On a phone and an upright tablet the columns do not fit, and `DesaList` shows the kelompok below each other instead.
  * `report` is the address of the desa report.
  */
 export function DesaBoard({ data, now, report }: { data: DesaMonth; now: Date; report: string }) {
@@ -156,6 +65,9 @@ export function DesaBoard({ data, now, report }: { data: DesaMonth; now: Date; r
   const total = approved > 0 ? totalSource(data, t) : null;
   return (
     <section className={styles.section}>
+      <div className={styles.phone}>
+        <DesaList data={data} now={now} report={report} />
+      </div>
       <div className={styles.scroll} role="region" aria-label={t(`Papan desa ${monthLabel(period, t)}`, `Desa board ${monthLabel(period, t)}`)} tabIndex={0}>
         <table className={styles.board} style={{ minWidth: `calc(var(--names) + ${rows.length + 1} * 112px)` }}>
           <thead>
