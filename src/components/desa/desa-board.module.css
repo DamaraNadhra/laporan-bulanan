@@ -17,6 +17,7 @@
 
 .board {
   --names: 132px;
+  --column: 112px;
   width: 100%;
   table-layout: fixed;
   border-spacing: 0;
@@ -223,24 +224,22 @@
 }
 
 .pick {
-  display: flex;
-  align-items: center;
-  gap: 2px;
-  width: calc(100% + 16px);
+  display: block;
+  width: calc(100% + 14px);
   min-height: 32px;
-  margin: -6px -8px -2px;
-  padding: 0 0 0 8px;
+  margin: -6px -7px -2px;
+  padding: 0 0 0 7px;
   border-radius: var(--radius-small);
-  font-size: var(--text-strong);
+  font-size: 1rem;
   font-weight: 700;
   line-height: 1.2;
   text-align: left;
   transition: var(--respond);
 }
 
-.pick svg {
-  flex: none;
-  color: var(--deep);
+.pick span {
+  text-decoration: underline 2px var(--mid);
+  text-underline-offset: 3px;
 }
 
 .pick:active {
@@ -270,9 +269,24 @@
   }
 }
 
+@media (min-width: 1360px) {
+  .pick {
+    font-size: var(--text-strong);
+  }
+}
+
 /* A desktop: thinner lines, the total on green, and what a kelompok wrote opens at its name. */
 @media screen and (min-width: 1200px) {
   :global(body:has(> [data-menu])) {
+    & .board {
+      --names: 124px;
+      --column: 86px;
+    }
+
+    & .board tr > * + * {
+      padding-inline: 8px 3px;
+    }
+
     & .board tbody tr:first-child > *,
     & .board tfoot > tr > * {
       border-top: 1px solid var(--line);

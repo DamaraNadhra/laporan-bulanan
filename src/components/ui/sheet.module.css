@@ -122,6 +122,12 @@
 }
 
 @media screen and (min-width: 1200px) {
+  /* Over what stays in view on a page there. */
+  .backdrop,
+  .viewport {
+    z-index: 10;
+  }
+
   .beside {
     align-items: stretch;
     justify-content: flex-end;

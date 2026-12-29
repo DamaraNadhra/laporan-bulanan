@@ -30,7 +30,12 @@ export default async function AccountsPage({ searchParams }: PageProps<"/admin/a
       account={await getAccount(db, viewer)}
       title={t(`${active} akun terdaftar`, `${plural(active, "account")} in use`)}
       actions={<NewAccountButtons />}
-      lead={t("Satu akun untuk satu orang. Ketuk namanya untuk mengubah, memblokir, atau mengeluarkan.", "One account for one person. Tap a name to change, block or remove it.")}
+      lead={
+        <>
+          <span className="phone-only">{t("Satu akun untuk satu orang. Ketuk namanya untuk mengubah, memblokir, atau mengeluarkan.", "One account for one person. Tap a name to change, block or remove it.")}</span>
+          <span className="desk-only">{t("Satu akun untuk satu orang. Pilih namanya untuk mengubah, memblokir, atau mengeluarkan.", "One account for one person. Choose a name to change, block or remove it.")}</span>
+        </>
+      }
     >
       <div data-enter="each" className={clsx(styles.groups, styles.full)}>
         <div className={clsx("phone-only", styles.actions)}>

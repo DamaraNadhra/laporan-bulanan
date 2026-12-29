@@ -5,6 +5,10 @@
   background: var(--tint);
 }
 
+.ground:not(:first-child) {
+  margin-top: 0;
+}
+
 /* The sheet keeps its A4 width and is made smaller as a whole, so nothing on it moves. */
 .sheet {
   width: 1123px;

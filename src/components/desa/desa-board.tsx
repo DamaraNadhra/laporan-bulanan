@@ -92,7 +92,7 @@ export function DesaBoard({ data, now, report }: { data: DesaMonth; now: Date; r
         <DesaList data={data} now={now} report={report} />
       </div>
       <div className={styles.scroll} role="region" aria-label={t(`Papan desa ${monthLabel(period, t)}`, `Desa board ${monthLabel(period, t)}`)} tabIndex={0}>
-        <table className={styles.board} style={{ minWidth: `calc(var(--names) + ${rows.length + 1} * 112px)` }}>
+        <table className={styles.board} style={{ minWidth: `calc(var(--names) + ${rows.length + 1} * var(--column))` }}>
           <thead>
             <tr>
               <td />
@@ -179,6 +179,7 @@ export function DesaBoard({ data, now, report }: { data: DesaMonth; now: Date; r
         </table>
       </div>
       {approved < rows.length && <p className={styles.remark}>{t("Angka kelompok muncul setelah KI-nya menyetujui laporan.", "The numbers of a kelompok appear once its KI has approved the report.")}</p>}
+      <p className={clsx("desk-only", styles.remark)}>{t("Pilih nama kelompok untuk melihat isinya di samping.", "Choose the name of a kelompok to see what is in its report beside the board.")}</p>
       {comparisonNotes(data, t).map((note) => (
         <p key={note} className={styles.remark}>
           {note}

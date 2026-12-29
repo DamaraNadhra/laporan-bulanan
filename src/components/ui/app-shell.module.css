@@ -394,6 +394,11 @@ html:has(.pinned) {
       font-weight: 700;
     }
 
+    & :is(.above, .actions) :is(:global(a), :global(button)) {
+      flex: none;
+      width: auto;
+    }
+
     & .page :is(.aside, .right, .footer) {
       white-space: nowrap;
     }
@@ -600,6 +605,13 @@ html:has(.pinned) {
 
   html:has(:global([data-menu])):has(.pinned) {
     scroll-padding-top: 0;
+  }
+}
+
+/* The list says the same as the dots, and the title needs the room more. */
+@media screen and (min-width: 1200px) and (max-width: 1359px) {
+  :global(body:has(> [data-menu])) .page:has(> .list) .extra {
+    display: none;
   }
 }
 

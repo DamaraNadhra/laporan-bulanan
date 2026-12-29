@@ -1,7 +1,6 @@
 "use client";
 
 import type { ReactNode } from "react";
-import { Icon } from "@/components/ui/icons";
 import { Sheet } from "@/components/ui/sheet";
 import styles from "./desa-board.module.css";
 
@@ -15,8 +14,7 @@ export function KelompokPanel({ name, status, label, children }: { name: string;
         description={status}
         trigger={
           <button type="button" className={styles.pick} aria-label={label}>
-            {name}
-            <Icon name="chevron-right" size={18} />
+            <span>{name}</span>
           </button>
         }
       >
