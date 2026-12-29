@@ -92,11 +92,12 @@ configs:
       ${DOMAIN} {
         encode zstd gzip
         # A PDF may be 25 MB and a photo 10 MB. The app checks the exact limits and explains them.
-        @upload path /api/notulen /laporan/*/*/foto
+        # /laporan is where photos went until December 2026, for a page that is still open from then.
+        @upload path /api/notulen /reports/*/*/photos /laporan/*/*/foto
         request_body @upload {
           max_size 27MiB
         }
-        @other not path /api/notulen /laporan/*/*/foto
+        @other not path /api/notulen /reports/*/*/photos /laporan/*/*/foto
         request_body @other {
           max_size 2MiB
         }

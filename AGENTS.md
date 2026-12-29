@@ -28,6 +28,8 @@ Run `pnpm dev:local` to start (no Docker needed) and `pnpm check` before you pus
 - Ask `permissions.ts` who may do something. If a rule is missing, add it there with a test. Put `kelompokScope()` in every list query with a kelompok column.
 - Change a report only through `saveReport`, `editReport` and `changeReport`. They check permission and state, lock the row, and write the history. The form uses `editReport`, which never overwrites what someone else typed meanwhile.
 - `printable: true` in `requireViewer()` is only for pages that go out as a PDF by WhatsApp. It lets our own Chromium in with a pass (`src/lib/auth/print-pass.ts`). Never add it to an action or an admin page.
+- Addresses are English and come from `src/lib/routes.ts`, also the values in a query (`ITEM_PARAM`, `NOTULEN_PARAM`). WhatsApp messages and bookmarks keep the old ones: to move a page, add a line to `src/lib/old-routes.ts`, and never take one away. `src/proxy.ts` leads them on and opens nothing.
+- Where a photo or a PDF is sent also stands in the Caddy limits in `docker-compose.prod.yml`. A new address there without its limit refuses anything over 2 MB.
 - A page people open from a link passes its address to `requireViewer({ returnTo })`, so they land there after logging in.
 - `ReportView.figures` is null when desa looks at a report the KI has not approved. Show the status instead; do not fetch the figures another way.
 - Start admin pages and actions with `requireAdmin()` or `change()` from `src/app/admin/access.ts`.
