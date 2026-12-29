@@ -94,22 +94,26 @@ jobs:
         env:
           TOKEN: ${{ github.token }}
         run: docker login ghcr.io -u "$GITHUB_ACTOR" --password-stdin <<< "$TOKEN"
-      # Layers that did not change come from the registry. The other two names are what compose looks for.
+      # Installed packages, the photo models and Chromium come from the registry, under a name made of the files that decide them.
+      # The names with laporan-bulanan are what compose looks for.
       - name: Build the image
+        env:
+          LAYERS: ${{ hashFiles('Dockerfile', 'package.json', 'pnpm-lock.yaml', 'scripts/photo-model.mjs') }}
         run: |
-          echo "IMAGE=ghcr.io/${GITHUB_REPOSITORY,,}" >> "$GITHUB_ENV"
-          docker buildx build --load --provenance=false --cache-from "type=registry,ref=ghcr.io/${GITHUB_REPOSITORY,,}:cache" \
-            -t image -t laporan-bulanan-app -t laporan-bulanan-wa-app .
-      - name: Start the app and database
-        run: docker compose up -d --no-build --wait --wait-timeout 180
-      - name: The app answers, is migrated and has demo accounts
+          image=ghcr.io/${GITHUB_REPOSITORY,,}
+          tree=$(git rev-parse "HEAD^{tree}")
+          base=$(docker buildx imagetools inspect node:22-alpine --format '{{.Manifest.Digest}}')
+          cache=$image:layers-$(printf %s "$LAYERS$base" | sha256sum | cut -c1-16)
+          { echo "IMAGE=$image:$tree"; echo "CACHE=$cache"; echo "TREE=$tree"; } >> "$GITHUB_ENV"
+          docker buildx build --load --provenance=false --cache-from "type=registry,ref=$cache" \
+            -t "$image:$tree" -t laporan-bulanan-app -t laporan-bulanan-wa-app .
+      # Nobody uses it before the last step has written down that it passed.
+      - name: Send the image to the registry, while it is checked
+        if: env.OURS == 'true'
         run: |
-          curl -fsS http://localhost:3100/api/health
-          curl -fsS http://localhost:3100/login | grep -q "Kata sandi"
-          docker compose exec -T postgres psql -U laporan -d laporan -tAc "select count(*) from users" | grep -qx 28
-          docker compose exec -T app sh -c 'ls /data/files/notulen | grep -c pdf' | grep -qx 4
-      # On an app and database of its own, because it restarts the app and changes the reports that the next step prints.
-      - name: Meanwhile, the approved PDF goes out by WhatsApp from the production image, to a fake server
+          (docker push --quiet "$IMAGE" && echo 0 > "$RUNNER_TEMP/push.code" || echo 1 > "$RUNNER_TEMP/push.code") > "$RUNNER_TEMP/push.log" 2>&1 &
+      # On an app and database of its own, because it restarts the app and needs a report that check-pdf.sh changes.
+      - name: Start sending the approved PDF by WhatsApp from the production image, to a fake server
         env:
           COMPOSE_PROJECT_NAME: laporan-bulanan-wa
           APP_PORT: 3101
@@ -119,9 +123,17 @@ jobs:
           timeout 120 bash -c 'until [ -f "$RUNNER_TEMP/poppler" ]; do sleep 1; done' || { cat "$RUNNER_TEMP/poppler.log"; exit 1; }
           (
             code=0
-            { docker compose up -d --no-build --wait --wait-timeout 180 && bash scripts/check-wa-pdf.sh pdf; } > "$RUNNER_TEMP/wa.log" 2>&1 || code=$?
+            { docker compose up -d --no-build --wait --wait-timeout 180 && bash scripts/check-wa-pdf.sh pdf; } || code=$?
             echo "$code" > "$RUNNER_TEMP/wa.code"
-          ) &
+          ) > "$RUNNER_TEMP/wa.log" 2>&1 &
+      - name: Start the app and database
+        run: docker compose up -d --no-build --wait --wait-timeout 180
+      - name: The app answers, is migrated and has demo accounts
+        run: |
+          curl -fsS http://localhost:3100/api/health
+          curl -fsS http://localhost:3100/login | grep -q "Kata sandi"
+          docker compose exec -T postgres psql -U laporan -d laporan -tAc "select count(*) from users" | grep -qx 28
+          docker compose exec -T app sh -c 'ls /data/files/notulen | grep -c pdf' | grep -qx 4
       - name: PDFs come out of the production image
         run: |
           bash scripts/check-pdf.sh pdf
@@ -139,15 +151,15 @@ jobs:
           cat "$RUNNER_TEMP/wa.log"
           [ "$(cat "$RUNNER_TEMP/wa.code")" = 0 ]
       # Only after every check. The deploy takes this image instead of building it again: scripts/checked-image.sh.
-      - name: Keep the checked image
+      - name: Write down which image passed
         if: env.OURS == 'true'
         run: |
-          tree=$(git rev-parse "HEAD^{tree}")
-          echo "TREE=$tree" >> "$GITHUB_ENV"
-          docker tag image "$IMAGE:$tree"
-          docker push --quiet "$IMAGE:$tree"
-          docker inspect --format '{{range .RepoDigests}}{{println .}}{{end}}' "$IMAGE:$tree" | grep -m1 "^$IMAGE@" | tee "$RUNNER_TEMP/image"
-          docker buildx build --provenance=false --cache-from "type=registry,ref=$IMAGE:cache" --cache-to "type=registry,ref=$IMAGE:cache,mode=max" .
+          timeout 240 bash -c 'until [ -s "$RUNNER_TEMP/push.code" ]; do sleep 1; done' || true
+          cat "$RUNNER_TEMP/push.log"
+          [ "$(cat "$RUNNER_TEMP/push.code")" = 0 ]
+          docker inspect --format '{{range .RepoDigests}}{{println .}}{{end}}' "$IMAGE" | grep -m1 "^${IMAGE%:*}@" | tee "$RUNNER_TEMP/image"
+          docker buildx imagetools inspect "$CACHE" > /dev/null 2>&1 ||
+            docker buildx build --provenance=false --cache-to "type=registry,ref=$CACHE,mode=max" .
       - if: env.OURS == 'true'
         uses: actions/upload-artifact@v4
         with:
