@@ -281,3 +281,14 @@
     font-size: var(--text-small);
   }
 }
+
+/* On the white head of a desktop. */
+@media screen and (min-width: 1200px) {
+  :global(body:has(> [data-menu])) .master {
+    --switch-on: var(--deep);
+    --switch-off: #4b5f56;
+    --switch-inside: var(--paper);
+    --muted: #4b5f56;
+    min-width: 236px;
+  }
+}

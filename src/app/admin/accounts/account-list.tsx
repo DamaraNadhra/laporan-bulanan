@@ -40,7 +40,7 @@ export function AccountList({ accounts, withoutPhone = false, selected }: { acco
   const [sort, setSort] = useState<{ by: Sort; down: boolean } | null>(null);
   const words = search.toLowerCase().split(/\s+/).filter(Boolean);
   const found = accounts.filter((a) => {
-    if (needsPhone && !a.needsPhone) return false;
+    if (needsPhone && !(a.needsPhone && a.last !== "admin")) return false;
     const text = `${a.name} ${a.role} ${a.group} ${a.username} ${a.phone ?? ""} ${a.phone?.replace(/\s/g, "") ?? ""} ${a.blocked ? t("diblokir", "blocked") : ""}`.toLowerCase();
     return words.every((w) => text.includes(w));
   });

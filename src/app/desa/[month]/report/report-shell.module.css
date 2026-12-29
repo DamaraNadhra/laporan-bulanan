@@ -64,6 +64,14 @@
   transform: scale(0.97);
 }
 
+@media (max-width: 1359px) {
+  .parts a {
+    gap: 6px;
+    padding-inline: 8px;
+    font-size: 0.9375rem;
+  }
+}
+
 @media (hover: hover) and (pointer: fine) {
   .parts a:not([aria-current]):hover {
     background: var(--tint);
