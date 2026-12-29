@@ -1,4 +1,5 @@
 import { canDoReportAction, canEditReport, type Viewer } from "@/lib/permissions";
+import type { ReportEvent } from "@/lib/db/schema";
 import { formatDateTime, deadlineText, SYDNEY } from "@/lib/time";
 import type { Progress } from "./progress";
 import { isEditable, type PeriodTimes, type ReportState } from "./state";
@@ -77,12 +78,26 @@ export function reportTitle(r: Situation, viewer: Viewer): string {
       return isKi ? "Laporan sudah Anda setujui" : "Laporan sudah disetujui KI";
     case "returned":
       return isKi ? "Laporan sedang diperbaiki" : "KI minta laporan diperbaiki";
+    case "reopened":
+      return isKi ? "Laporan belum dikirim ke Anda" : "Laporan dibuka lagi oleh admin";
     default:
       if (isKi) return "Laporan belum dikirim ke Anda";
       if (done === 0) return `Laporan ${r.period.label} belum diisi`;
       if (!complete) return `Tinggal ${total - done} lagi, lalu kirim`;
       return viewer.role === "penerobos" ? "Semua terisi, tinggal kirim" : "Semua terisi, tunggu dikirim penerobos";
   }
+}
+
+/** What a report that admin opened again still needs, and why. `events` is oldest first. */
+export function reopenedNotice(state: ReportState, events: Pick<ReportEvent, "type" | "fromStatus" | "note">[]) {
+  const last = state === "reopened" && events.findLast((e) => e.type === "reopened");
+  if (!last) return null;
+  const signed = last.fromStatus === "approved";
+  return {
+    title: signed ? "Perlu dikirim dan ditandatangani lagi" : "Perlu dikirim ke KI",
+    text: signed ? "Persetujuan KI yang lama sudah tidak berlaku." : "Setelah lengkap, laporan dikirim ke KI untuk ditandatangani.",
+    reason: last.note,
+  };
 }
 
 /** The line below the title. */

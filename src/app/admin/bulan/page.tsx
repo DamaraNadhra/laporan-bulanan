@@ -73,6 +73,7 @@ export default async function MonthsPage() {
                 <SelectField
                   label="Tanggal"
                   name="day"
+                  required
                   defaultValue={String(settings.deadlineDay)}
                   options={Array.from({ length: 28 }, (_, i) => ({ value: String(i + 1), label: String(i + 1) }))}
                 />

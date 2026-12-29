@@ -43,6 +43,17 @@
   color: var(--muted);
 }
 
+/* Still to fill in. Not a mistake, so never red. */
+.input:required:placeholder-shown {
+  border-color: var(--todo);
+  background: var(--todo-tint);
+}
+
+select.input:required:has(option[value=""]:checked) {
+  border-color: var(--todo);
+  background: var(--todo-tint);
+}
+
 .input[aria-invalid="true"] {
   border-color: var(--danger);
 }
@@ -92,8 +103,28 @@ textarea.input {
   transition: var(--respond);
 }
 
+.numberInput::placeholder {
+  color: var(--todo);
+  opacity: 1;
+}
+
+/* Smaller for "isi" than for a figure. The size of the field stays. */
+.numberInput[data-empty] {
+  font-size: var(--text-strong);
+  font-weight: 600;
+}
+
+.numberInput[data-empty]:not([aria-invalid="true"]) {
+  border-color: var(--todo);
+  background: var(--todo-tint);
+}
+
 .numberInput[aria-invalid="true"] {
   border-color: var(--danger);
+}
+
+.numberInput[aria-invalid="true"]::placeholder {
+  color: var(--danger);
 }
 
 .numberInput[data-flagged] {
@@ -113,6 +144,11 @@ textarea.input {
   font-size: 4.5rem;
   line-height: 1;
   letter-spacing: -0.03em;
+}
+
+.big .numberInput[data-empty] {
+  font-size: 2rem;
+  letter-spacing: normal;
 }
 
 .big .numberInput[data-long] {

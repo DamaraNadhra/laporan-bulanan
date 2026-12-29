@@ -2,6 +2,7 @@
 
 import { useId, useState } from "react";
 import { Icon } from "@/components/ui/icons";
+import { OptionalMark } from "@/components/ui/required";
 import { tidy } from "@/lib/report/edit";
 import styles from "./fill.module.css";
 
@@ -46,7 +47,10 @@ export function RemarksField({
     <div>
       <label className={styles.remarksLabel} htmlFor={id}>
         <Icon name="message-square-text" size={20} />
-        {asked ? "Kalau sudah benar, apa sebabnya?" : "Catatan, kalau perlu"}
+        <span>
+          {asked ? "Kalau sudah benar, apa sebabnya?" : "Catatan"}
+          <OptionalMark />
+        </span>
       </label>
       {withReasons && asked && (
         <div className={styles.chips}>

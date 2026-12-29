@@ -14,7 +14,7 @@ import { getSettings } from "@/lib/settings";
 import { formatDateTime, SYDNEY } from "@/lib/time";
 import { getWhatsApp } from "@/lib/whatsapp/client";
 import { FILTER_LABEL, KIND_LABEL, MESSAGE_STATE, NOTE_TEXT } from "@/lib/whatsapp/labels";
-import { hasPdf } from "@/lib/whatsapp/messages";
+import { asRead, hasPdf } from "@/lib/whatsapp/messages";
 import { canSendAgain, countMessages, FILTERS, listMessages, listWithoutPhone, type LogFilter } from "@/lib/whatsapp/log";
 import { hasAppUrl } from "@/lib/whatsapp/notices";
 import type { ConnectionState } from "@/lib/whatsapp/types";
@@ -30,6 +30,21 @@ function heading(state: ConnectionState, sending: boolean) {
   if (state === "unreachable") return "Server WhatsApp tidak menjawab";
   if (state !== "working") return "WhatsApp belum tersambung";
   return sending ? "WhatsApp tersambung dan mengirim" : "WhatsApp tersambung, pengiriman masih mati";
+}
+
+function MessageBubble({ body }: { body: string }) {
+  const { text, closing } = asRead(body);
+  return (
+    <p className={styles.bubble}>
+      {text}
+      {closing && (
+        <>
+          {"\n\n"}
+          <em>{closing}</em>
+        </>
+      )}
+    </p>
+  );
 }
 
 export default async function WhatsAppPage({ searchParams }: PageProps<"/admin/whatsapp">) {
@@ -127,7 +142,7 @@ export default async function WhatsAppPage({ searchParams }: PageProps<"/admin/w
                     </summary>
                     <div className={styles.body}>
                       {m.note && <p>{NOTE_TEXT[m.note]}</p>}
-                      <p className={styles.bubble}>{m.body}</p>
+                      <MessageBubble body={m.body} />
                       {hasPdf(m.kind) && <p className={styles.detail}>Dengan PDF laporannya. PDF dibuat saat dikirim dan tidak disimpan.</p>}
                       <p className={styles.detail}>Nomor tujuan: +{m.phone}</p>
                       {m.kind === "reset_code" && <p className={styles.detail}>Kodenya hanya ada di pesan yang dikirim. Di sini tidak pernah dicatat.</p>}

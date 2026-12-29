@@ -6,6 +6,7 @@ import styles from "@/components/admin/admin.module.css";
 import { OneCredential } from "@/components/admin/credentials";
 import { Button, ButtonLink } from "@/components/ui/button";
 import { Notice } from "@/components/ui/notice";
+import { RequiredNote } from "@/components/ui/required";
 import { SubmitButton } from "@/components/ui/submit-button";
 import { Warning } from "@/components/ui/warning";
 import { routes } from "@/lib/routes";
@@ -42,6 +43,7 @@ function OneRound({ kelompok, desas, usernames, initial, again }: Props & { agai
   }
   return (
     <form action={action} onReset={(e) => e.preventDefault()} className={styles.stack}>
+      <RequiredNote />
       <AccountFields kelompok={kelompok} desas={desas} usernames={usernames} initial={initial} />
       {state.error && (
         <Warning title="Akun belum dibuat" tone="danger">

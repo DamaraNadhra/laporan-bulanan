@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useActionState } from "react";
 import { PasswordField, TextField } from "@/components/ui/field";
+import { RequiredNote } from "@/components/ui/required";
 import { SubmitButton } from "@/components/ui/submit-button";
 import { Warning } from "@/components/ui/warning";
 import { RETURN_PARAM, routes, withReturn } from "@/lib/routes";
@@ -14,6 +15,7 @@ export function LoginForm({ returnTo }: { returnTo: string | null }) {
   return (
     <form action={action} className={styles.form}>
       {returnTo && <input type="hidden" name={RETURN_PARAM} value={returnTo} />}
+      <RequiredNote />
       <TextField
         label="User ID atau nomor HP"
         name="login"

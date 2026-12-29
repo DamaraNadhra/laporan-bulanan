@@ -187,6 +187,7 @@ function PhotoEditor({ address, photo, onDone }: { address: ReportAddress; photo
       <PhotoTile photo={photo} large />
       <TextField
         label="Keterangan"
+        optional
         value={caption}
         onChange={(e) => setCaption(e.target.value)}
         maxLength={MAX_CAPTION}

@@ -3,6 +3,7 @@
 import { useActionState, useEffect, useState } from "react";
 import { heading } from "@/components/ui/direction";
 import { TextField } from "@/components/ui/field";
+import { RequiredNote } from "@/components/ui/required";
 import { SubmitButton } from "@/components/ui/submit-button";
 import { Warning } from "@/components/ui/warning";
 import styles from "../masuk.module.css";
@@ -76,6 +77,7 @@ export function CodeForm({ typed, state, minutes, waitSeconds }: { typed: string
         Kodenya berlaku {minutes} menit.
       </p>
       <form action={check} onSubmit={() => heading("forward")} className={styles.form}>
+        {open && <RequiredNote />}
         {open && <CodeField key={checked.answers} />}
         {wrong && (
           <Warning title={wrong.title} tone="danger">

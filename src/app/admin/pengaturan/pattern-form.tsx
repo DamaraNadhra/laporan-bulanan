@@ -33,6 +33,7 @@ export function PatternForm({ pattern: saved }: { pattern: string }) {
         <TextField
           ref={input}
           label="Pola"
+          optional
           name="pattern"
           value={pattern}
           onChange={(e) => setPattern(e.target.value)}

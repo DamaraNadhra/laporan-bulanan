@@ -4,6 +4,7 @@ import { useActionState } from "react";
 import { ButtonLink } from "@/components/ui/button";
 import { heading } from "@/components/ui/direction";
 import { TextField } from "@/components/ui/field";
+import { RequiredNote } from "@/components/ui/required";
 import { SubmitButton } from "@/components/ui/submit-button";
 import { Warning } from "@/components/ui/warning";
 import styles from "../masuk.module.css";
@@ -14,6 +15,7 @@ export function AskForm({ backToLogin }: { backToLogin: string }) {
   return (
     <form action={action} onSubmit={() => heading("forward")} className={styles.form}>
       <p>Kode 6 angka dikirim ke WhatsApp nomor HP yang terdaftar di akun Anda.</p>
+      <RequiredNote />
       <TextField
         label="User ID atau nomor HP"
         name="login"

@@ -43,6 +43,12 @@ export interface About {
 const letter = (...parts: (string | null)[]) =>
   ["Assalamualaikum.", ...parts.filter((p) => p !== null), "_Pesan otomatis dari Laporan Bulanan. Tidak perlu dibalas._"].join("\n\n");
 
+/** A message as it reads in WhatsApp, which shows the closing line in italics and hides its marks. */
+export function asRead(body: string): { text: string; closing: string | null } {
+  const [marked, closing] = /\n\n_([^\n]+)_$/.exec(body) ?? [];
+  return marked && closing ? { text: body.slice(0, -marked.length), closing } : { text: body, closing: null };
+}
+
 const noted = (note: string) => (note.length > MAX_NOTE ? `${note.slice(0, MAX_NOTE).trimEnd()}...` : note);
 const deadlineLine = (deadline: Date) => `Batas kirim: ${formatDateTime(deadline, SYDNEY)} waktu Sydney.`;
 

@@ -14,7 +14,7 @@ export interface FormProps {
   checks: Warning[];
   /** Nothing to check in what is typed right now, also before `checks` has caught up. */
   calm: boolean;
-  /** Fields to mark red, after someone tried to go on without them. */
+  /** Fields to mark red instead of blue, after someone tried to go on without them. */
   missing: Field[];
   /** Fields someone else changed too, waiting for a choice. */
   conflicts: Field[];

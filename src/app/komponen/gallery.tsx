@@ -4,6 +4,7 @@ import { useState } from "react";
 import { AppShell } from "@/components/ui/app-shell";
 import { Button } from "@/components/ui/button";
 import { NumberField, TextArea, TextField } from "@/components/ui/field";
+import { RequiredNote } from "@/components/ui/required";
 import { ItemCard, SummaryLine } from "@/components/ui/item-card";
 import { ProgressDots } from "@/components/ui/progress-dots";
 import { Sheet, SheetClose } from "@/components/ui/sheet";
@@ -61,9 +62,11 @@ export function Gallery() {
         </div>
         <label style={{ display: "flex", alignItems: "center", justifyContent: "space-between" }}>
           <strong>Total jamaah</strong>
-          <NumberField kind="count" value={total} onChange={setTotal} />
+          <NumberField kind="count" required value={total} onChange={setTotal} />
         </label>
-        <TextField label="Nama" hint="Petunjuk singkat di bawah isian." />
+        <RequiredNote />
+        <TextField label="Nama" hint="Petunjuk singkat di bawah isian." required />
+        <TextField label="Keterangan" optional />
         <TextField label="Nomor HP" defaultValue="abc" error="Isi dengan angka saja." />
         <TextArea label="Kalau sudah benar, apa sebabnya?" />
         <StatusButton icon="send" state={sending} pendingLabel="Sedang mengirim" doneLabel="Terkirim" onClick={send}>

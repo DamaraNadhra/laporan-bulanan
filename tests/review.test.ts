@@ -6,7 +6,7 @@ import { periods } from "@/lib/db/schema";
 import { ForbiddenError, NotFoundError, RuleError } from "@/lib/errors";
 import type { Viewer } from "@/lib/permissions";
 import { absensiNote, changeFrom, changeText, earlierReports, earlierText, itemHeadline, movedText } from "@/lib/report/compare";
-import { offers, reportLead, reportTitle, reportToShow } from "@/lib/report/overview";
+import { offers, reopenedNotice, reportLead, reportTitle, reportToShow } from "@/lib/report/overview";
 import { safePath, withReturn } from "@/lib/routes";
 import { COMPLETE, figures, reportRow, SIGNATURE, testWorld } from "./helpers";
 
@@ -119,6 +119,35 @@ describe("from empty to approved", () => {
     const sent = await send();
     await changeReport(w.db, w.ki, ref, { type: "approve", revision: sent.revision, signature: SIGNATURE }, { now });
     expect((await text(w.penerobos))[1]).toContain("terkunci, hanya admin yang bisa membukanya");
+  });
+
+  it("says that admin opened a report again, why, and what it still needs", async () => {
+    const minute = (n: number) => new Date(now.getTime() + n * 60_000);
+    const notice = async (viewer: Viewer) => reopenedNotice((await view(viewer)).state, await listReportEvents(w.db, viewer, ref, now));
+    await saveReport(w.db, w.penerobos, ref, COMPLETE, now);
+    const approve = async (at: Date) => changeReport(w.db, w.ki, ref, { type: "approve", revision: (await send(at)).revision, signature: SIGNATURE }, { now: at });
+    await approve(now);
+    expect(await notice(w.penerobos)).toBeNull();
+
+    await reopenReport(w.db, w.admin, ref, "Jumlah balita salah", minute(1));
+    expect(reportTitle(await view(w.penerobos), w.penerobos)).toBe("Laporan dibuka lagi oleh admin");
+    expect(reportTitle(await view(w.ki), w.ki)).toBe("Laporan belum dikirim ke Anda");
+    for (const viewer of [w.penerobos, w.ku, w.ki]) {
+      expect(await notice(viewer)).toMatchObject({ title: "Perlu dikirim dan ditandatangani lagi", reason: "Jumlah balita salah" });
+    }
+
+    await approve(minute(2));
+    expect(await notice(w.penerobos)).toBeNull();
+    await changeReport(w.db, w.admin, ref, { type: "reopen" }, { now: minute(3) });
+    expect(await notice(w.penerobos)).toMatchObject({ title: "Perlu dikirim dan ditandatangani lagi", reason: null });
+  });
+
+  it("does not speak of an earlier approval when the reopened report never had one", async () => {
+    const later = new Date("2027-06-01T00:00:00Z");
+    await saveReport(w.db, w.penerobos, ref, COMPLETE, now);
+    await reopenReport(w.db, w.admin, ref, "Belum sempat dikirim", later);
+    const events = await listReportEvents(w.db, w.penerobos, ref, later);
+    expect(reopenedNotice((await view(w.penerobos, later)).state, events)).toMatchObject({ title: "Perlu dikirim ke KI", reason: "Belum sempat dikirim" });
   });
 });
 

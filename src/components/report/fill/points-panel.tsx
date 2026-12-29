@@ -16,8 +16,23 @@ interface Row {
 const toRows = (points: string[]): Row[] => (points.length ? points : [""]).map((text, id) => ({ id, text }));
 const texts = (rows: Row[]): BulletItem => ({ none: false, points: rows.map((r) => r.text) });
 
-/** Up to five points. Enter starts a new one, and a pasted list becomes one point per line. Without `noneLabel` there is no "Belum ada". */
-export function PointsPanel({ value, onChange, noneLabel }: { value: BulletItem; onChange: (value: BulletItem) => void; noneLabel: string | null }) {
+/** The id of the line that says one point or the tick is required. */
+export const POINTS_RULE = "wajib-poin";
+
+/** Up to five points. Enter starts a new one, and a pasted list becomes one point per line. Without `noneLabel` there is no "Belum ada", and nothing is required. */
+export function PointsPanel({
+  value,
+  onChange,
+  noneLabel,
+  todo,
+}: {
+  value: BulletItem;
+  onChange: (value: BulletItem) => void;
+  noneLabel: string | null;
+  /** No point and no tick yet. */
+  todo: boolean;
+}) {
+  const rule = noneLabel ? POINTS_RULE : undefined;
   const [rows, setRows] = useState<Row[]>(() => toRows(value.points));
   const [seen, setSeen] = useState(value);
   const [notice, setNotice] = useState<string | null>(null);
@@ -100,7 +115,7 @@ export function PointsPanel({ value, onChange, noneLabel }: { value: BulletItem;
   };
 
   return (
-    <div className={styles.panel}>
+    <div className={styles.panel} data-todo={todo || undefined}>
       {!value.none && (
         <>
           <ul className={styles.points} ref={list}>
@@ -112,6 +127,8 @@ export function PointsPanel({ value, onChange, noneLabel }: { value: BulletItem;
                       rows={1}
                       data-row={r.id}
                       aria-label={`Poin ${i + 1}`}
+                      aria-describedby={i === 0 ? rule : undefined}
+                      placeholder={todo && i === 0 ? "Tulis poin pertama" : undefined}
                       enterKeyHint="enter"
                       maxLength={MAX_BULLET_LENGTH}
                       value={r.text}
@@ -155,6 +172,7 @@ export function PointsPanel({ value, onChange, noneLabel }: { value: BulletItem;
           type="button"
           role="checkbox"
           aria-checked={value.none}
+          aria-describedby={rule}
           className={styles.none}
           onClick={() => onChange(value.none ? texts(rows) : { none: true, points: [] })}
         >

@@ -26,6 +26,12 @@
   transition: var(--respond);
 }
 
+/* Nothing chosen yet. */
+.group:not(:has(.input:checked)) .choice {
+  border-color: var(--todo);
+  background: var(--todo-tint);
+}
+
 .choice:has(.input:checked) {
   border-color: var(--deep);
   background: var(--tint);
