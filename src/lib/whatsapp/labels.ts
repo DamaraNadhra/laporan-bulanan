@@ -16,6 +16,8 @@ export const KIND_LABEL: Record<NoticeKind, string> = {
   remind_ki_copy: "Tembusan pengingat untuk KI",
   remind_ki_waiting: "Pengingat KI, sudah 24 jam",
   remind_ki_deadline: "Pengingat KI, hari terakhir",
+  reset_code: "Kode untuk kata sandi baru",
+  password_changed: "Kabar kata sandi diganti",
   test: "Pesan uji",
 };
 
@@ -32,7 +34,8 @@ export const MESSAGE_STATE: Record<MessageState, { label: string; tone: TagTone 
 
 /** Why, and what to do about it. */
 export const NOTE_TEXT: Record<OutboxNote, string> = {
-  obsolete: "Laporan atau akunnya sudah berubah sebelum pesan ini sempat dikirim.",
+  obsolete: "Laporan, akun, atau kodenya sudah berubah sebelum pesan ini sempat dikirim.",
+  expired: "Kodenya tidak sempat dikirim selama masih berlaku, jadi dibatalkan. Orangnya bisa meminta kode baru.",
   no_pdf: "PDF-nya tidak bisa dibuat.",
   not_connected: "WhatsApp tidak tersambung selama sehari.",
   no_whatsapp: "Nomor ini tidak terdaftar di WhatsApp. Perbaiki nomor di akunnya.",

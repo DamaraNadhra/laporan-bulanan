@@ -13,12 +13,21 @@ export const NOTICE_KINDS = [
   "remind_ki_copy",
   "remind_ki_waiting",
   "remind_ki_deadline",
+  "reset_code",
+  "password_changed",
   "test",
 ] as const;
 export type NoticeKind = (typeof NOTICE_KINDS)[number];
 
 /** Messages with a PDF attached. */
 export const hasPdf = (kind: string) => kind === "approved" || kind.startsWith("own_");
+
+/** Go out at any hour and while the system is locked, because someone is waiting for them or has to know at once. */
+export const AT_ONCE = ["reset_code", "password_changed", "test"] satisfies NoticeKind[];
+export const goesAtOnce = (kind: string) => (AT_ONCE as string[]).includes(kind);
+
+/** Stands in the log where the message had its code. */
+export const HIDDEN_CODE = "••••••";
 
 const MAX_NOTE = 600;
 
@@ -109,6 +118,20 @@ export const messages = {
       `Pengingat: laporan ${month} kelompok ${kelompok} masih menunggu persetujuan Anda.`,
       deadlineLine(deadline),
       `Periksa laporan:\n${link}`,
+    ),
+
+  /** `code` with the marks for bold around it. It comes first, so it can be read without opening the message. */
+  reset_code: (code: string, minutes: number) =>
+    letter(
+      `${code} adalah kode untuk membuat kata sandi baru di Laporan Bulanan.`,
+      `Berlaku ${minutes} menit dan hanya sekali pakai. Jangan berikan kode ini kepada siapa pun, juga tidak kepada admin.`,
+      "Tidak meminta kode? Abaikan pesan ini. Kata sandi Anda tidak berubah.",
+    ),
+
+  password_changed: (username: string, at: Date) =>
+    letter(
+      `Kata sandi akun ${username} di Laporan Bulanan sudah diganti dengan kode WhatsApp pada ${formatDateTime(at, SYDNEY)} waktu Sydney.`,
+      "Kalau bukan Anda yang menggantinya, segera beri tahu admin.",
     ),
 
   test: () => letter("Ini pesan uji. Kalau pesan ini sampai, WhatsApp Laporan Bulanan sudah tersambung."),

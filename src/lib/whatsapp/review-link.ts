@@ -16,17 +16,20 @@ export async function isConnected(whatsapp: WhatsApp): Promise<boolean> {
   return (await Promise.race([whatsapp.connection(), late]))?.state === "working";
 }
 
+/** Whether a message made now would go out now. */
+export async function canSendNow(db: Db, whatsapp: WhatsApp): Promise<boolean> {
+  return hasAppUrl() && (await getSettings(db)).whatsappSending && isConnected(whatsapp);
+}
+
 /** Whether the KI would get the review link by WhatsApp if the report were sent now. */
 export async function reviewLinkWorks(db: Db, whatsapp: WhatsApp, viewer: Viewer, kelompokId: number): Promise<boolean> {
   await getKelompok(db, viewer, { id: kelompokId });
-  if (!hasAppUrl() || !(await getSettings(db)).whatsappSending) return false;
   const [ki] = await db
     .select({ id: users.id })
     .from(users)
     .where(and(eq(users.kelompokId, kelompokId), eq(users.role, "ki"), eq(users.active, true), isNull(users.blockedAt), isNotNull(users.phone)))
     .limit(1);
-  if (!ki) return false;
-  return isConnected(whatsapp);
+  return Boolean(ki) && canSendNow(db, whatsapp);
 }
 
 /** When the KI got the link to this version of the report, or whether it may still go out within seconds. */

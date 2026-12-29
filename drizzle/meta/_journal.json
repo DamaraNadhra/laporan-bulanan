@@ -57,6 +57,13 @@
       "when": 1798444444498,
       "tag": "0007_tanda_tangan",
       "breakpoints": true
+    },
+    {
+      "idx": 8,
+      "version": "7",
+      "when": 1798505848909,
+      "tag": "0008_lupa_sandi",
+      "breakpoints": true
     }
   ]
 }

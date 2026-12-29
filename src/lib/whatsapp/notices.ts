@@ -6,7 +6,7 @@ import { routes } from "@/lib/routes";
 import { getSettings } from "@/lib/settings";
 import { monthKey, monthLabel, SYDNEY, type Month } from "@/lib/time";
 import { attachmentOf } from "./attachment";
-import { hasPdf, messages, type About, type NoticeKind } from "./messages";
+import { goesAtOnce, hasPdf, messages, type About, type NoticeKind } from "./messages";
 import { COPY_KI_DAYS_BEFORE, dayKey, endOfSending, KI_WAIT_HOURS, nextSendTime, REMIND_DAYS_BEFORE, reminderTime } from "./schedule";
 
 export type OutboxRow = typeof messageOutbox.$inferSelect;
@@ -218,7 +218,8 @@ export async function stillApplies(db: Db, row: OutboxRow, now: Date): Promise<b
     const [user] = await db.select({ active: users.active, blockedAt: users.blockedAt }).from(users).where(eq(users.id, row.toUserId));
     if (!user?.active || user.blockedAt) return false;
   }
-  if (row.kind === "test") return true;
+  // Whether a code is still wanted is asked when it is made, right before sending.
+  if (goesAtOnce(row.kind)) return true;
 
   if (hasPdf(row.kind)) return (await attachmentOf(db, row)) !== null;
 

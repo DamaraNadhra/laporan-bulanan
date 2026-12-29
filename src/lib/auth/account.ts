@@ -9,6 +9,17 @@ import { deleteUserSessions } from "./session";
 
 export const MIN_PASSWORD_LENGTH = 8;
 
+/** Throws with what is wrong with a password someone chose. */
+export function checkNewPassword(password: string, username: string) {
+  if (password.length < MIN_PASSWORD_LENGTH) {
+    throw new RuleError("too_short", `Kata sandi baru minimal ${MIN_PASSWORD_LENGTH} karakter.`);
+  }
+  if (password.length > 200) throw new RuleError("too_long", "Kata sandi baru terlalu panjang.");
+  if (password.toLowerCase() === username) {
+    throw new RuleError("is_username", "Kata sandi tidak boleh sama dengan user ID.");
+  }
+}
+
 /** The signed-in person's own password. Signs them out on every other device. */
 export async function changeOwnPassword(
   db: Db,
@@ -20,14 +31,8 @@ export async function changeOwnPassword(
   if (!(await verifyPassword(input.current, user.hash))) {
     throw new RuleError("wrong_password", "Kata sandi sekarang salah.");
   }
-  if (input.next.length < MIN_PASSWORD_LENGTH) {
-    throw new RuleError("too_short", `Kata sandi baru minimal ${MIN_PASSWORD_LENGTH} karakter.`);
-  }
-  if (input.next.length > 200) throw new RuleError("too_long", "Kata sandi baru terlalu panjang.");
+  checkNewPassword(input.next, viewer.username);
   if (input.next === input.current) throw new RuleError("same", "Kata sandi baru harus berbeda dari yang sekarang.");
-  if (input.next.toLowerCase() === viewer.username) {
-    throw new RuleError("is_username", "Kata sandi tidak boleh sama dengan user ID.");
-  }
   await db
     .update(users)
     .set({

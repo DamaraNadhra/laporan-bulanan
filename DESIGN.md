@@ -35,6 +35,7 @@ Atkinson Hyperlegible Next, self-hosted, with tabular figures. Titles are 800 we
 - Lists that lead somewhere are `Rows`. A finished action answers with `Notice`, next to the button that did it.
 - A field with `required` has a red asterisk behind its label and is blue while it is empty; both come with the field. One that may stay empty says "(boleh dikosongkan)" (`optional`). A form starts with "* wajib diisi": `ActionForm` adds it by itself, any other form uses `RequiredNote`.
 - `ActionForm` keeps what was typed when something is wrong, and says so above its button.
+- A code from a message is one field with wide figures, not six boxes, so a phone can fill it in and pasting works.
 - Touch targets are at least 44px.
 
 ## A4 pages (`src/components/paper`)
