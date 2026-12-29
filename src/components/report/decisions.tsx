@@ -4,7 +4,7 @@ import { both, type Text } from "@/lib/language";
 import { useT } from "#use-t";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState, useTransition } from "react";
-import { changeReportAction, type PageAction } from "@/app/laporan/[kelompok]/[bulan]/actions";
+import { changeReportAction, type PageAction } from "@/app/reports/[kelompok]/[month]/actions";
 import { Button } from "@/components/ui/button";
 import { heading } from "@/components/ui/direction";
 import { TextArea } from "@/components/ui/field";

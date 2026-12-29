@@ -43,7 +43,7 @@ const KIND_LABEL: Record<PeriodKind, Text> = {
 export interface PeriodChoice {
   /** Every month so far, oldest first, each leading to its own report. */
   months: MonthChoice[];
-  /** The address of a report over several months, up to its range: `/laporan/sydney-1/periode/`. */
+  /** The address of a report over several months, up to its range: `/reports/sydney-1/period/`. */
   base: string;
   /** What follows the range in that address, such as `?desa=desa-barat`. */
   query?: string;

@@ -46,9 +46,9 @@ export const NOTE_TEXT: Record<OutboxNote, Text> = {
 };
 
 export const FILTER_LABEL: Record<LogFilter, Text> = {
-  semua: both("Semua", "All"),
-  menunggu: both("Menunggu", "Waiting"),
-  terkirim: both("Terkirim", "Sent"),
-  bermasalah: both("Bermasalah", "Problems"),
-  dicatat: both("Dicatat saja", "Recorded only"),
+  all: both("Semua", "All"),
+  waiting: both("Menunggu", "Waiting"),
+  sent: both("Terkirim", "Sent"),
+  problems: both("Bermasalah", "Problems"),
+  logged: both("Dicatat saja", "Recorded only"),
 };

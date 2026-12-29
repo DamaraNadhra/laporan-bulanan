@@ -4,7 +4,7 @@ import { useT } from "#use-t";
 import { both, type Text } from "@/lib/language";
 import { useRouter } from "next/navigation";
 import { useRef, useState, useTransition } from "react";
-import { describePhotoAction, removePhotoAction, type ReportAddress } from "@/app/laporan/[kelompok]/[bulan]/foto/actions";
+import { describePhotoAction, removePhotoAction, type ReportAddress } from "@/app/reports/[kelompok]/[month]/photos/actions";
 import { Button } from "@/components/ui/button";
 import { TextField } from "@/components/ui/field";
 import { Icon } from "@/components/ui/icons";
@@ -14,6 +14,7 @@ import type { PhotoView, UploadResult } from "@/lib/data/photos";
 import { ITEM_LABEL } from "@/lib/labels";
 import { MAX_CAPTION, MAX_PHOTO_BYTES, MAX_PHOTOS, PHOTO_ACCEPT } from "@/lib/photos/limits";
 import { randomId } from "@/lib/random-id";
+import { routes } from "@/lib/routes";
 import { ALL_ITEMS, type ItemKey } from "@/lib/report/types";
 import styles from "./photos.module.css";
 import { PhotoTile } from "./photo-tile";
@@ -94,8 +95,7 @@ export function PhotoField({ address, photos }: { address: ReportAddress; photos
     for (const { file, key, error } of chosen) {
       if (error) continue;
       try {
-        const url = `/laporan/${address.kelompok}/${address.bulan}/foto`;
-        const result = await send(url, file, (sent) => update(key, { sent }));
+        const result = await send(routes.addPhoto(address.kelompok, address.month), file, (sent) => update(key, { sent }));
         if (result.rejected) update(key, { error: REFUSED[result.rejected] });
         else {
           setUploads((all) => all.filter((u) => u.key !== key));

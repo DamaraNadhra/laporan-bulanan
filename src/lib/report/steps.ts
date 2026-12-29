@@ -1,16 +1,15 @@
+import { ITEM_PARAM } from "@/lib/routes";
 import { FIELD_ITEM, type Field } from "./edit";
 import { isItemDone } from "./progress";
 import { ABSENSI_FIELDS, ALL_ITEMS, ITEMS, SENSUS_FIELDS, type ItemKey, type ReportFigures } from "./types";
 import type { WarningField } from "./warnings";
 
-const isItem = (text: string | null | undefined): text is ItemKey => ALL_ITEMS.some((item) => item === text);
-
-/** Reads `?bagian=absensi`: every item is one screen. Anything else opens the first unfinished item. */
+/** Reads `?item=attendance`: every item is one screen. Anything else opens the first unfinished item. */
 export function parseStep(item: string | null | undefined, figures: ReportFigures): ItemKey {
-  return isItem(item) ? item : (ITEMS.find((i) => !isItemDone(figures, i)) ?? "absensi");
+  return ALL_ITEMS.find((i) => ITEM_PARAM[i] === item) ?? ITEMS.find((i) => !isItemDone(figures, i)) ?? "absensi";
 }
 
-export const stepQuery = (item: ItemKey) => `?bagian=${item}`;
+export const stepQuery = (item: ItemKey) => `?item=${ITEM_PARAM[item]}`;
 
 /** The numbers an item asks for, in the order they appear. */
 export function figuresOf(item: ItemKey) {

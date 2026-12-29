@@ -9,7 +9,7 @@ Run `pnpm dev:local` to start (no Docker needed) and `pnpm check` before you pus
 | Path | Holds |
 | --- | --- |
 | `src/app/` | Pages, with their own `actions.ts` and `*.module.css` |
-| `src/components/ui/` | Base components, shown at `/komponen` in development |
+| `src/components/ui/` | Base components, shown at `/components` in development |
 | `src/components/paper/` | A4 landscape pages, the same on screen and in the PDF |
 | `src/lib/pdf-response.ts` | Any page made of `Paper` as a PDF download |
 | `src/components/report/` | The report page of one month, its form (`fill/`), and the queue that saves it |
@@ -35,7 +35,7 @@ Run `pnpm dev:local` to start (no Docker needed) and `pnpm check` before you pus
 - A file is served only by a route that asks `permissions.ts`, never from `public/`.
 - `ITEMS` are the six items a report needs. "Laporan lainnya" (`EXTRA_ITEM`) is optional: it never counts, nobody is reminded of it, and it shows only when filled in. Use `itemsToRead()` for a report to read.
 - The KI's approval is final: an approved report is locked at once, and only admin can open it again. It then goes to the KI once more. Approving takes his signature (`src/lib/report/signature.ts`, stored by `changeReport`), which counts for that version only. Read it with `getSheet`, never put it in a log or an error, and never offer an earlier one for use again. Read the state from `reportState()` or `ReportView.state`.
-- Desa pages and totals use approved reports only: `getDesaMonth` in `src/lib/data/desa.ts`. The order and columns of the desa report per item are the `PAGES` list in `src/app/desa/[bulan]/laporan/desa-report.tsx`; the one-page form is `desa-sheet.tsx`.
+- Desa pages and totals use approved reports only: `getDesaMonth` in `src/lib/data/desa.ts`. The order and columns of the desa report per item are the `PAGES` list in `src/app/desa/[month]/report/desa-report.tsx`; the one-page form is `desa-sheet.tsx`.
 - People type percentages, and headcounts are rounded from them. Never work a percentage out from a headcount: one report shows what was typed, and several are weighed by their people (`desaTotals` in `src/lib/report/calc.ts`). "Kelancaran absensi/sambung" is hadir plus terlambat: `kelancaran`, in the same file. Points of several reports in one list, with any label in brackets: `mergePoints` in `src/lib/report/merged-points.ts`.
 - Comparisons with an earlier month use approved reports only: `earlierReports` in `src/lib/report/compare.ts`, `getSheet` and `getDesaMonth`. The words for a change (`naik 1 (0,7%) dari Februari`) all come from `compare.ts`.
 - Over several months absensi and infaq add up, with each month's percentages weighed by its people. Sensus never does: it is the last approved month of each kelompok, compared with the month before the period. See `periodTotals`.
@@ -46,7 +46,7 @@ Run `pnpm dev:local` to start (no Docker needed) and `pnpm check` before you pus
 - Another kelompok's data answers 404, not 403. So does another desa's.
 - There can be several desa. A kelompok, a desa account and a notulen each belong to one. Put `desaScope()` in every list query with a desa column. Admin's lists hold every desa: use `listDesaReports` for the reports of one. Never write a desa's name in the code: the name and kelompok of one desa come from `getDesa` in `src/lib/data/desa.ts`.
 - Make links between desa pages with `link` from `src/app/desa/load.ts`, which keeps the desa admin chose (`?desa=desa-timur`, only when there are several).
-- Until the right code is typed, nothing about a forgotten password (`src/lib/auth/reset.ts`, `src/app/masuk/lupa-sandi/`) may tell whether the account exists: not the words, not the time it takes. The code itself goes in no log, error, address or stored message.
+- Until the right code is typed, nothing about a forgotten password (`src/lib/auth/reset.ts`, `src/app/forgot-password/`) may tell whether the account exists: not the words, not the time it takes. The code itself goes in no log, error, address or stored message.
 - The system lock stops every change by anyone but admin. Start a function that changes reports, photos or notulen with `assertUnlocked()` from `src/lib/settings.ts`, and hide its button with `account.lock` or `lockFor()`. Reading never asks.
 - An account can be in use, blocked (`blockedAt`, temporary, keeps its user ID) or deregistered (`active` false, frees its user ID).
 
@@ -68,14 +68,14 @@ Indonesian is the default. The flag button (`LanguageButton`) stores the choice 
 
 | Feature | Place |
 | --- | --- |
-| Report form, KI review | `src/app/laporan/[kelompok]/[bulan]/` and `src/components/report/`. What a person may do right now is `offers()` in `src/lib/report/overview.ts` |
-| One-page report and its PDF | `src/app/laporan/[kelompok]/[bulan]/lembar/` |
+| Report form, KI review | `src/app/reports/[kelompok]/[month]/` and `src/components/report/`. What a person may do right now is `offers()` in `src/lib/report/overview.ts` |
+| One-page report and its PDF | `src/app/reports/[kelompok]/[month]/sheet/` |
 | Desa board and both desa PDFs | `src/app/desa/` |
-| Report over several months | `src/app/laporan/[kelompok]/periode/` and `src/app/desa/periode/`, sums in `src/lib/report/period.ts`, ranges and their names in `src/lib/report/range.ts` |
-| Notulen | `src/app/notulen/`, data in `src/lib/data/notulen.ts` |
+| Report over several months | `src/app/reports/[kelompok]/period/` and `src/app/desa/period/`, sums in `src/lib/report/period.ts`, ranges and their names in `src/lib/report/range.ts` |
+| Notulen | `src/app/minutes/`, data in `src/lib/data/notulen.ts` |
 | Questions and answers (FAQ) | `src/app/faq/` to read, `src/app/admin/faq/` to change, data in `src/lib/data/faq.ts`. The first ones come from a migration; admin's changes are never overwritten |
 | Accounts, desa and kelompok, deadlines, unlocking, settings, system lock | `src/app/admin/` |
-| Languages | `src/lib/language/`, the button in `src/components/ui/language-button.tsx`, its action in `src/app/bahasa/` |
+| Languages | `src/lib/language/`, the button in `src/components/ui/language-button.tsx`, its action in `src/app/language/` |
 | Photos | `src/lib/photos/`, `src/lib/data/photos.ts`, `src/components/photos/`. Limits and results in docs/foto.md |
 | Server, deploys, backups | `deploy/`, `docker-compose.prod.yml` and `src/start.ts`. Explained in docs/deploy.md, tested by `deploy/test/run.sh`. A new place for files or data must be added to `backup` and `restore` in `deploy/laporan` |
 | WhatsApp and reminders | `src/lib/whatsapp/`. `changeReport` queues the notice itself, in the same transaction. Nothing else sends. Which PDF goes out, and whether it may, is `attachment.ts`. Setup in docs/whatsapp.md |

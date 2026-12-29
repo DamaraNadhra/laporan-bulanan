@@ -30,7 +30,7 @@ describe("the app says everything in both languages", () => {
   });
 
   it("leaves alone what nobody reads, and what is the same in both", () => {
-    expect(found(`import a from "Laporan Baru"; const a = <Link href="/laporan" className="Laporan Baru" data-nav="back">{t("Kembali", "Back")}</Link>;`)).toEqual([]);
+    expect(found(`import a from "Laporan Baru"; const a = <Link href="/reports" className="Laporan Baru" data-nav="back">{t("Kembali", "Back")}</Link>;`)).toEqual([]);
     expect(found(`throw new Error("Report could not be saved");`, "src/lib/a.ts")).toEqual([]);
     expect(found(`const a = <strong>WhatsApp</strong>;`)).toEqual([]);
     expect(found(`onlyIndonesian("Banyak yang izin")`)).toEqual([]);

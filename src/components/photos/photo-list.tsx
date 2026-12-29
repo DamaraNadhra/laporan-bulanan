@@ -1,4 +1,5 @@
 import type { PhotoView } from "@/lib/data/photos";
+import { routes } from "@/lib/routes";
 import { PhotoTile } from "./photo-tile";
 import styles from "./photos.module.css";
 
@@ -10,7 +11,7 @@ export function PhotoList({ photos }: { photos: PhotoView[] }) {
       {photos.map((photo) => (
         <li key={photo.id}>
           {photo.visible ? (
-            <a className={styles.open} href={`/foto/${photo.id}`} target="_blank" rel="noreferrer">
+            <a className={styles.open} href={routes.photo(photo.id)} target="_blank" rel="noreferrer">
               <PhotoTile photo={photo} />
             </a>
           ) : (

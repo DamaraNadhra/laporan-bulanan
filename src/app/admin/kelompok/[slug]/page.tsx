@@ -31,7 +31,7 @@ export default async function OneKelompokPage({ params }: PageProps<"/admin/kelo
   const desas = await listDesa(db, viewer);
   const unused = await isUnused(db, viewer, k.id);
   const missing = NEEDED.filter((n) => !accounts.some((a) => a.role === n.role));
-  const add = (role?: string) => `${routes.admin.newAccount}?kelompok=${k.slug}${role ? `&peran=${role}` : ""}`;
+  const add = (role?: string) => `${routes.admin.newAccount}?kelompok=${k.slug}${role ? `&role=${role}` : ""}`;
   return (
     <AppShell
       wide
