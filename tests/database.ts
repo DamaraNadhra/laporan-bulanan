@@ -17,7 +17,8 @@ export default async function setup(project: TestProject) {
   const folder = fs.mkdtempSync(path.join(os.tmpdir(), "laporan-database-"));
   const file = path.join(folder, "migrated.tar");
   const build = async () => {
-    const pg = new PGlite();
+    // Small, because every test copies it. The memory Postgres would keep for itself is 128 MB by default, its log files 16 MB.
+    const pg = new PGlite({ postgresqlconf: ["shared_buffers=16MB"], initDbStartParams: ["--wal-segsize=1"] });
     await migrate(drizzle(pg), { migrationsFolder: path.resolve(import.meta.dirname, "../drizzle") });
     const dump = await pg.dumpDataDir("none");
     fs.writeFileSync(file, Buffer.from(await dump.arrayBuffer()));
