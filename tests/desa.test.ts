@@ -4,7 +4,9 @@ import { changeReport, getReport, listReports, saveReport, type ReportPatch } fr
 import { getSheet } from "@/lib/data/sheet";
 import { ForbiddenError, NotFoundError } from "@/lib/errors";
 import type { Viewer } from "@/lib/permissions";
-import { boardStatus, boardSteps } from "@/lib/report/board";
+import { compareFigures } from "@/components/desa/compare";
+import { english, indonesian } from "@/lib/language";
+import { boardGroups, boardStatus, boardSteps } from "@/lib/report/board";
 import { comparisonNotes, counted, earlierLines, hasExtra, ownTotals, pointCount, rowSource, totalSource } from "@/lib/report/desa-cells";
 import { desaSummary, sheetSummary, unrecordedText } from "@/lib/report/sheet-text";
 import { absensi, desaTotals, kelancaran } from "@/lib/report/calc";
@@ -95,6 +97,47 @@ describe("desa figures", () => {
     const total = totalSource(await getDesaMonth(w.db, w.desa, march, now));
     expect(pointCount(total, "pembangunan")).toBe(3);
     expect(pointCount(total, "kendala")).toBe("none");
+  });
+});
+
+describe("the desa board on a phone", () => {
+  it("names who is in, who waits for the KI, and who has not sent anything", async () => {
+    const names = async () => boardGroups((await getDesaMonth(w.db, w.desa, march, now)).rows.map((r) => r.report)).map((g) => [g.key, g.reports.map((r) => r.kelompok.name)]);
+    expect(await names()).toEqual([["unsent", ["Satu", "Dua"]]]);
+    await send(w.penerobos, w.ki, march);
+    await send(w.penerobosDua, null, march);
+    expect(await names()).toEqual([
+      ["approved", ["Satu"]],
+      ["submitted", ["Dua"]],
+    ]);
+    // Opened again by admin, it still has to be sent.
+    await changeReport(w.db, w.admin, { kelompokId: w.satu.id, month: march }, { type: "reopen" }, { now });
+    expect(await names()).toEqual([
+      ["submitted", ["Dua"]],
+      ["unsent", ["Satu"]],
+    ]);
+  });
+
+  it("compares one figure from the highest to the lowest, from approved reports only", async () => {
+    await send(w.penerobos, w.ki, february, { hadirPct: 70 });
+    await send(w.penerobos, w.ki, march, { hadirPct: 50, terlambatPct: 30 });
+    await send(w.penerobosDua, null, march);
+    const figure = async (label: string, t = indonesian) => compareFigures(await getDesaMonth(w.db, w.desa, march, now), t).find((f) => f.label === label);
+    expect((await figure("Hadir"))?.rows.map((r) => r.name)).toEqual(["Satu"]);
+
+    const [, dua] = (await getDesaMonth(w.db, w.desa, march, now)).rows;
+    await changeReport(w.db, w.kiDua, { kelompokId: w.dua.id, month: march }, { type: "approve", revision: dua?.report.revision ?? 0, signature: SIGNATURE }, { now });
+    expect(await figure("Hadir")).toEqual({
+      label: "Hadir",
+      desa: { value: "65%", notes: ["260 orang"] },
+      mark: 65,
+      rows: [
+        { name: "Dua", value: "80%", notes: ["160 orang"], bar: 80 },
+        { name: "Satu", value: "50%", notes: ["100 orang", "Februari 70%"], bar: 50 },
+      ],
+    });
+    // A number of people adds up, so the desa has no place among the bars.
+    expect(await figure("Number of members", english)).toMatchObject({ desa: { value: "400" }, mark: null, rows: [{ bar: 100 }, { bar: 100 }] });
   });
 });
 

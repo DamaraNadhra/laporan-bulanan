@@ -1,4 +1,4 @@
-/* Nine columns fit beside the row names from 1280px. Below that the sheet scrolls, up to the edges of the panel. */
+/* Nine columns fit beside the row names from 1280px. With more the sheet scrolls, up to the edges of the panel. */
 .section {
   min-width: 0;
 }
@@ -209,21 +209,15 @@
   }
 }
 
-/* On a phone the names give their room to the columns. */
-@media (max-width: 699px) {
-  .board {
-    --names: 104px;
-  }
-
+/* The same width as in home.module.css, where the comparison below the board goes. */
+@media (max-width: 1099px) {
   .scroll {
-    scroll-padding-left: 128px;
+    display: none;
   }
+}
 
-  .label {
-    display: block;
-  }
-
-  .label svg {
+@media (min-width: 1100px) {
+  .phone {
     display: none;
   }
 }
