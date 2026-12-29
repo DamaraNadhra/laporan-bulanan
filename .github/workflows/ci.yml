@@ -93,7 +93,10 @@ jobs:
       - if: env.OURS == 'true'
         env:
           TOKEN: ${{ github.token }}
-        run: docker login ghcr.io -u "$GITHUB_ACTOR" --password-stdin <<< "$TOKEN"
+          PRIVATE: ${{ github.event.repository.private }}
+        run: |
+          docker login ghcr.io -u "$GITHUB_ACTOR" --password-stdin <<< "$TOKEN"
+          echo "KEEP=$(bash scripts/may-keep-image.sh)" >> "$GITHUB_ENV"
       # Installed packages, the photo models and Chromium come from the registry, under a name made of the files that decide them.
       # The names with laporan-bulanan are what compose looks for.
       - name: Build the image
@@ -109,7 +112,7 @@ jobs:
             -t "$image:$tree" -t laporan-bulanan-app -t laporan-bulanan-wa-app .
       # Nobody uses it before the last step has written down that it passed.
       - name: Send the image to the registry, while it is checked
-        if: env.OURS == 'true'
+        if: env.KEEP == 'true'
         run: |
           (docker push --quiet "$IMAGE" && echo 0 > "$RUNNER_TEMP/push.code" || echo 1 > "$RUNNER_TEMP/push.code") > "$RUNNER_TEMP/push.log" 2>&1 &
       # On an app and database of its own, because it restarts the app and needs a report that check-pdf.sh changes.
@@ -152,7 +155,7 @@ jobs:
           [ "$(cat "$RUNNER_TEMP/wa.code")" = 0 ]
       # Only after every check. The deploy takes this image instead of building it again: scripts/checked-image.sh.
       - name: Write down which image passed
-        if: env.OURS == 'true'
+        if: env.KEEP == 'true'
         run: |
           timeout 240 bash -c 'until [ -s "$RUNNER_TEMP/push.code" ]; do sleep 1; done' || true
           cat "$RUNNER_TEMP/push.log"
@@ -160,7 +163,7 @@ jobs:
           docker inspect --format '{{range .RepoDigests}}{{println .}}{{end}}' "$IMAGE" | grep -m1 "^${IMAGE%:*}@" | tee "$RUNNER_TEMP/image"
           docker buildx imagetools inspect "$CACHE" > /dev/null 2>&1 ||
             docker buildx build --provenance=false --cache-to "type=registry,ref=$CACHE,mode=max" .
-      - if: env.OURS == 'true'
+      - if: env.KEEP == 'true'
         uses: actions/upload-artifact@v4
         with:
           name: image-${{ env.TREE }}
