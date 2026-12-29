@@ -44,7 +44,7 @@ export default async function AccountPage({ params, searchParams }: PageProps<"/
     ),
     list: (
       <div className={styles.groups}>
-        <AccountList accounts={all.map((a) => listed(a, t))} withoutPhone={(await searchParams).nomor === "kosong"} selected={row.id} />
+        <AccountList accounts={all.map((a) => listed(a, t))} withoutPhone={(await searchParams).phone === "missing"} selected={row.id} />
       </div>
     ),
     left: t("Akun", "Accounts"),

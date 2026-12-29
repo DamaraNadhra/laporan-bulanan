@@ -39,7 +39,7 @@ export const routes = {
   admin: {
     accounts: "/admin/akun",
     /** Only the penerobos and KI who get no WhatsApp messages. */
-    accountsWithoutPhone: "/admin/akun?nomor=kosong",
+    accountsWithoutPhone: "/admin/akun?phone=missing",
     newAccount: "/admin/akun/baru",
     manyAccounts: "/admin/akun/banyak",
     account: (id: number) => `/admin/akun/${id}`,

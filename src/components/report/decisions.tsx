@@ -22,6 +22,9 @@ import { SignaturePad } from "./signature-pad";
 import { useSaveQueue, type ReportName } from "./use-save-queue";
 import styles from "./report.module.css";
 
+/** From here the menu stays at the left. See app/desk.css. */
+const DESKTOP = "(min-width: 1200px)";
+
 /** Runs a send, "Perbaiki", approve or return, and shows the page as it is afterwards, also when it was refused. */
 function useDecision({ kelompok, month }: Pick<ReportName, "kelompok" | "month">) {
   const router = useRouter();
@@ -95,6 +98,12 @@ export function SendButton({ name, report }: { name: ReportName; report: ServerR
       () => {
         setSent(true);
         soon(SENT_MS, () => {
+          // A desktop has the report itself beside the news, so it stays where it is.
+          if (matchMedia(DESKTOP).matches) {
+            window.scrollTo(0, 0);
+            heading("stay");
+            return router.refresh();
+          }
           if (button.current) growFrom(button.current);
           router.push(routes.sent(name.kelompok, name.month), { transitionTypes: ["grow-page"] });
           router.refresh();
@@ -224,6 +233,7 @@ export function ReviewButtons({
   return (
     <div className={styles.choices}>
       <Sheet
+        beside
         title={t("Apa yang perlu diperbaiki?", "What needs fixing?")}
         description={t("Catatan ini dibaca penerobos.", "The penerobos reads this note.")}
         trigger={
@@ -255,6 +265,7 @@ export function ReviewButtons({
         </div>
       </Sheet>
       <Sheet
+        beside
         onOpenChange={(open) => !open && panelClosed()}
         title={t("Tanda tangani di sini", "Sign here")}
         description={`${about}. ${t("Setelah disetujui, laporan terkunci.", "Once approved, the report is locked.")}`}

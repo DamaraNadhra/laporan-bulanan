@@ -53,7 +53,7 @@ export function AccountList({ accounts, withoutPhone = false, selected }: { acco
     return (x === "" ? 1 : 0) - (y === "" ? 1 : 0) || x.localeCompare(y, "id", { numeric: true }) * (sort.down ? -1 : 1);
   });
   const columns: Record<Sort, string> = { name: t("Nama", "Name"), role: t("Peran", "Role"), group: t("Kelompok", "Kelompok"), phone: t("Nomor HP", "Phone number") };
-  const keep = needsPhone ? "?nomor=kosong" : "";
+  const keep = needsPhone ? "?phone=missing" : "";
   return (
     <>
       <TextField

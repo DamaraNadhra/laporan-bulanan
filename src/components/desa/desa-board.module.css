@@ -287,6 +287,12 @@
       padding-inline: 8px 3px;
     }
 
+    @media (max-width: 1359px) {
+      & .board .status {
+        font-size: 0.8125rem;
+      }
+    }
+
     & .board tbody tr:first-child > *,
     & .board tfoot > tr > * {
       border-top: 1px solid var(--line);

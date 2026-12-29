@@ -21,7 +21,7 @@ export default async function AccountsPage({ searchParams }: PageProps<"/admin/a
   const db = getDb();
   const rows = await listAccounts(db, viewer);
   const accounts = rows.map((a) => listed(a, t));
-  const withoutPhone = (await searchParams).nomor === "kosong";
+  const withoutPhone = (await searchParams).phone === "missing";
   const active = rows.filter((a) => a.active).length;
   return (
     <AppShell
