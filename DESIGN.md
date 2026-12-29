@@ -29,7 +29,7 @@ Atkinson Hyperlegible Next, self-hosted, with tabular figures. Titles are 800 we
 
 ## Components (`src/components/ui`)
 
-`AppShell`, `Button` / `ButtonLink` / `SubmitButton`, `TextField`, `PasswordField`, `TextArea`, `NumberField`, `ItemCard` (unfinished), `SummaryLine` (finished), `ProgressDots`, `Warning`, `Tag`, `Sheet`, `Icon`, `Logo`, `SelectField`, `ChoiceField`, `MonthFields`, `Rows` / `Row`, `IconButton`, `Notice`, `CopyButton`, `ActionForm`, `StatusButton`, `Slide`, `LanguageButton`. See them at `/komponen`.
+`AppShell`, `Button` / `ButtonLink` / `SubmitButton`, `TextField`, `PasswordField`, `TextArea`, `NumberField`, `ItemCard` (unfinished), `SummaryLine` (finished), `ProgressDots`, `Warning`, `Tag`, `Sheet`, `Icon`, `Logo`, `SelectField`, `ChoiceField`, `MonthFields`, `Rows` / `Row`, `IconButton`, `Notice`, `CopyButton`, `ActionForm`, `StatusButton`, `Slide`, `LanguageButton`. See them at `/components`.
 
 - Icons are Lucide through `Icon`, one stroke weight. Each report item has its own in `ITEM_ICON`.
 - `Sheet` slides up on a phone and is a centred dialog from 800px, or with `beside` a panel at the right on a desktop. Use it for a short decision, not for a form step.

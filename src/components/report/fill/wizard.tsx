@@ -94,7 +94,7 @@ export function FillWizard({
   const params = useSearchParams();
   const { view, queue } = useSaveQueue(name, report, { poll: true });
   const [atStart] = useState(report.figures);
-  const item = parseStep(params.get("bagian"), atStart);
+  const item = parseStep(params.get("item"), atStart);
   const { figures } = view;
   const overview = routes.report(name.kelompok, name.month);
 

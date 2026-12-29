@@ -97,12 +97,12 @@ describe("the PDF of an approved report", () => {
     await run(minutes(30));
     expect(pdfs().map((m) => m.chatId)).toEqual([to(PHONES.penerobos), to(PHONES.ki)]);
     expect(printed).toEqual([
-      { userId: w.penerobos.id, path: "/laporan/satu/2027-03/lembar" },
-      { userId: w.ki.id, path: "/laporan/satu/2027-03/lembar" },
+      { userId: w.penerobos.id, path: "/reports/satu/2027-03/sheet" },
+      { userId: w.ki.id, path: "/reports/satu/2027-03/sheet" },
     ]);
     const [first] = pdfs();
     expect(first?.file).toMatchObject({ name: "laporan-satu-2027-03.pdf", type: "application/pdf" });
-    expect(first?.file?.bytes.toString()).toBe("%PDF-/laporan/satu/2027-03/lembar#1");
+    expect(first?.file?.bytes.toString()).toBe("%PDF-/reports/satu/2027-03/sheet#1");
     for (const m of pdfs()) {
       expect(m.text).toContain("PDF-nya terlampir");
       expect(m.text).not.toContain("menggantikan");
@@ -352,7 +352,7 @@ describe("asking for a PDF", () => {
       [to(PHONES.desa), "laporan-desa-2027-03.pdf"],
       [to(PHONES.admin), "laporan-desa-2027-03.pdf"],
     ]);
-    expect(printed[0]).toEqual({ userId: w.desa.id, path: "/desa/2027-03/laporan" });
+    expect(printed[0]).toEqual({ userId: w.desa.id, path: "/desa/2027-03/report" });
   });
 
   it("makes the desa report again when a report in it is opened again meanwhile", async () => {
@@ -367,7 +367,7 @@ describe("asking for a PDF", () => {
       await reopen(minutes(1));
     };
     await run(now);
-    expect(pdfs().map((m) => m.file?.bytes.toString())).toEqual(["%PDF-/desa/2027-03/laporan#2"]);
+    expect(pdfs().map((m) => m.file?.bytes.toString())).toEqual(["%PDF-/desa/2027-03/report#2"]);
 
     await askForDesa(w.db, w.admin, month, minutes(2));
     duringPrint = () => changeReport(w.db, w.admin, other, { type: "reopen" }, { now: minutes(2) }).catch(() => null);
@@ -388,7 +388,7 @@ describe("asking for a PDF", () => {
 describe("asking for a PDF over several months", () => {
   const range = { from: { year: 2027, month: 1 }, to: month };
   const satu = () => ({ kelompokId: w.satu.id, range });
-  const PATH = "/laporan/satu/periode/2027-01_2027-03";
+  const PATH = "/reports/satu/period/2027-01_2027-03";
   beforeEach(() => turnOn());
   const approved = async () => {
     await approve();
@@ -434,7 +434,7 @@ describe("asking for a PDF over several months", () => {
       [to(PHONES.desa), "laporan-desa-2027-01-sampai-2027-03.pdf"],
       [to(PHONES.admin), "laporan-desa-2027-01-sampai-2027-03.pdf"],
     ]);
-    expect(printed[0]).toEqual({ userId: w.desa.id, path: "/desa/periode/2027-01_2027-03" });
+    expect(printed[0]).toEqual({ userId: w.desa.id, path: "/desa/period/2027-01_2027-03" });
   });
 
   it("is not sent once the last approved month is opened again, or the person has moved away, also while it is being made", async () => {
@@ -470,7 +470,7 @@ describe("asking for a PDF over several months", () => {
       await reopen(minutes(1));
     };
     await run(now);
-    expect(pdfs().map((m) => m.file?.bytes.toString())).toEqual(["%PDF-/desa/periode/2027-01_2027-03#2"]);
+    expect(pdfs().map((m) => m.file?.bytes.toString())).toEqual(["%PDF-/desa/period/2027-01_2027-03#2"]);
   });
 
   it("is one message for two taps, and another period is another message", async () => {
@@ -554,7 +554,7 @@ describe("the reminder three days before the deadline", () => {
 });
 
 describe("the pass our own browser prints with", () => {
-  const PAGE = "/laporan/satu/2027-03/lembar";
+  const PAGE = "/reports/satu/2027-03/sheet";
   const show = (value: string) => Object.assign(cookie, { name: PRINT_COOKIE, value });
 
   it("opens one page as one person, and only while the PDF is made", async () => {
@@ -565,7 +565,7 @@ describe("the pass our own browser prints with", () => {
       show(t);
       expect(await requireViewer({ returnTo: PAGE, printable: true })).toMatchObject({ id: w.ki.id, role: "ki" });
       // Another page, a page that is not printed, and every action: as if nobody is signed in.
-      await expect(requireViewer({ returnTo: "/laporan/dua/2027-03/lembar", printable: true })).rejects.toThrow("NEXT_REDIRECT");
+      await expect(requireViewer({ returnTo: "/reports/dua/2027-03/sheet", printable: true })).rejects.toThrow("NEXT_REDIRECT");
       await expect(requireViewer({ returnTo: PAGE })).rejects.toThrow("NEXT_REDIRECT");
       await expect(requireViewer()).rejects.toThrow("NEXT_REDIRECT");
     });
@@ -640,17 +640,17 @@ describe("with several desa", () => {
     }
     await run(now);
     expect(pdfs().map((m, i) => [m.chatId, m.file?.name, printed[i]?.path])).toEqual([
-      [to(PHONES.desa), "laporan-desa-2027-03.pdf", "/desa/2027-03/laporan"],
-      [to(PHONES.desa), "laporan-desa-2027-01-sampai-2027-03.pdf", "/desa/periode/2027-01_2027-03"],
-      [to("61491570737"), "laporan-desa-barat-2027-03.pdf", "/desa/2027-03/laporan"],
-      [to("61491570737"), "laporan-desa-barat-2027-01-sampai-2027-03.pdf", "/desa/periode/2027-01_2027-03"],
-      [to(PHONES.admin), "laporan-desa-2027-03.pdf", "/desa/2027-03/laporan?desa=desa"],
-      [to(PHONES.admin), "laporan-desa-2027-01-sampai-2027-03.pdf", "/desa/periode/2027-01_2027-03?desa=desa"],
-      [to(PHONES.admin), "laporan-desa-barat-2027-03.pdf", "/desa/2027-03/laporan?desa=desa-barat"],
-      [to(PHONES.admin), "laporan-desa-barat-2027-01-sampai-2027-03.pdf", "/desa/periode/2027-01_2027-03?desa=desa-barat"],
+      [to(PHONES.desa), "laporan-desa-2027-03.pdf", "/desa/2027-03/report"],
+      [to(PHONES.desa), "laporan-desa-2027-01-sampai-2027-03.pdf", "/desa/period/2027-01_2027-03"],
+      [to("61491570737"), "laporan-desa-barat-2027-03.pdf", "/desa/2027-03/report"],
+      [to("61491570737"), "laporan-desa-barat-2027-01-sampai-2027-03.pdf", "/desa/period/2027-01_2027-03"],
+      [to(PHONES.admin), "laporan-desa-2027-03.pdf", "/desa/2027-03/report?desa=desa"],
+      [to(PHONES.admin), "laporan-desa-2027-01-sampai-2027-03.pdf", "/desa/period/2027-01_2027-03?desa=desa"],
+      [to(PHONES.admin), "laporan-desa-barat-2027-03.pdf", "/desa/2027-03/report?desa=desa-barat"],
+      [to(PHONES.admin), "laporan-desa-barat-2027-01-sampai-2027-03.pdf", "/desa/period/2027-01_2027-03?desa=desa-barat"],
     ]);
     expect(pdfs()[2]?.text).toContain("laporan Desa Barat Maret 2027");
-    expect(pdfs()[7]?.text).toContain("https://laporan.example/desa/periode/2027-01_2027-03?desa=desa-barat");
+    expect(pdfs()[7]?.text).toContain("https://laporan.example/desa/period/2027-01_2027-03?desa=desa-barat");
   });
 
   it("refuses another desa, and does not count what another desa has approved", async () => {
@@ -690,9 +690,9 @@ describe("with several desa", () => {
     await approve();
     await approvePerth();
     const { loadDesaMonth } = await import("@/app/desa/load");
-    const { loadDesaPeriod } = await import("@/app/desa/periode/[rentang]/load");
-    const month = (desa?: string) => loadDesaMonth(Promise.resolve({ bulan: "2027-03" }), Promise.resolve({ desa }), routes.desaReport, now);
-    const several = (desa?: string) => loadDesaPeriod(Promise.resolve({ rentang: "2027-01_2027-03" }), Promise.resolve({ desa }), now);
+    const { loadDesaPeriod } = await import("@/app/desa/period/[range]/load");
+    const month = (desa?: string) => loadDesaMonth(Promise.resolve({ month: "2027-03" }), Promise.resolve({ desa }), routes.desaReport, now);
+    const several = (desa?: string) => loadDesaPeriod(Promise.resolve({ range: "2027-01_2027-03" }), Promise.resolve({ desa }), now);
     for (const [path, load] of [[routes.desaReport("2027-03", "desa-barat"), month], [routes.desaPeriod("2027-01_2027-03", "desa-barat"), several]] as const) {
       await withPrintPass(w.admin.id, path, async (token) => {
         Object.assign(cookie, { name: PRINT_COOKIE, value: token });
@@ -729,7 +729,7 @@ describe("a blocked account", () => {
 
   it("cannot be printed for", async () => {
     const { requireViewer } = await import("@/lib/auth/current");
-    const page = "/laporan/satu/2027-03/lembar";
+    const page = "/reports/satu/2027-03/sheet";
     await withPrintPass(w.ki.id, page, async (token) => {
       Object.assign(cookie, { name: PRINT_COOKIE, value: token });
       expect(await requireViewer({ returnTo: page, printable: true })).toMatchObject({ id: w.ki.id, desaId: w.desa.desaId });

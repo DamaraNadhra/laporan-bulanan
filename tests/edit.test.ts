@@ -189,7 +189,7 @@ describe("the steps", () => {
   it("open the first unfinished item for an unknown address", () => {
     expect(parseStep(null, figures({ ...COMPLETE, infaqPct: null }))).toBe("infaq");
     expect(parseStep("nope", figures(COMPLETE))).toBe("absensi");
-    expect(parseStep("sensus", figures())).toBe("sensus");
+    expect(parseStep("census", figures())).toBe("sensus");
   });
 
   it("ask for all of absensi on one screen, total first", () => {

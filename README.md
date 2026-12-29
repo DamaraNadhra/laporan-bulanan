@@ -52,7 +52,7 @@ The password is `contoh-saja` for all of them.
 | `pnpm db:migrate`, `pnpm db:seed` | Migrate or seed the database in `DATABASE_URL` |
 | `pnpm user:create --username admin --name "Admin"` | First admin on a new server. Prints a random password once |
 
-While `pnpm dev:local` runs, http://localhost:3100/komponen shows every base component.
+While `pnpm dev:local` runs, http://localhost:3100/components shows every base component.
 
 ## WhatsApp and photos
 

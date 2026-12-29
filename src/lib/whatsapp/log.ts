@@ -34,11 +34,11 @@ export interface LoggedMessage {
 }
 
 export const FILTERS = {
-  semua: null,
-  menunggu: ["pending"],
-  terkirim: ["sent"],
-  bermasalah: ["failed", "unknown"],
-  dicatat: ["logged"],
+  all: null,
+  waiting: ["pending"],
+  sent: ["sent"],
+  problems: ["failed", "unknown"],
+  logged: ["logged"],
 } as const satisfies Record<string, readonly OutboxRow["status"][] | null>;
 export type LogFilter = keyof typeof FILTERS;
 
@@ -59,7 +59,7 @@ export function stateOf(row: OutboxRow, resent: boolean, now: Date): MessageStat
 export async function listMessages(
   db: Db,
   viewer: Viewer,
-  { filter = "semua", before }: { filter?: LogFilter; before?: number } = {},
+  { filter = "all", before }: { filter?: LogFilter; before?: number } = {},
   now = new Date(),
   t: Translate = indonesian,
 ): Promise<{ messages: LoggedMessage[]; next: number | null }> {

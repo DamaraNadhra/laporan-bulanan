@@ -279,10 +279,10 @@ describe("comparing", () => {
 });
 
 it("only returns to pages of this app after login", () => {
-  expect(safePath("/laporan/satu/2027-03?x=1")).toBe("/laporan/satu/2027-03?x=1");
+  expect(safePath("/reports/satu/2027-03?x=1")).toBe("/reports/satu/2027-03?x=1");
   for (const bad of ["https://evil.example", "//evil.example", "/\\evil.example", "/\t/evil.example", "javascript:alert(1)", "/", "", null, 3]) {
     expect(safePath(bad)).toBeNull();
   }
-  expect(withReturn("/masuk", "/laporan/satu/2027-03")).toBe("/masuk?lanjut=%2Flaporan%2Fsatu%2F2027-03");
-  expect(withReturn("/masuk", "//evil.example")).toBe("/masuk");
+  expect(withReturn("/login", "/reports/satu/2027-03")).toBe("/login?continue=%2Freports%2Fsatu%2F2027-03");
+  expect(withReturn("/login", "//evil.example")).toBe("/login");
 });

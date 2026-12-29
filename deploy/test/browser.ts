@@ -24,7 +24,8 @@ try {
   await page.goto("https://laporan.localhost/", { waitUntil: "networkidle0" });
   await page.screenshot({ path: `${folder}/1-masuk.png` });
   await submit({ login: "admin", password: first });
-  if (new URL(page.url()).pathname !== "/ganti-sandi") throw new Error(`The first login should ask for a new password, not show ${page.url()}`);
+  // The version deployed first may be from before the addresses were English.
+  if (!["/change-password", "/ganti-sandi"].includes(new URL(page.url()).pathname)) throw new Error(`The first login should ask for a new password, not show ${page.url()}`);
   await page.screenshot({ path: `${folder}/2-ganti-sandi.png` });
   await submit({ current: first, next: own, repeat: own });
   await page.screenshot({ path: `${folder}/3-beranda.png` });

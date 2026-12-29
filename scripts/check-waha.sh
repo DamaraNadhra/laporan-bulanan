@@ -41,7 +41,7 @@ docker compose --profile whatsapp port waha 3000 | grep -q '^127.0.0.1:' || fail
 # The app was recreated with the key, so wait for it.
 for _ in $(seq 60); do curl -fsS "$app/api/health" >/dev/null 2>&1 && break; sleep 1; done
 # "stopped": reached, key accepted, nothing linked. Otherwise it would say unreachable or not_configured.
-answer=$(curl -sS -H "Cookie: $(cookie_for admin)" "$app/admin/whatsapp/sambungan")
+answer=$(curl -sS -H "Cookie: $(cookie_for admin)" "$app/admin/whatsapp/connection")
 echo "$answer"
 grep -q '"state":"stopped"' <<<"$answer" || fail "The app does not reach WAHA"
 [ "$(curl -s -H "X-Api-Key: $WAHA_API_KEY" "$waha/api/sessions?all=true")" = "[]" ] || fail "A session was made"

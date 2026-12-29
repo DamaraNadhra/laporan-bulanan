@@ -7,7 +7,7 @@ import { NotFoundError } from "@/lib/errors";
 import { canViewDesa } from "@/lib/permissions";
 import { parseMonthKey } from "@/lib/time";
 
-type Params = Promise<{ bulan: string }>;
+type Params = Promise<{ month: string }>;
 type Search = Promise<{ desa?: string | string[] }>;
 type DesaRoute = (month: string, desa?: string) => string;
 
@@ -26,11 +26,11 @@ export async function enterDesa(search: Search, page: (desa?: string) => string)
 
 /** The same for one month, or a 404 when that month does not exist. `link` keeps the desa. */
 export async function openDesa(params: Params, search: Search, page: DesaRoute) {
-  const { bulan } = await params;
-  const { viewer, desa, chosen } = await enterDesa(search, (d) => page(bulan, d));
-  const month = parseMonthKey(bulan);
+  const { month: key } = await params;
+  const { viewer, desa, chosen } = await enterDesa(search, (d) => page(key, d));
+  const month = parseMonthKey(key);
   if (!month) notFound();
-  const link = (route: DesaRoute) => (key: string) => route(key, chosen);
+  const link = (route: DesaRoute) => (of: string) => route(of, chosen);
   return { viewer, month, desa, chosen, link };
 }
 

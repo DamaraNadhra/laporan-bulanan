@@ -64,7 +64,7 @@ function AttentionRow({ item }: { item: Attention }) {
     case "no_account":
       return (
         <Row
-          href={`${routes.admin.newAccount}?kelompok=${item.kelompok.slug}&peran=${item.role}`}
+          href={`${routes.admin.newAccount}?kelompok=${item.kelompok.slug}&role=${item.role}`}
           icon="user-plus"
           tone="warn"
           name={t(`${item.kelompok.name} belum punya ${item.role === "ki" ? "KI" : "penerobos"}`, `${item.kelompok.name} has no ${item.role === "ki" ? "KI" : "penerobos"} yet`)}

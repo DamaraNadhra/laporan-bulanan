@@ -113,7 +113,7 @@ public=$(root "ss -Hltn" | awk '{print $4}' | grep -v '^127\.\|^\[::1\]' | sed '
 root "ufw status" | grep -q "Status: active" || fail "The firewall is off"
 ok "HTTPS works and only ports 22, 80 and 443 are open"
 [ "$(sql "select (select count(*) from users) + (select count(*) from kelompok) + (select count(*) from reports)")" = 0 ] || fail "A new server should be empty"
-[ "$(web -o /dev/null -w '%{http_code}' $site/komponen)" = 404 ] || fail "/komponen should not exist here"
+for page in components komponen; do [ "$(web -o /dev/null -w '%{http_code}' $site/$page)" = 404 ] || fail "/$page should not exist here"; done
 ok "the new app is empty"
 
 step "The first admin"
@@ -146,10 +146,12 @@ insert into reports (kelompok_id, period_id, status, total_jamaah, submitted_at)
 insert into report_events (report_id, type, from_status, to_status, revision, actor_id, created_at)
   select r.id, 'submitted', 'draft', 'submitted', 1, u.id, now() - interval '3 days' from reports r, users u where u.username = 'penerobos-uji-3'"
 
-photo() { web -w '%{http_code} %{time_total}' -o "$out/answer" -H "$(as "penerobos-$1")" -H "Origin: $site" -H "x-nama: $(basename "$2")" --data-binary "@$2" "$site/laporan/$1/$month/foto"; }
+# The version deployed first may only know the Indonesian addresses. A later one leads on from them. After the update: the new ones.
+report=laporan sheet=lembar photos=foto
+photo() { web -w '%{http_code} %{time_total}' -o "$out/answer" -H "$(as "penerobos-$1")" -H "Origin: $site" -H "x-nama: $(basename "$2")" --data-binary "@$2" "$site/$report/$1/$month/$photos"; }
 [[ "$(photo uji-1 tests/fixtures/contoh.heic)" = 200* ]] || fail "Photo: $(cat "$out/answer")"
 [ "$(sql "select moderation || ' ' || (moderation_detail->'scores'->'second'->>'gore' is not null) from report_photos")" = "approved true" ] || fail "The photo was not checked by the models"
-web -fo "$out/laporan.pdf" -H "$(as penerobos-uji-1)" "$site/laporan/uji-1/$month/lembar/pdf"
+web -fLo "$out/laporan.pdf" -H "$(as penerobos-uji-1)" "$site/$report/uji-1/$month/$sheet/pdf"
 pdfinfo "$out/laporan.pdf" | grep -Eq '^Pages: +2$' || fail "The PDF should have a page for the photo"
 ok "a photo was checked and is in the PDF"
 
@@ -165,7 +167,7 @@ for _ in $(seq 20); do
   [[ $reminder = logged* ]] && break
   sleep 3
 done
-[[ $reminder = logged*"$site/laporan/uji-3/$month"* ]] || fail "The scheduler did not handle the reminder: $reminder"
+[[ $reminder = logged*"$site/"@(laporan|reports)"/uji-3/$month"* ]] || fail "The scheduler did not handle the reminder: $reminder"
 ok "the scheduler made a reminder with the right link and, with sending off, only logged it"
 for _ in $(seq 30); do on laporan status | tee "$out/status.log" | grep -q "WhatsApp: NOT_LINKED, sending off" && break; sleep 3; done
 grep -q "WhatsApp: NOT_LINKED, sending off" "$out/status.log" || fail "$(cat "$out/status.log")"
@@ -189,16 +191,29 @@ migration "$new" 'create table "uji_deploy" ("id" integer primary key);'
 version=$(commit "$new" "An update with a migration")
 while true; do web -o /dev/null -w '%{http_code} %{time_total}\n' $site/api/health || echo "000 0"; sleep 0.3; done >"$out/during.log" 2>&1 &
 visitor=$!
+# Pages of the new version must not be there before the proxy takes the large photos they send, and those of the version before
+# have to get through all the time. 413 is the proxy. The app refuses this file with 400, because it is no photo.
+head -c 3145728 /dev/zero >"$out/large"
+cookie=$(as penerobos-uji-1)
+large() { web -o /dev/null -w '%{http_code}' -H "$cookie" --data-binary "@$out/large" "$site/$1"; }
+while true; do echo "$(web -o /dev/null -w '%{http_code}' $site/login) $(large "reports/uji-1/$month/photos") $(large "laporan/uji-1/$month/foto")"; sleep 0.3; done >"$out/large.log" 2>/dev/null &
+sender=$!
 measure update
 release "$new"
 measured
-kill $visitor
+kill $visitor $sender
 [ "$(running)" = "$version" ] || fail "The new version does not run"
 [ "$(sql "select to_regclass('uji_deploy') is not null")" = t ] || fail "The migration did not run"
 [ "$(fingerprint)" = "$before" ] || fail "The update changed data: $(diff <(echo "$before") <(fingerprint))"
 on "ls /opt/laporan/backups" | grep -q '^deploy-' || fail "No backup before the update"
 errors=$(grep -vc '^200 ' "$out/during.log" || true)
 ok "updated from $(git rev-parse --short "$old") to $version. Of $(wc -l <"$out/during.log") requests meanwhile, $errors failed. The longest wait was $(sort -k2 -n "$out/during.log" | tail -n 1 | cut -d' ' -f2) s"
+echo "The login page, a large photo at its new and at its old address meanwhile, with how often:" && uniq -c "$out/large.log"
+if grep -Eq '^200 413| 413$' "$out/large.log"; then fail "The proxy refused large photos for a while"; fi
+[ "$(large "reports/uji-1/$month/photos") $(large "laporan/uji-1/$month/foto")" = "400 400" ] || fail "A large photo does not get through to the new version"
+report=reports sheet=sheet photos=photos
+[ "$(web -o /dev/null -w '%{http_code} %{redirect_url}' "$site/laporan/uji-1/$month?x=1")" = "308 $site/reports/uji-1/$month?x=1" ] || fail "An old link does not lead to the new address"
+ok "old links lead to the new addresses, and the proxy never refused a large photo"
 
 step "An update that does not start"
 change "$new" "$versions/broken"
@@ -228,7 +243,7 @@ on "laporan restore $night --yes"
 [ "$(fingerprint)" = "$before" ] || fail "The restore is not the same: $(diff <(echo "$before") <(fingerprint))"
 [ "$(sql "select to_regclass('uji_deploy') is not null")" = t ] || fail "The old backup was not migrated"
 id=$(sql "select min(id) from report_photos")
-[ "$(web -o /dev/null -w '%{http_code} %{content_type}' -H "$(as penerobos-uji-1)" "$site/foto/$id")" = "200 image/jpeg" ] || fail "The photo does not open"
+[ "$(web -o /dev/null -w '%{http_code} %{content_type}' -H "$(as penerobos-uji-1)" "$site/photos/$id")" = "200 image/jpeg" ] || fail "The photo does not open"
 [[ "$(photo uji-2 tests/fixtures/contoh.heic)" = 200* ]] || fail "No new photos after a restore: $(cat "$out/answer")"
 safety=$(on "ls -d /opt/laporan/backups/before-restore-*")
 sending=$(on "laporan restore $safety --yes")
@@ -241,7 +256,7 @@ step "The KI's signature comes back too"
 sql "update reports set status = 'approved', approved_at = now() where kelompok_id = (select id from kelompok where slug = 'uji-3');
 insert into report_signatures (report_id, revision, approved_at, signed_by, signer_name, signature)
   select r.id, r.revision, r.approved_at, u.id, u.name, '[[100, 250, 900, 260]]' from reports r join kelompok k on k.id = r.kelompok_id, users u where k.slug = 'uji-3' and u.username = 'imam-uji-3'"
-signed() { web -f -H "$(as penerobos-uji-3)" "$site/laporan/uji-3/$month/lembar" | grep -c 'M100 250L900 260'; }
+signed() { web -f -H "$(as penerobos-uji-3)" "$site/$report/uji-3/$month/$sheet" | grep -c 'M100 250L900 260'; }
 [ "$(signed)" != 0 ] || fail "The report does not show the signature"
 row=$(sql "select * from report_signatures")
 with=$(on "laporan backup signed")
@@ -286,14 +301,14 @@ measure idle
 sleep 60
 measured
 
-pdf() { web -o /dev/null -w 'pdf %{http_code} %{time_total}\n' -H "$1" "$site/laporan/uji-1/$month/lembar/pdf" || true; }
+pdf() { web -o /dev/null -w 'pdf %{http_code} %{time_total}\n' -H "$1" "$site/$report/uji-1/$month/$sheet/pdf" || true; }
 photos() { for _ in 1 2 3; do echo "$1 $(photo "$2" "$3")"; done; }
 # load <name> <work>: does the work while someone else opens the report every second.
 load() {
   local cookie visitor
   cookie=$(as penerobos-uji-1)
   measure "$1"
-  while true; do web -m 60 -o /dev/null -w 'page %{http_code} %{time_total}\n' -H "$cookie" "$site/laporan/uji-1/$month" || true; sleep 1; done >"$out/$1.pages" 2>/dev/null &
+  while true; do web -m 60 -o /dev/null -w 'page %{http_code} %{time_total}\n' -H "$cookie" "$site/$report/uji-1/$month" || true; sleep 1; done >"$out/$1.pages" 2>/dev/null &
   visitor=$!
   "$2" >"$out/$1.txt"
   kill $visitor

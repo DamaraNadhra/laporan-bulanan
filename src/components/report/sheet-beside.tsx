@@ -1,4 +1,4 @@
-import { ReportSheet } from "@/app/laporan/[kelompok]/[bulan]/lembar/report-sheet";
+import { ReportSheet } from "@/app/reports/[kelompok]/[month]/sheet/report-sheet";
 import { Papers } from "@/components/paper/paper";
 import { getSheet } from "@/lib/data/sheet";
 import { getDb } from "@/lib/db/client";

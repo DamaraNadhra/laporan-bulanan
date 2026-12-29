@@ -15,7 +15,7 @@ import styles from "./report-list.module.css";
 const isEmptyExtra = (r: ReportFigures) => r[EXTRA_ITEM].points.length === 0;
 
 /** Where the photos stand on the page of a report. */
-export const PHOTOS_ID = "foto";
+export const PHOTOS_ID = "photos";
 
 /**
  * Desktop only: everything in a report while it is being filled in, at the left of the page. It stays there while one of
