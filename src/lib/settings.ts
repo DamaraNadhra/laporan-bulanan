@@ -5,6 +5,10 @@ import { settings } from "@/lib/db/schema";
 import type { Db } from "@/lib/db/types";
 import { RuleError } from "@/lib/errors";
 import { assertAllowed, canChangeWhileLocked, canManageSettings, type Viewer } from "@/lib/permissions";
+import { SWITCHES, switchKey, type SwitchName } from "@/lib/whatsapp/switches";
+
+type SwitchKey = ReturnType<typeof switchKey<SwitchName>>;
+const switches = Object.fromEntries(SWITCHES.map((name) => [switchKey(name), z.boolean().default(true)])) as Record<SwitchKey, z.ZodDefault<z.ZodBoolean>>;
 
 /** Every setting with its type and default. Add a line here for a new one; no migration needed. */
 const schema = {
@@ -24,6 +28,8 @@ const schema = {
   systemLocked: z.boolean().default(false),
   /** Shown to everyone with the notice, when admin gave one. */
   systemLockReason: z.string().max(200).nullable().default(null),
+  /** One for each kind of WhatsApp message, below `whatsappSending`: while that is off, none of them goes out. */
+  ...switches,
 };
 
 const all = z.object(schema);

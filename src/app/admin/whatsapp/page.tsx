@@ -7,6 +7,7 @@ import { AppShell } from "@/components/ui/app-shell";
 import { ButtonLink } from "@/components/ui/button";
 import { Tag } from "@/components/ui/tag";
 import { Warning } from "@/components/ui/warning";
+import { MessageBubble } from "@/components/whatsapp/message-bubble";
 import { requireViewer } from "@/lib/auth/current";
 import { getAccount } from "@/lib/data/account";
 import { getDb } from "@/lib/db/client";
@@ -16,7 +17,7 @@ import { getSettings } from "@/lib/settings";
 import { formatDateTime, SYDNEY } from "@/lib/time";
 import { getWhatsApp } from "@/lib/whatsapp/client";
 import { FILTER_LABEL, KIND_LABEL, MESSAGE_STATE, NOTE_TEXT } from "@/lib/whatsapp/labels";
-import { asRead, hasPdf } from "@/lib/whatsapp/messages";
+import { hasPdf } from "@/lib/whatsapp/messages";
 import { canSendAgain, countMessages, FILTERS, listMessages, listWithoutPhone, type LogFilter } from "@/lib/whatsapp/log";
 import { hasAppUrl } from "@/lib/whatsapp/notices";
 import type { ConnectionState } from "@/lib/whatsapp/types";
@@ -32,21 +33,6 @@ function heading(state: ConnectionState, sending: boolean, t: Translate) {
   if (state === "unreachable") return t("Server WhatsApp tidak menjawab", "The WhatsApp server does not answer");
   if (state !== "working") return t("WhatsApp belum tersambung", "WhatsApp is not connected yet");
   return sending ? t("WhatsApp tersambung dan mengirim", "WhatsApp is connected and sending") : t("WhatsApp tersambung, pengiriman masih mati", "WhatsApp is connected, sending is still off");
-}
-
-function MessageBubble({ body }: { body: string }) {
-  const { text, closing } = asRead(body);
-  return (
-    <p className={styles.bubble} lang="id">
-      {text}
-      {closing && (
-        <>
-          {"\n\n"}
-          <em>{closing}</em>
-        </>
-      )}
-    </p>
-  );
 }
 
 export default async function WhatsAppPage({ searchParams }: PageProps<"/admin/whatsapp">) {
@@ -89,8 +75,8 @@ export default async function WhatsAppPage({ searchParams }: PageProps<"/admin/w
         )}
 
         {!whatsappSending && connection.state === "working" && (
-          <ButtonLink tone="outline" href={routes.admin.settings}>
-            {t("Nyalakan pengiriman di Pengaturan", "Turn on sending in Settings")}
+          <ButtonLink tone="outline" href={routes.admin.notices}>
+            {t("Nyalakan pengiriman di Notifikasi", "Turn on sending under Notifications")}
           </ButtonLink>
         )}
 

@@ -156,7 +156,7 @@ Log in with `ssh deploy@<ip>`. `laporan` alone lists every command.
 
 - Every night at 01.30 Sydney time, before every deploy and before every restore: the database and all uploaded files. Kept for 14 days. The one from the first of each month is kept for a year.
 - A restore first loads the backup next to the live data and checks that every file is there. Only then does it replace anything, after making a safety backup.
-- After a restore WhatsApp sending is off, so reminders that already went out do not go out again. Admin turns it on again under Pengaturan.
+- After a restore WhatsApp sending is off, so reminders that already went out do not go out again. Admin turns it on again under Pengaturan, Atur notifikasi.
 - The WhatsApp link is not in the backup. On a new server, scan the code again.
 - **These backups are on the server itself.** DigitalOcean's weekly backups cover losing it. To keep your own copy as well: `rsync -aH deploy@<ip>:/opt/laporan/backups/ laporan-backups/`. It holds personal data, so keep it private.
 

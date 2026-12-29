@@ -15,11 +15,20 @@ Aplikasi mengirim tautan, PDF laporan, dan pengingat dari satu nomor WhatsApp. P
 
 ### Menyalakan pengiriman
 
-1. Isi nomor HP di akun penerobos dan KI. Yang belum punya nomor disebut di halaman WhatsApp.
-2. Nyalakan **Pengiriman WhatsApp** di pengaturan admin.
+1. Isi nomor HP di akun penerobos, KI, dan admin. Yang belum punya nomor disebut di halaman Notifikasi.
+2. Buka **Pengaturan**, **Atur notifikasi**, lalu nyalakan **Pengiriman WhatsApp**.
 3. Kirim **pesan uji** ke nomor Anda sendiri.
 
 Selama pengiriman mati, pesan hanya dicatat. Pesan yang tercatat sebelum dinyalakan tidak dikirim belakangan.
+
+### Memilih pesan
+
+Di **Pengaturan**, **Atur notifikasi** ada satu sakelar untuk tiap pesan. Semuanya menyala sampai admin mematikannya.
+
+- Pesan yang dimatikan tetap dicatat, dengan alasannya, dan tidak dikirim belakangan.
+- **Pengiriman WhatsApp** di atas menang dari semuanya. Selama itu mati, tidak ada pesan yang keluar, juga kode kata sandi.
+- Kode kata sandi dan kabarnya tidak punya sakelar sendiri, karena orangnya memintanya atau harus tahu.
+- Di **Buka lagi** (admin) dan **Kembalikan** (KI) ada sakelar **Beri tahu penerobos lewat WhatsApp** untuk satu kali itu saja.
 
 ### Yang dikirim
 
@@ -27,6 +36,7 @@ Selama pengiriman mati, pesan hanya dicatat. Pesan yang tercatat sebelum dinyala
 | --- | --- |
 | Laporan dikirim ke KI | KI |
 | Laporan disetujui KI, dengan **PDF laporannya** | Penerobos dan KI |
+| Laporan disetujui KI, supaya diperiksa admin, tanpa PDF | Admin |
 | Laporan dikembalikan, atau dibuka lagi oleh admin | Penerobos |
 | Laporan belum dikirim: 3 hari sebelum batas, 1 hari sebelum, dan hari terakhir | Penerobos |
 | Laporan belum dikirim: tembusan pengingat 3 hari sebelum batas | KI |
@@ -89,10 +99,20 @@ A rented server already has all of this: see [deploy.md](deploy.md). On your own
 ### Link a number and switch on
 
 1. As admin open **/admin/whatsapp** and press **Sambungkan nomor**. On the phone: WhatsApp, Linked devices, Link a device, scan the code.
-2. Fill in phone numbers on the penerobos and KI accounts.
-3. Turn on **Pengiriman WhatsApp** in admin's settings, then send a test message to yourself.
+2. Fill in phone numbers on the penerobos, KI and admin accounts.
+3. Turn on **Pengiriman WhatsApp** under **Pengaturan**, **Atur notifikasi**, then send a test message to yourself.
 
 While sending is off, messages are only logged. Nothing logged before the switch goes out later.
+
+### Choose which messages go out
+
+Under **Pengaturan**, **Atur notifikasi** every message has a switch, on until admin turns it off (`/admin/settings/notifications`).
+
+- The list is `SWITCHES` in `src/lib/whatsapp/switches.ts`, one for each kind and receiver. They are ordinary settings, `notice_<name>`, so a new one needs no migration. Put it in `STEPS` of the page too.
+- A message that is off is still written down, as `logged` with the reason `muted`, and never goes out later. The switch is read when a message is queued and again when it is sent.
+- The main switch **Pengiriman WhatsApp** wins over all of them, password codes included. Those codes and the notice that follows have no switch of their own.
+- **Buka lagi** (admin) and **Kembalikan** (KI) have a switch for that one time. Turned off, the message is written down as `not_wanted`. Where nobody would get it anyway, the page says why instead.
+- When the KI approves, every admin account in use with a number is asked to look at the report. The approval is final all the same. This message has no PDF.
 
 ### Report PDFs
 

@@ -13,7 +13,7 @@ export function listed(a: AccountRow, t: Translate): ListedAccount {
     role: a.active ? shortRole(a.role) : `${shortRole(a.role)} ${placeName(a) ?? ""}`.trim(),
     username: shownUsername(a.username),
     phone: a.phone && formatPhone(a.phone),
-    needsPhone: a.active && !a.phone && (a.role === "penerobos" || a.role === "ki"),
+    needsPhone: a.active && !a.phone && (a.level === "admin" || a.role === "penerobos" || a.role === "ki"),
     blocked: a.blockedAt !== null,
   };
 }

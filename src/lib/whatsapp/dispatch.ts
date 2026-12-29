@@ -9,6 +9,7 @@ import { makePdf, type Print } from "./attachment";
 import { AT_ONCE, goesAtOnce, hasPdf } from "./messages";
 import { hasAppUrl, stillApplies, type OutboxRow } from "./notices";
 import { nextSendTime } from "./schedule";
+import { switchKey, switchOf } from "./switches";
 import { NotSentError, type NotSentReason, type WhatsApp } from "./types";
 
 /** A message that could not leave for this long, because WhatsApp was not connected, is given up. Admin can still send it again. */
@@ -21,7 +22,7 @@ const MAX_TRIES = 3;
 const LOCK = 7_310_142;
 
 /** Stored in `lastError`, shown through lib/whatsapp/log.ts. */
-export type OutboxNote = "not_connected" | "expired" | Exclude<NotSentReason, "locked"> | "no_answer";
+export type OutboxNote = "muted" | "not_wanted" | "not_connected" | "expired" | Exclude<NotSentReason, "locked"> | "no_answer";
 
 export interface DispatchOptions {
   now?: () => Date;
@@ -35,10 +36,10 @@ export interface DispatchOptions {
 const set = (db: Db, id: number, values: Partial<OutboxRow>) => db.update(messageOutbox).set(values).where(eq(messageOutbox.id, id));
 
 /** The number on the account now, which admin may have corrected since the message was made. Null when it has none any more. */
-async function phoneOf(db: Db, row: OutboxRow) {
-  if (row.toUserId === null) return row.toPhone;
-  const [user] = await db.select({ phone: users.phone }).from(users).where(eq(users.id, row.toUserId));
-  return user?.phone ?? null;
+async function receiverOf(db: Db, row: OutboxRow) {
+  if (row.toUserId === null) return { phone: row.toPhone, role: null };
+  const [user] = await db.select({ phone: users.phone, role: users.role }).from(users).where(eq(users.id, row.toUserId));
+  return user ?? { phone: null, role: null };
 }
 
 async function timeZoneOf(db: Db, row: OutboxRow) {
@@ -60,7 +61,8 @@ type Next = { do: "send"; row: OutboxRow } | { do: "again" } | { do: "wait" } | 
 function takeNext(db: Db, connected: boolean, now: Date, gapMs: number): Promise<Next> {
   return db.transaction(async (tx): Promise<Next> => {
     await tx.execute(sql`select pg_advisory_xact_lock(${LOCK})`);
-    const { whatsappSending, systemLocked } = await getSettings(tx);
+    const chosen = await getSettings(tx);
+    const { whatsappSending, systemLocked } = chosen;
     const [row] = await tx
       .select()
       .from(messageOutbox)
@@ -70,7 +72,7 @@ function takeNext(db: Db, connected: boolean, now: Date, gapMs: number): Promise
       .limit(1);
     if (!row) return { do: "stop" };
 
-    const toPhone = await phoneOf(tx, row);
+    const { phone: toPhone, role } = await receiverOf(tx, row);
     if (toPhone === null || !(await stillApplies(tx, row, now))) {
       await set(tx, row.id, { status: "logged", lastError: "obsolete" satisfies OutboxNote });
       return { do: "again" };
@@ -78,6 +80,12 @@ function takeNext(db: Db, connected: boolean, now: Date, gapMs: number): Promise
     const [on] = await tx.select({ since: settings.updatedAt }).from(settings).where(eq(settings.key, "whatsappSending"));
     if (!whatsappSending || !hasAppUrl() || !on || row.createdAt < on.since) {
       await set(tx, row.id, { status: "logged" });
+      return { do: "again" };
+    }
+    // Turned off while it waited, for the morning or for a connection.
+    const name = switchOf(row.kind, role);
+    if (name && !chosen[switchKey(name)]) {
+      await set(tx, row.id, { status: "logged", lastError: "muted" satisfies OutboxNote });
       return { do: "again" };
     }
 

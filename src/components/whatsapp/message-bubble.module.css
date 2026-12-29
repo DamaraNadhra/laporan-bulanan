@@ -1,0 +1,7 @@
+.bubble {
+  padding: 14px 16px;
+  border-radius: var(--radius-control);
+  background: var(--tint);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}

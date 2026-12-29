@@ -4,6 +4,7 @@ export const NOTICE_KINDS = [
   "submitted",
   "returned",
   "approved",
+  "approved_admin",
   "reopened",
   "own_report",
   "own_desa",
@@ -65,6 +66,13 @@ export const messages = {
       `Laporan ${month} kelompok ${kelompok} sudah disetujui KI dan masuk ke desa. PDF-nya terlampir.`,
       replaces ? "PDF ini menggantikan yang dikirim sebelumnya. Pakai yang ini, karena laporannya sudah diperbaiki." : null,
       `Lihat laporan:\n${link}`,
+    ),
+
+  /** Asks admin to look it over. The report does not wait for it: the KI's approval is final. `link` is the report on admin's side, where he can open it again. */
+  approved_admin: ({ kelompok, month, link }: About) =>
+    letter(
+      `Laporan ${month} kelompok ${kelompok} sudah disetujui KI dan masuk ke desa.`,
+      `Silakan diperiksa. Kalau ada yang salah, tekan "Buka lagi" di halaman ini:\n${link}`,
     ),
 
   own_report: ({ kelompok, month, link }: About) =>
