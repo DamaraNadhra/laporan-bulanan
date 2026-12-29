@@ -9,6 +9,18 @@ import { ALL_ITEMS } from "@/lib/report/types";
 import styles from "./photo-pages.module.css";
 
 const PER_PAGE = 4;
+/** Up to this width together, in heights, photos stand in one row: four upright ones, or two on their side. */
+const ONE_ROW = 3.1;
+
+const ratio = (p: PhotoView) => p.width / p.height;
+
+/** The photos of one page in one or two rows, whichever shows them larger. */
+function rowsOf(photos: PhotoView[]): PhotoView[][] {
+  const width = photos.reduce((sum, p) => sum + ratio(p), 0);
+  if (photos.length < 3 || width <= ONE_ROW) return [photos];
+  const half = Math.ceil(photos.length / 2);
+  return [photos.slice(0, half), photos.slice(half)];
+}
 
 /** The pages after the one-page report: its photos in the order of the items, four to a page. Photos still held for admin stay out. */
 export async function PhotoPages({ viewer, report, draft }: { viewer: Viewer; report: ReportView; draft: boolean }) {
@@ -23,23 +35,27 @@ export async function PhotoPages({ viewer, report, draft }: { viewer: Viewer; re
       month={report.period.label}
       draft={draft}
     >
-      <ul className={styles.photos} data-count={page.length}>
-        {page.map((photo) => (
-          <li key={photo.id}>
-            <figure>
-              {/* Not lazy: printing waits for the page's load event. */}
-              {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img src={`/foto/${photo.id}`} width={photo.width} height={photo.height} alt={photo.caption ?? "Foto laporan"} style={{ "--ratio": photo.width / photo.height } as CSSProperties} />
-              {(photo.item || photo.caption) && (
-                <figcaption>
-                  {photo.item && <strong>{ITEM_LABEL[photo.item]}</strong>}
-                  {photo.caption}
-                </figcaption>
-              )}
-            </figure>
-          </li>
+      <div className={styles.photos}>
+        {rowsOf(page).map((row) => (
+          <ul key={row[0]?.id} className={styles.row}>
+            {row.map((photo) => (
+              <li key={photo.id} style={{ "--ratio": ratio(photo) } as CSSProperties}>
+                <figure>
+                  {/* Not lazy: printing waits for the page's load event. */}
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  <img src={`/foto/${photo.id}`} width={photo.width} height={photo.height} alt={photo.caption ?? "Foto laporan"} />
+                  {(photo.item || photo.caption) && (
+                    <figcaption>
+                      {photo.item && <strong>{ITEM_LABEL[photo.item]}</strong>}
+                      {photo.caption}
+                    </figcaption>
+                  )}
+                </figure>
+              </li>
+            ))}
+          </ul>
         ))}
-      </ul>
+      </div>
     </Paper>
   ));
 }

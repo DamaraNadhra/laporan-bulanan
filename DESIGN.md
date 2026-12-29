@@ -40,7 +40,24 @@ Atkinson Hyperlegible Next, self-hosted, with tabular figures. Titles are 800 we
 
 ## A4 pages (`src/components/paper`)
 
-`Paper` is one A4 page with a green header, used by the one-page report and the desa report. Sizes inside are in `em`, because a full page shrinks all its text together until it fits (15px down to 10px). On a phone a page becomes one readable column; parts use `@container paper` for that. `People` opens the one-page report of a kelompok and of the desa, as in the client's own report: the total large, with a bar of dewasa, generus and balita. A kelompok's also names the men and women among the adults (`split`). `KelancaranFigures` follow, with the same percentages as the rest of the page and their headcounts. When the smallest text is still too much, the page also gives up white space (`data-tight`). A report the KI has not approved gets the draft mark across the page and in the header. An approved monthly report of a kelompok ends with his signature above his name and the date; on a full page the name and date share a line. Desa reports and reports over several months have none, and neither does a report approved before there were signatures.
+Every report is A4 landscape and laid out like a slide, because the client asked for a page as in PowerPoint: the figures on the left, the points below each other on the right (`Halves`). It is still a PDF, and it is the only format.
+
+`Paper` is one such page: a green band with the title and what it says on the left, the month and our name on the right. Sizes inside are in `em`, because the text of a page is made as large as fits (`FitPage`, from 18px down). It tries these in order, and moves the line between the two halves to where the text can be largest:
+
+1. as drawn, down to 15px;
+2. with less white space, down to 14px (`tight`);
+3. with the points in two columns, down to 12px (`columns`);
+4. as three columns of text, down to 9.5px (`flow`), for the fullest report of a kelompok, which has to stay on one page.
+
+A desa report and a report over several months do not go below 12px. When that is too much, they go on to a next page at 13px (`over`): the figures first, over the whole width, then the points in rows of two. An ordinary report of a kelompok has text of about 15px, which is 11 pt on paper.
+
+Below 972px of window a page becomes one readable column, as on a phone; parts use `@container paper (max-width: 859px)` for that. Up to 1252px the sheet is there, smaller as a whole. Printing always gives the sheet, from a phone too.
+
+`People` opens the report of a kelompok and of the desa, as in the client's own report: the total large, with a bar of dewasa, generus and balita. A kelompok's also names the men and women among the adults (`split`) and puts them beside the total. `KelancaranFigures` follow, a line each with the percentage at its end, the same percentages as the rest of the page. The four bars of absensi stand below each other, so they can be compared.
+
+A report the KI has not approved gets the draft mark across the page and in the header. An approved monthly report of a kelompok has his signature at the bottom of the right half, above his name and the date. Desa reports and reports over several months have none, and neither does a report approved before there were signatures.
+
+Photos come four to a page, in one row when they are upright and in two when they are wide. The photos of a row are equally high.
 
 ## Desa pages
 
@@ -48,7 +65,7 @@ Atkinson Hyperlegible Next, self-hosted, with tabular figures. Titles are 800 we
 
 `DesaBoard` is prototype B's combined sheet: a column for every kelompok, the desa total at the end. A kelompok's column is tinted and holds figures once its KI has approved; until then it says "Terisi" or, in red, "Belum" for every item. Eight kelompok fit at 1280px. On anything narrower the sheet scrolls sideways, and the names of the rows stay.
 
-The desa report has two forms. `DesaSheet` is the whole desa on one page: people, kelancaran, and the points of all kelompok in one list, each ending in where it is from. Its text stops shrinking at 12px and then goes on to a next page. `DesaReport` has a page for every item. Its `DesaTable` puts kelompok below each other with the total in green; without room for the columns, each kelompok becomes a block with a label at every figure. "Laporan lainnya" is on all of these only when an approved report has it.
+The desa report has two forms. `DesaSheet` is the whole desa on one page: people, kelancaran, and the points of all kelompok in one list, each ending in where it is from. `DesaReport` has a page for every item. Its `DesaTable` puts kelompok below each other with the total in green; without room for the columns, each kelompok becomes a block with a label at every figure. "Laporan lainnya" is on all of these only when an approved report has it.
 
 ## Filling in a report
 
@@ -69,7 +86,7 @@ The desa report has two forms. `DesaSheet` is the whole desa on one page: people
 ## Choosing a period
 
 - On a report page the month in the green bar opens `PeriodPicker`: a month, a quarter, a semester, since January, or two months of one's own. Every choice is a link and says how many of its months are approved.
-- A report over several months has absensi, infaq, sensus and three lists of points, in that order. Its header says which months are missing, and every remark and point names its month. Absensi and infaq are sums, so they read `240 dari 400`, never `240 orang`, with a line that says so (`sumNote`). When the text does not fit on one page, the three lists go below each other in two columns. "Laporan lainnya" comes last, only when an approved month has it.
+- A report over several months has absensi, infaq, sensus and three lists of points, in that order. Its header says which months are missing, and every remark and point names its month. Absensi and infaq are sums, so they read `240 dari 400`, never `240 orang`, with a line that says so (`sumNote`). On the sheet the graphs and the lists are on the right. "Laporan lainnya" comes last, only when an approved month has it.
 
 ## Graphs (`src/components/graph`)
 

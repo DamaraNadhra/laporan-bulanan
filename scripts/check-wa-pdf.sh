@@ -59,8 +59,9 @@ grep -q '61491570110' <<<"$sent" && fail "A PDF went to someone of another kelom
 
 for n in 1 2 3; do
   fake "/file/$n" >"$out/whatsapp-$n.pdf"
-  # Over three months the text may need a second page.
-  pdfinfo "$out/whatsapp-$n.pdf" | grep -Eq "^Pages: +$([ "$n" = 3 ] && echo '[12]' || echo 1)$" || fail "PDF $n has the wrong number of pages"
+  # Over three months the text may go on: check-pdf.sh leaves one of them with every field full.
+  pdfinfo "$out/whatsapp-$n.pdf" | grep -Eq "^Pages: +$([ "$n" = 3 ] && echo '[1-3]' || echo 1)$" || fail "PDF $n has the wrong number of pages"
+  pdfinfo "$out/whatsapp-$n.pdf" | grep -Eq '^Page size: +84[12][0-9.]* x 59[45]' || fail "PDF $n is not A4 landscape"
   pdffonts "$out/whatsapp-$n.pdf" | grep -q Atkinson || fail "The PDF does not use our font"
   expected=$([ "$n" = 3 ] && echo "3 dari 3 bulan disetujui KI" || echo "Disetujui KI")
   pdftotext -layout "$out/whatsapp-$n.pdf" - | grep -q "$expected" || fail "PDF $n does not say: $expected"

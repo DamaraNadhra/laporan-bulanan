@@ -1,7 +1,7 @@
 import { TrendGraphs } from "@/components/graph/trend";
 import { KelancaranFigures } from "@/components/paper/kelancaran";
 import { MergedPoints } from "@/components/paper/merged-points";
-import { Missing, Paper, PaperHeading, Remark } from "@/components/paper/paper";
+import { Halves, Missing, Paper, PaperHeading, Remark } from "@/components/paper/paper";
 import { Icon, ITEM_ICON } from "@/components/ui/icons";
 import type { KelompokPeriod } from "@/lib/data/period-report";
 import { FIGURE_LABEL, ITEM_LABEL } from "@/lib/labels";
@@ -42,7 +42,7 @@ export function PeriodSheet({ period }: { period: KelompokPeriod }) {
   return (
     <Paper
       large
-      smallest={0.8}
+      smallest={12}
       title={kelompok.name}
       month={rangeLabel(range)}
       lead={coverageText(range, period)}
@@ -56,84 +56,90 @@ export function PeriodSheet({ period }: { period: KelompokPeriod }) {
         </>
       }
     >
-      <div>
-        <KelancaranFigures totals={totals} />
-        {note && <p className={sheet.before}>{note}</p>}
-      </div>
+      <Halves
+        figures={
+          <>
+            <div>
+              <KelancaranFigures totals={totals} />
+              {note && <p className={sheet.before}>{note}</p>}
+            </div>
 
-      {trend && (
-        <section>
-          <PaperHeading icon="chart-column">Perkembangan per bulan</PaperHeading>
-          <TrendGraphs trend={trend} />
-        </section>
-      )}
+            <section>
+              <PaperHeading icon={ITEM_ICON.absensi}>{a ? `Absensi, ${summed(a.counted)}` : ITEM_LABEL.absensi}</PaperHeading>
+              {a ? (
+                <AbsensiBars people={[a.hadir, a.terlambat, a.izin, a.tanpaKeterangan]} percent={a} unit={`dari ${formatNumber(a.total)}`} />
+              ) : (
+                <Missing />
+              )}
+              {gap && (
+                <Remark>
+                  <strong>{gap}</strong>
+                </Remark>
+              )}
+              {remarks("absensiRemarks")}
+            </section>
 
-      <section>
-        <PaperHeading icon={ITEM_ICON.absensi}>{a ? `Absensi, ${summed(a.counted)}` : ITEM_LABEL.absensi}</PaperHeading>
-        {a ? (
-          <AbsensiBars people={[a.hadir, a.terlambat, a.izin, a.tanpaKeterangan]} percent={a} unit={`dari ${formatNumber(a.total)}`} />
-        ) : (
-          <Missing />
-        )}
-        {gap && (
-          <Remark>
-            <strong>{gap}</strong>
-          </Remark>
-        )}
-        {remarks("absensiRemarks")}
-      </section>
-
-      <div className={sheet.two}>
-        <section>
-          <PaperHeading icon={ITEM_ICON.infaq}>{i ? `Infaq, ${summed(i.counted)}` : ITEM_LABEL.infaq}</PaperHeading>
-          {i ? (
-            <>
-              <Line name="Wajib infaq" value={formatNumber(i.wajib)} />
-              <Line name={`Infaq, ${formatNumber(i.infaq)} dari ${formatNumber(i.wajib)}`} value={formatPercent(i.infaqPct ?? 0)} />
-              <Line name={`Tidak infaq, ${formatNumber(i.tidakInfaq)} dari ${formatNumber(i.wajib)}`} value={formatPercent(i.tidakInfaqPct ?? 0)} />
-            </>
-          ) : (
-            <Missing />
-          )}
-          {remarks("infaqRemarks")}
-        </section>
-        <section>
-          <PaperHeading icon={ITEM_ICON.sensus}>
-            {s && last ? `Sensus ${monthLabel(last.month)}, total ${formatNumber(s.total)} jiwa` : ITEM_LABEL.sensus}
-          </PaperHeading>
-          {s ? (
-            <>
-              {SENSUS_FIELDS.map((field) => (
-                <Line key={field} name={FIGURE_LABEL[field]} value={formatNumber(s[field])} />
-              ))}
-              <p className={sheet.before}>Jamaah pada bulan terakhir, tidak dijumlah.</p>
-              <p className={styles.change}>
-                {before
-                  ? earlierLine("sensus", s.total, sensusTotal(before.figures) ?? 0, `${monthLabel(before.month)}, sebelum periode ini`)
-                  : noSensusBefore(range)}
-              </p>
-            </>
-          ) : (
-            <Missing />
-          )}
-          {remarks("sensusRemarks")}
-        </section>
-      </div>
-
-      <div className={`${sheet.three} ${styles.lists}`}>
-        {BULLET_SECTIONS.map((section) => (
-          <section key={section}>
-            <PaperHeading icon={ITEM_ICON[section]}>{ITEM_LABEL[section]}</PaperHeading>
-            <MergedPoints points={mergePoints(sources, section)} />
-          </section>
-        ))}
-      </div>
-      {extra.length > 0 && (
-        <section className={styles.extra}>
-          <PaperHeading icon={ITEM_ICON[EXTRA_ITEM]}>{ITEM_LABEL[EXTRA_ITEM]}</PaperHeading>
-          <MergedPoints wide points={extra} />
-        </section>
-      )}
+            <div className={styles.two}>
+              <section>
+                <PaperHeading icon={ITEM_ICON.infaq}>{i ? `Infaq, ${summed(i.counted)}` : ITEM_LABEL.infaq}</PaperHeading>
+                {i ? (
+                  <>
+                    <Line name="Wajib infaq" value={formatNumber(i.wajib)} />
+                    <Line name={`Infaq, ${formatNumber(i.infaq)} dari ${formatNumber(i.wajib)}`} value={formatPercent(i.infaqPct ?? 0)} />
+                    <Line name={`Tidak infaq, ${formatNumber(i.tidakInfaq)} dari ${formatNumber(i.wajib)}`} value={formatPercent(i.tidakInfaqPct ?? 0)} />
+                  </>
+                ) : (
+                  <Missing />
+                )}
+                {remarks("infaqRemarks")}
+              </section>
+              <section>
+                <PaperHeading icon={ITEM_ICON.sensus}>
+                  {s && last ? `Sensus ${monthLabel(last.month)}, total ${formatNumber(s.total)} jiwa` : ITEM_LABEL.sensus}
+                </PaperHeading>
+                {s ? (
+                  <>
+                    {SENSUS_FIELDS.map((field) => (
+                      <Line key={field} name={FIGURE_LABEL[field]} value={formatNumber(s[field])} />
+                    ))}
+                    <p className={sheet.before}>Jamaah pada bulan terakhir, tidak dijumlah.</p>
+                    <p className={styles.change}>
+                      {before
+                        ? earlierLine("sensus", s.total, sensusTotal(before.figures) ?? 0, `${monthLabel(before.month)}, sebelum periode ini`)
+                        : noSensusBefore(range)}
+                    </p>
+                  </>
+                ) : (
+                  <Missing />
+                )}
+                {remarks("sensusRemarks")}
+              </section>
+            </div>
+          </>
+        }
+        points={
+          <>
+            {trend && (
+              <section>
+                <PaperHeading icon="chart-column">Perkembangan per bulan</PaperHeading>
+                <TrendGraphs trend={trend} />
+              </section>
+            )}
+            {BULLET_SECTIONS.map((section) => (
+              <section key={section}>
+                <PaperHeading icon={ITEM_ICON[section]}>{ITEM_LABEL[section]}</PaperHeading>
+                <MergedPoints wide points={mergePoints(sources, section)} />
+              </section>
+            ))}
+            {extra.length > 0 && (
+              <section>
+                <PaperHeading icon={ITEM_ICON[EXTRA_ITEM]}>{ITEM_LABEL[EXTRA_ITEM]}</PaperHeading>
+                <MergedPoints wide points={extra} />
+              </section>
+            )}
+          </>
+        }
+      />
     </Paper>
   );
 }

@@ -35,6 +35,7 @@ code() { curl -sS -o /dev/null -w '%{http_code} %{content_type}' -H "Cookie: $(c
 [[ "$(code imam-sydney-1)" = 404* ]] || fail "Another kelompok can open the photo"
 curl -fsS --max-time 60 -H "Cookie: $(cookie_for penerobos-brisbane)" "$app/laporan/brisbane/$month/lembar/pdf" -o "$out/brisbane-foto.pdf"
 pdfinfo "$out/brisbane-foto.pdf" | grep -Eq '^Pages: +2$' || fail "The PDF should have a page for the photo"
+[ "$(pdfinfo -l 2 "$out/brisbane-foto.pdf" | grep -Ec ' size: +84[12][0-9.]* x 59[45]')" = 2 ] || fail "The pages are not A4 landscape"
 pdfimages -list "$out/brisbane-foto.pdf" | grep -q ' 320 *200 ' || fail "The photo is not in the PDF"
 pdftoppm -r 80 -png "$out/brisbane-foto.pdf" "$out/brisbane-foto"
 
