@@ -4,6 +4,8 @@ Design A, "Satu per satu": the site asks for one thing at a time and always lead
 
 Every page is a dark green ground with a bar and one plain-language title, and a white panel with rounded top corners that holds the content (`AppShell`). The title says where things stand ("Tinggal 3 lagi, lalu kirim"), not what the page is called.
 
+From 1200px the same pages have the layout of a desktop, "Meja kerja". See below.
+
 ## Tokens (`src/app/globals.css`)
 
 | Token | Value | Use |
@@ -30,7 +32,7 @@ Atkinson Hyperlegible Next, self-hosted, with tabular figures. Titles are 800 we
 `AppShell`, `Button` / `ButtonLink` / `SubmitButton`, `TextField`, `PasswordField`, `TextArea`, `NumberField`, `ItemCard` (unfinished), `SummaryLine` (finished), `ProgressDots`, `Warning`, `Tag`, `Sheet`, `Icon`, `Logo`, `SelectField`, `ChoiceField`, `MonthFields`, `Rows` / `Row`, `IconButton`, `Notice`, `CopyButton`, `ActionForm`, `StatusButton`, `Slide`, `LanguageButton`. See them at `/komponen`.
 
 - Icons are Lucide through `Icon`, one stroke weight. Each report item has its own in `ITEM_ICON`.
-- `Sheet` slides up on a phone and is a centred dialog from 800px. Use it for a short decision, not for a form step.
+- `Sheet` slides up on a phone and is a centred dialog from 800px, or with `beside` a panel at the right on a desktop. Use it for a short decision, not for a form step.
 - The next step is one full-width button at the bottom of the screen.
 - Lists that lead somewhere are `Rows`. A finished action answers with `Notice`, next to the button that did it.
 - A field with `required` has a red asterisk behind its label and is blue while it is empty; both come with the field. One that may stay empty says "(boleh dikosongkan)" (`optional`). A form starts with "* wajib diisi": `ActionForm` adds it by itself, any other form uses `RequiredNote`.
@@ -39,6 +41,19 @@ Atkinson Hyperlegible Next, self-hosted, with tabular figures. Titles are 800 we
 - Touch targets are at least 44px.
 - `LanguageButton` stands at the top right of every page, before the account button. It shows the language in use, as a flag and as ID or EN: a flag alone is not clear to everyone. One tap changes it. The button answers at once and the page follows as a whole, in place and without an entrance: what is typed, open or scrolled stays.
 - The bar of a phone holds the place, the month and two buttons, so the month is short there ("Des 2026", `BarMonth`). When it is still too full, the month goes on two lines before the name of the place does.
+
+## Desktop: Meja kerja (`src/app/desk.css`)
+
+A desktop does not get a stretched phone page. From 1200px every signed-in page is a white desk beside a green menu that stays: page "Meja kerja" of the Doop canvas. Below 1200px, on phones and tablets, nothing of it exists. An iPad up to 11 inch keeps the layout of a phone, on its side too.
+
+- There is one set of pages. A page has both layouts in the same markup, and the desktop part is CSS behind `@media screen and (min-width: 1200px)` and `body:has(> [data-menu])`. A page without the menu, such as the login page, and everything printed has none of it. `desk-only` and `phone-only` are for what has another place on each. Do not make a second page.
+- `SideMenu` goes around every page from `app/layout.tsx`: where someone can go, the months of the year with how each stands, and the account and language at the bottom. What the menu has, a page does not repeat there.
+- `AppShell` puts its parts into one grid: the title at the left of a white head, what can be done at its right, the content below. Desktop only: `list` (at the left), `side` (a panel at the right with the footer below it), `above` (the head of the whole, while one part of it is open), `actions` (buttons in the head) and `listFirst` (a wide list with the open thing beside it).
+- A list and what is open from it stand beside each other: the items of a report and the form, the accounts and one account, the board and one kelompok (`Sheet` with `beside`). The KI signs and sends back in such a panel too.
+- The form has its figures on lines, each with last month at the end, and last month's points beside the ones being written. The KI reads the whole report in one table (`ReportTable`).
+- A finished report is there as its own sheet (`SheetBeside`). The desa report keeps the full size of its sheet, with the parts in a bar above it.
+- A button is as wide as its words and 44px high. After "Kirim ke KI" the page stays and changes in place; the green page is for phones.
+- Check 1200, 1280, 1440 and 1920 in both languages, and that 390, 768 and 1180 did not change.
 
 ## A4 pages (`src/components/paper`)
 
@@ -63,9 +78,9 @@ Photos come four to a page, in one row when they are upright and in two when the
 
 ## Desa pages
 
-`DesaTabs` (Papan, Laporan) sits beside the title on a desktop and below it on a phone, in `AppShell`'s `aside`.
+`DesaTabs` (Papan, Laporan) sits beside the title on a tablet and below it on a phone, in `AppShell`'s `aside`. A desktop has both in its menu.
 
-`DesaBoard` is prototype B's combined sheet: a column for every kelompok, the desa total at the end. A kelompok's column is tinted and holds figures once its KI has approved; until then it says "Terisi" or, in red, "Belum" for every item. Eight kelompok fit at 1280px. The client likes it on a laptop: keep it as it is there.
+`DesaBoard` is prototype B's combined sheet: a column for every kelompok, the desa total at the end. A kelompok's column is tinted and holds figures once its KI has approved; until then it says "Terisi" or, in red, "Belum" for every item. Eight kelompok fit at 1200px. The client likes it on a laptop: keep what it shows as it is there. On a desktop the total stands on green, and the name of a kelompok opens its figures and points beside the board (`KelompokPanel`).
 
 Below 1100px, on a phone and an upright tablet, the board is `DesaList`: the kelompok below each other, because swiping sideways hid most of them. Nothing on it scrolls sideways. From top to bottom:
 
