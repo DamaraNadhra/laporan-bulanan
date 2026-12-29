@@ -27,3 +27,20 @@
   color: var(--on-deep);
   font-size: var(--text-strong);
 }
+
+/* On the white of a desktop. The menu has the language. */
+@media screen and (min-width: 1200px) {
+  :global(body:has(> [data-menu])) {
+    & .page {
+      color: var(--ink);
+    }
+
+    & .page p {
+      color: var(--muted);
+    }
+
+    & .language {
+      display: none;
+    }
+  }
+}
