@@ -1,0 +1,20 @@
+.mark {
+  color: var(--required);
+  font-weight: 800;
+}
+
+/* No space in the text, so the asterisk never ends up alone on a line. */
+.behind {
+  margin-left: 0.2em;
+}
+
+.optional {
+  color: var(--muted);
+  font-size: var(--text-small);
+  font-weight: 400;
+}
+
+.note {
+  color: var(--muted);
+  font-size: var(--text-small);
+}

@@ -13,12 +13,13 @@ Every page is a dark green ground with a bar and one plain-language title, and a
 | `--ink`, `--muted` | `#17211d`, `#4b5f56` | Text, secondary text |
 | `--on-deep` | `#d4e4dc` | Secondary text on green |
 | `--line`, `--tint` | `#d4e4dc`, `#e0ece6` | Dividers; bar tracks and chosen chips |
-| `--danger`, `--danger-tint` | `#b3261e`, `#fcebe9` | Unfinished, or failed |
+| `--danger`, `--danger-tint` | `#b3261e`, `#fcebe9` | Unfinished, or failed; the asterisk of a required field, `#ff9f94` on green (`--required`) |
+| `--todo`, `--todo-tint` | `#1d5a9e`, `#e3effc` | An empty field that must be filled in. Never for a mistake |
 | `--warn`, `--warn-tint` | `#7a4a00`, `#ffefcf` | "Coba cek lagi", which never blocks |
 | `--radius-small` / `-control` / `-panel` | 12 / 16 / 28px | Small inputs; buttons, fields and cards; panel and sheets |
 | `--gutter` | 24px, 56px from 800px wide | Side space |
 
-Red and amber carry meaning only. Say the same thing in words or with an icon too, never by colour alone.
+Red, amber and blue carry meaning only. Say the same thing in words or with an icon too, never by colour alone.
 
 ## Type
 
@@ -32,6 +33,7 @@ Atkinson Hyperlegible Next, self-hosted, with tabular figures. Titles are 800 we
 - `Sheet` slides up on a phone and is a centred dialog from 800px. Use it for a short decision, not for a form step.
 - The next step is one full-width button at the bottom of the screen.
 - Lists that lead somewhere are `Rows`. A finished action answers with `Notice`, next to the button that did it.
+- A field with `required` has a red asterisk behind its label and is blue while it is empty; both come with the field. One that may stay empty says "(boleh dikosongkan)" (`optional`). A form starts with "* wajib diisi": `ActionForm` adds it by itself, any other form uses `RequiredNote`.
 - `ActionForm` keeps what was typed when something is wrong, and says so above its button.
 - Touch targets are at least 44px.
 
@@ -51,6 +53,7 @@ The desa report has two forms. `DesaSheet` is the whole desa on one page: people
 
 - One item per screen, each figure beside its headcount. All of them run in the browser, so they work without a connection.
 - Absensi asks for its total and four percentages together, as the client chose from prototype C. Each percentage has a bar with a mark where last month stood. The sum stays in sight in the bar at the top (`pinned`), amber when it is off.
+- Every figure is required: an empty one is blue and says "isi", and keeps its size when it is filled in. It turns red only after someone presses "Simpan" without it. A list of points is blue until it has a point or its "Belum ada" tick.
 - Warnings, a clash and empty fields appear below the numbers, so nothing moves under someone's fingers. A row says in words that it is empty or was changed elsewhere.
 - A phone keyboard can leave less than 200px. The field, its headcount and the sum must fit in that, so below 480px of height the button at the bottom scrolls along. Try it on a phone or an emulator: a small browser window has no keyboard.
 - Next to a figure stands last month's, and last year's once there is one: "Februari 76%, turun 28 poin".

@@ -75,6 +75,11 @@
   cursor: pointer;
 }
 
+.file:not(.chosen) {
+  border-color: var(--todo);
+  background: var(--todo-tint);
+}
+
 .chosen {
   border-style: solid;
   border-color: var(--deep);

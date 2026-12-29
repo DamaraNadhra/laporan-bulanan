@@ -2,6 +2,7 @@
 
 import { useActionState, useState } from "react";
 import { TextField } from "@/components/ui/field";
+import { RequiredNote } from "@/components/ui/required";
 import { SubmitButton } from "@/components/ui/submit-button";
 import { Warning } from "@/components/ui/warning";
 import { Icon } from "@/components/ui/icons";
@@ -25,6 +26,7 @@ export function TestForm() {
       }}
       className={styles.stack}
     >
+      <RequiredNote />
       <TextField
         label="Kirim ke nomor"
         name="phone"

@@ -4,6 +4,7 @@ import { useActionState, type ReactNode } from "react";
 import type { FormState } from "@/lib/form-state";
 import { NOT_SENT } from "@/lib/form-state";
 import { Notice } from "./notice";
+import { RequiredNote } from "./required";
 import { SubmitButton } from "./submit-button";
 import { Warning } from "./warning";
 import type { IconName } from "./icons";
@@ -36,6 +37,7 @@ export function ActionForm({
   return (
     // React empties a form after its action. Someone who made a mistake should not have to type it all again.
     <form action={run} onReset={(e) => e.preventDefault()} className={styles.form}>
+      <RequiredNote />
       {children}
       {state.error && (
         <Warning title="Belum tersimpan" tone="danger">

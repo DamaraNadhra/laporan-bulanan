@@ -58,7 +58,7 @@ export default async function SettingsPage() {
               >
                 <div className={styles.actions}>
                   <ActionForm action={setLockedAction.bind(null, true)} submit="Kunci sekarang" pending="Sedang mengunci">
-                    <TextField label="Alasan (boleh kosong)" name="reason" hint="Dibaca semua orang." maxLength={200} autoComplete="off" />
+                    <TextField label="Alasan" optional name="reason" hint="Dibaca semua orang." maxLength={200} autoComplete="off" />
                   </ActionForm>
                   <SheetClose>
                     <Button tone="quiet">Batal</Button>
