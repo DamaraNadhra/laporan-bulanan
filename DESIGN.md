@@ -35,6 +35,7 @@ Atkinson Hyperlegible Next, self-hosted, with tabular figures. Titles are 800 we
 - `Sheet` slides up on a phone and is a centred dialog from 800px, or with `beside` a panel at the right on a desktop. Use it for a short decision, not for a form step.
 - The next step is one full-width button at the bottom of the screen.
 - Lists that lead somewhere are `Rows`. A finished action answers with `Notice`, next to the button that did it.
+- A user ID or password to pass on is selected whole by one tap (`user-select: all`).
 - A field with `required` has a red asterisk behind its label and is blue while it is empty; both come with the field. One that may stay empty says "(boleh dikosongkan)" (`optional`). A form starts with "* wajib diisi": `ActionForm` adds it by itself, any other form uses `RequiredNote`.
 - `ActionForm` keeps what was typed when something is wrong, and says so above its button.
 - A code from a message is one field with wide figures, not six boxes, so a phone can fill it in and pasting works.
@@ -73,7 +74,7 @@ Below 972px of window a page becomes one readable column, as on a phone; parts u
 
 `People` opens the report of a kelompok and of the desa, as in the client's own report: the total large, with a bar of dewasa, generus and balita. A kelompok's also names the men and women among the adults (`split`) and puts them beside the total. `KelancaranFigures` follow, a line each with the percentage at its end, the same percentages as the rest of the page. The four bars of absensi stand below each other, so they can be compared.
 
-A report the KI has not approved gets the draft mark across the page and in the header. An approved monthly report of a kelompok has his signature at the bottom of the right half, above his name and the date. Desa reports and reports over several months have none, and neither does a report approved before there were signatures.
+A report the KI has not approved gets the draft mark across the page and in the header. An approved monthly report of a kelompok has the signature of the KI or Wakil KI at the bottom of the right half, above the name, the role and the date. Desa reports and reports over several months have none, and neither does a report approved before there were signatures.
 
 Photos come four to a page, in one row when they are upright and in two when they are wide. The photos of a row are equally high.
 
@@ -108,7 +109,7 @@ The desa report has two forms. `DesaSheet` is the whole desa on one page: people
 - "Laporan lainnya" is optional. It stands below the six under "Kalau ada", never in red, and the form never leads to it by itself.
 - When two people changed the same field, both values are shown and someone chooses.
 - A finished report is a list of lines that open in place. Bullets start open, figures closed.
-- The KI signs in the panel behind "Setujui" (`SignaturePad`): a box twice as wide as it is high, with his name below it. A line or a cross counts, a dot does not. Arrow keys draw, Shift and an arrow moves the pen. The box keeps its drawing when the panel closes, the phone turns or the connection drops.
+- The KI or Wakil KI signs in the panel behind "Setujui" (`SignaturePad`): a box twice as wide as it is high, with his name below it. A line or a cross counts, a dot does not. Arrow keys draw, Shift and an arrow moves the pen. The box keeps its drawing when the panel closes, the phone turns or the connection drops.
 - The month in the green bar opens the month choice (`MonthPicker`): one year of twelve months, each with its state in words.
 
 ## Choosing a period
