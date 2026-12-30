@@ -18,6 +18,10 @@
   text-align: left;
 }
 
+.table td {
+  white-space: nowrap;
+}
+
 .table thead th {
   padding-inline: 0;
   border-bottom-color: var(--deep);

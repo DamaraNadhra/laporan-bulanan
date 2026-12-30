@@ -58,7 +58,7 @@ const COLUMNS = {
 /** The desa of a desa account, or of a kelompok account's kelompok. */
 const itsDesa = sql`${desa.id} = coalesce(${users.desaId}, ${kelompok.desaId})`;
 
-/** Every account: desa by desa, the kelompok first, then admin. */
+/** Every account: desa by desa, the kelompok first, then admin. In one place by role, then by user ID, so the letters follow each other. */
 export async function listAccounts(db: Db, viewer: Viewer): Promise<AccountRow[]> {
   assertAllowed(canManageAccounts(viewer));
   return db
@@ -66,7 +66,7 @@ export async function listAccounts(db: Db, viewer: Viewer): Promise<AccountRow[]
     .from(users)
     .leftJoin(kelompok, eq(kelompok.id, users.kelompokId))
     .leftJoin(desa, itsDesa)
-    .orderBy(asc(desa.sortOrder), asc(desa.name), asc(kelompok.sortOrder), asc(kelompok.name), asc(users.level), asc(users.role), asc(users.name));
+    .orderBy(asc(desa.sortOrder), asc(desa.name), asc(kelompok.sortOrder), asc(kelompok.name), asc(users.level), asc(users.role), asc(users.username));
 }
 
 export async function getAccountRow(db: Db, viewer: Viewer, id: number): Promise<AccountRow> {

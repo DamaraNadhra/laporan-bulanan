@@ -109,8 +109,9 @@ export function readPaste(text: string, context: PasteContext, t: Translate = in
     const place = (a: { line: number }) => (a.line ? t(`di baris ${a.line}`, `on line ${a.line}`) : t("di daftar akun", "in the list of accounts"));
     const twin = same.find((a) => plain(a.name) === plain(name));
     if (twin) errors.push(t(`Sudah ada ${place(twin)}.`, `Already ${place(twin)}.`));
-    else if (same[0] && (role === "penerobos" || role === "ki" || role === "ku" || role === "pku")) {
-      const [where, who] = [isDesa ? (desa?.name ?? "Desa") : found?.name, role === "penerobos" ? "penerobos" : t(ROLE_LABEL[role])];
+    // Several penerobos, Wakil KI or PKU in one place are nothing unusual.
+    else if (same[0] && (role === "ki" || role === "ku")) {
+      const [where, who] = [isDesa ? (desa?.name ?? "Desa") : found?.name, t(ROLE_LABEL[role])];
       notes.push(t(`${where} sudah punya ${who}: ${same[0].name}.`, `${where} already has a ${who}: ${same[0].name}.`));
     }
     const samePhone = phone ? seen.find((a) => a.phone === phone && a !== twin) : undefined;

@@ -21,6 +21,9 @@ export const AUDIENCE: Record<Audience, Text> = {
   admin: both("Admin", "Admin"),
 };
 
+/** The same in the list, where there is little room. */
+export const SHORT: Record<Audience, Text> = { ...AUDIENCE, ki: decidingRoles().includes("wakil_ki") ? both("KI, Wakil KI", "KI, Wakil KI") : AUDIENCE.ki };
+
 const AT_ONCE = both("Langsung", "Straight away");
 
 /** Every message with a switch, in the order a report goes through. */

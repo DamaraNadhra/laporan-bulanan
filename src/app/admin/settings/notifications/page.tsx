@@ -73,7 +73,7 @@ export default async function NoticesPage() {
           <Warning tone="danger" title={t(`${without} akun belum punya nomor HP`, `${plural(without, "account")} without a phone number`)}>
             <p>
               {t(`${listed} tidak dapat pesan apa pun.`, `No messages reach ${listed}.`)}{" "}
-              <Link className={styles.link} href={routes.admin.accounts}>
+              <Link className={styles.link} href={ki + penerobos > 0 ? routes.admin.accountsWithoutPhone : routes.admin.accounts}>
                 {t("Isi nomornya", "Fill in the numbers")}
               </Link>
             </p>

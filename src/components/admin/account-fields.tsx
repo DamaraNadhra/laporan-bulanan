@@ -32,7 +32,7 @@ const DECIDES = both("memeriksa dan menyetujui", "checks and approves");
 const DOES: Record<UserRole, Text> = {
   penerobos: both("mengisi dan mengirim", "fills in and sends"),
   ki: DECIDES,
-  wakil_ki: decidingRoles().includes("wakil_ki") ? DECIDES : LOOKS,
+  wakil_ki: decidingRoles().includes("wakil_ki") ? both("ikut menyetujui", "can approve too") : LOOKS,
   ku: FILLS,
   pku: FILLS,
   pengurus: FILLS,
