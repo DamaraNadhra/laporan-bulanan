@@ -2,7 +2,7 @@ import { eq } from "drizzle-orm";
 import { beforeEach, describe, expect, it } from "vitest";
 import { readPaste } from "@/lib/accounts/paste";
 import { parsePhone } from "@/lib/accounts/phone";
-import { baseUsername, freeUsername } from "@/lib/accounts/username";
+import { nextUsername } from "@/lib/accounts/username";
 import { logIn } from "@/lib/auth/login";
 import { fillPattern, unknownFields } from "@/lib/auth/password-pattern";
 import { createSession, readSession } from "@/lib/auth/session";
@@ -20,7 +20,7 @@ import {
 import { listHistory } from "@/lib/data/history";
 import { createKelompok, deleteKelompok, listKelompok, moveKelompok, slugify, updateKelompok } from "@/lib/data/kelompok";
 import { setPasswordPattern } from "@/lib/data/settings";
-import { adminEvents, users } from "@/lib/db/schema";
+import { adminEvents, users, type UserRole } from "@/lib/db/schema";
 import { ForbiddenError, NotFoundError } from "@/lib/errors";
 import { getSettings } from "@/lib/settings";
 import { testWorld } from "./helpers";
@@ -41,18 +41,26 @@ const person = (part: Partial<AccountInput> = {}): AccountInput => ({
 const signIn = (login: string, password: string) => logIn(w.db, { login, password, ip: "x", userAgent: null });
 
 describe("user IDs", () => {
-  it("say the role and the place, with imam for the KI", () => {
-    expect(baseUsername({ level: "kelompok", role: "penerobos" }, "sydney-1")).toBe("penerobos-sydney-1");
-    expect(baseUsername({ level: "kelompok", role: "ki" }, "sydney-2")).toBe("imam-sydney-2");
-    expect(baseUsername({ level: "kelompok", role: "ku" }, "cairns")).toBe("ku-cairns");
-    expect(baseUsername({ level: "desa", role: "ku" })).toBe("ku-desa");
-    expect(baseUsername({ level: "admin", role: null })).toBe("admin");
+  it("say the role and the place, without the dashes of the place", () => {
+    const none = new Set<string>();
+    const next = (role: UserRole, slug: string) => nextUsername({ level: "kelompok", role }, slug, none);
+    expect(next("ki", "sydney-1")).toBe("ki-sydney1");
+    expect(next("ku", "cairns")).toBe("ku-cairns");
+    expect(next("pku", "gold-coast")).toBe("pku-goldcoast");
+    expect(nextUsername({ level: "desa", role: "ku" }, "desa-timur", none)).toBe("ku-desatimur");
+    expect(nextUsername({ level: "desa", role: "wakil_ki" }, "desa-timur", none)).toBe("wakilki-desatimur-a");
+    expect(nextUsername({ level: "admin", role: null }, null, none)).toBe("admin");
   });
 
-  it("get a letter when taken, never a number that looks like another kelompok", () => {
-    expect(freeUsername("ku-sydney", new Set())).toBe("ku-sydney");
-    expect(freeUsername("ku-sydney", new Set(["ku-sydney"]))).toBe("ku-sydney-b");
-    expect(freeUsername("ku-sydney", new Set(["ku-sydney", "ku-sydney-b"]))).toBe("ku-sydney-c");
+  it("have a letter from the first for penerobos and Wakil KI, and from the second person on for the others", () => {
+    const three = (role: UserRole) => {
+      const taken = new Set<string>();
+      for (let n = 0; n < 3; n++) taken.add(nextUsername({ level: "kelompok", role }, "sydney-1", taken));
+      return [...taken];
+    };
+    expect(three("penerobos")).toEqual(["penerobos-sydney1-a", "penerobos-sydney1-b", "penerobos-sydney1-c"]);
+    expect(three("wakil_ki")).toEqual(["wakilki-sydney1-a", "wakilki-sydney1-b", "wakilki-sydney1-c"]);
+    for (const role of ["ki", "ku", "pku", "pengurus"] as const) expect(three(role)).toEqual([`${role}-sydney1`, `${role}-sydney1-b`, `${role}-sydney1-c`]);
   });
 });
 
@@ -137,7 +145,7 @@ describe("accounts", () => {
   });
 
   it("are refused when role and place do not fit", async () => {
-    await expect(createAccounts(w.db, w.admin, [person({ level: "desa", role: "ki", kelompokId: null })])).rejects.toThrow("desa");
+    await expect(createAccounts(w.db, w.admin, [person({ level: "desa", role: null, kelompokId: null })])).rejects.toThrow("peran");
     await expect(createAccounts(w.db, w.admin, [person({ role: null })])).rejects.toThrow("peran");
     await expect(createAccounts(w.db, w.admin, [person({ kelompokId: 999 })])).rejects.toThrow("kelompok");
     await expect(createAccounts(w.db, w.admin, [person({ name: "  " })])).rejects.toThrow("nama");
@@ -145,8 +153,8 @@ describe("accounts", () => {
   });
 
   it("get a new user ID with a new role", async () => {
-    expect(await updateAccount(w.db, w.admin, w.ku.id, person({ role: "ki", name: "Baru" }))).toEqual({ username: "imam-satu-b" });
-    expect(await updateAccount(w.db, w.admin, w.ku.id, person({ role: "ki", name: "Baru Lagi" }))).toEqual({ username: "imam-satu-b" });
+    expect(await updateAccount(w.db, w.admin, w.ku.id, person({ role: "ki", name: "Baru" }))).toEqual({ username: "ki-satu" });
+    expect(await updateAccount(w.db, w.admin, w.ku.id, person({ role: "ki", name: "Baru Lagi" }))).toEqual({ username: "ki-satu" });
     await expect(updateAccount(w.db, w.admin, w.admin.id, person())).rejects.toThrow("sendiri");
   });
 
@@ -197,7 +205,7 @@ describe("a pasted list", () => {
     ],
     accounts: [
       {
-        username: "imam-sydney-1",
+        username: "ki-sydney1",
         name: "Imam Lama",
         level: "kelompok" as const,
         role: "ki" as const,
@@ -214,8 +222,8 @@ describe("a pasted list", () => {
       context(),
     );
     expect(rows.map((r) => [r.line, r.username, r.phone, r.errors])).toEqual([
-      [2, "penerobos-sydney-1", "61400000000", []],
-      [4, "imam-auckland", "64210000000", []],
+      [2, "penerobos-sydney1-a", "61400000000", []],
+      [4, "ki-auckland", "64210000000", []],
       [5, "ku-desa", null, []],
     ]);
   });
@@ -225,7 +233,7 @@ describe("a pasted list", () => {
       [
         "Melbourne, KU, Orang,",
         "Sydney 1, ketua, Orang,",
-        "Desa, KI, Orang,",
+        "Desa, imam besar, Orang,",
         "Sydney 1, KU, , 0400000000",
         "Sydney 1, KU, Orang, 12",
         "Sydney 1, KI, imam lama,",
@@ -240,7 +248,7 @@ describe("a pasted list", () => {
 
   it("notes a second KI, a shared number and a missing one, and spots a row pasted twice", () => {
     const rows = readPaste("Sydney 1, KI, Imam Baru, 0400000001\nSydney 1, penerobos, Orang,\nSydney 1, penerobos, orang,", context());
-    expect(rows[0]).toMatchObject({ username: "imam-sydney-1-b", errors: [] });
+    expect(rows[0]).toMatchObject({ username: "ki-sydney1-b", errors: [] });
     expect(rows[0]?.notes).toHaveLength(2);
     expect(rows[1]?.notes).toHaveLength(1);
     expect(rows[2]?.errors).toEqual(["Sudah ada di baris 2."]);
@@ -255,11 +263,11 @@ describe("a pasted list", () => {
     await createKelompok(w.db, w.admin, { name: "Tiga", timezone: "Australia/Perth" });
     const made = await createFromPaste(w.db, w.admin, "Tiga, penerobos, Orang, 0400000000\nTiga, KI, Imam Tiga, 0400000009");
     expect(made.map((m) => [m.username, m.password])).toEqual([
-      ["penerobos-tiga", "imamtiga-contoh-9"],
-      ["imam-tiga", "imamtiga-contoh-9"],
+      ["penerobos-tiga-a", "imamtiga-contoh-9"],
+      ["ki-tiga", "imamtiga-contoh-9"],
     ]);
     expect(await signIn("0400 000 000", "imamtiga-contoh-9")).toMatchObject({ ok: true });
-    const [row] = await w.db.select().from(users).where(eq(users.username, "penerobos-tiga"));
+    const [row] = await w.db.select().from(users).where(eq(users.username, "penerobos-tiga-a"));
     expect(row).toMatchObject({ phone: "61400000000", mustChangePassword: true });
   });
 });

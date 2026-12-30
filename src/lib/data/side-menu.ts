@@ -3,7 +3,7 @@ import { kelompok, periods, reports } from "@/lib/db/schema";
 import type { Db } from "@/lib/db/types";
 import { ROLE_LABEL } from "@/lib/labels";
 import { both, type Text } from "@/lib/language";
-import { kelompokScope, type Viewer } from "@/lib/permissions";
+import { decides, kelompokScope, type Viewer } from "@/lib/permissions";
 import { reportToShow } from "@/lib/report/overview";
 import type { ReportState } from "@/lib/report/state";
 import { monthKey } from "@/lib/time";
@@ -25,7 +25,7 @@ export interface MenuMonth {
 
 /** What the menu of a desktop needs to know. The links themselves are in components/menu. */
 export type SideMenuData = { place: string; role: Text | null } & (
-  | { kind: "kelompok"; slug: string; isKi: boolean; waiting: number; current: string | null; months: MenuMonth[] }
+  | { kind: "kelompok"; slug: string; /** Approves reports: the KI or Wakil KI. */ isKi: boolean; waiting: number; current: string | null; months: MenuMonth[] }
   | { kind: "desa"; current: string | null; total: number; months: MenuMonth[] }
   | { kind: "admin"; current: string | null; accounts: number; kelompok: number; desas: { slug: string; name: string }[] }
 );
@@ -47,7 +47,7 @@ export async function getSideMenu(db: Db, viewer: Viewer, now = new Date()): Pro
   if (viewer.level === "kelompok" && viewer.kelompokId !== null) {
     const { name, slug } = await getKelompok(db, viewer, { id: viewer.kelompokId });
     const all = await listKelompokReports(db, viewer, viewer.kelompokId, now);
-    const isKi = viewer.role === "ki";
+    const isKi = decides(viewer);
     const waiting = all.filter((r) => r.state === "submitted");
     return {
       kind: "kelompok",

@@ -26,7 +26,7 @@ export default async function NewDesaPage() {
         <TextField
           label={t("Nama desa", "Name of the desa")}
           name="name"
-          hint={t("Namanya juga dipakai di user ID. Desa Barat menjadi ku-desa-barat.", "The name is also used in user IDs. Desa Barat becomes ku-desa-barat.")}
+          hint={t("Namanya juga dipakai di user ID. Desa Barat menjadi ku-desabarat.", "The name is also used in user IDs. Desa Barat becomes ku-desabarat.")}
           maxLength={40}
           autoComplete="off"
           required

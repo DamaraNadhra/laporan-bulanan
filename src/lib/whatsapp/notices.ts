@@ -2,6 +2,8 @@ import { and, asc, desc, eq, inArray, isNotNull, isNull, or, ne } from "drizzle-
 import { listOpenPeriods } from "@/lib/data/periods";
 import { kelompok, messageOutbox, periods, reportEvents, reports, users, type Kelompok, type ReportEvent, type UserRole } from "@/lib/db/schema";
 import type { Db } from "@/lib/db/types";
+import { ROLE_LABEL } from "@/lib/labels";
+import { decidingRoles } from "@/lib/permissions";
 import { routes } from "@/lib/routes";
 import { getSettings, type Settings } from "@/lib/settings";
 import { monthKey, monthLabel, SYDNEY, type Month } from "@/lib/time";
@@ -30,14 +32,14 @@ interface Person {
   phone: string;
 }
 
-/** Accounts in use with a number: admin's, or those with this role in a kelompok. Two accounts with one number get one message. */
-export async function recipients(db: Db, who: "admin" | { kelompokId: number; role: UserRole }): Promise<Person[]> {
+/** Accounts in use with a number: admin's, or those with one of these roles in a kelompok. Two accounts with one number get one message. */
+export async function recipients(db: Db, who: "admin" | { kelompokId: number; roles: UserRole[] }): Promise<Person[]> {
   const rows = await db
     .select({ id: users.id, phone: users.phone })
     .from(users)
     .where(
       and(
-        who === "admin" ? eq(users.level, "admin") : and(eq(users.kelompokId, who.kelompokId), eq(users.role, who.role)),
+        who === "admin" ? eq(users.level, "admin") : and(eq(users.kelompokId, who.kelompokId), inArray(users.role, who.roles)),
         eq(users.active, true),
         isNull(users.blockedAt),
         isNotNull(users.phone),
@@ -135,10 +137,12 @@ export async function queueReportNotice(tx: Db, event: ReportEvent, { notify = t
   const sendAfter = nextSendTime(event.createdAt, timezone);
   const notice = { about: `event-${event.id}`, sendAfter, reportId: report.id, periodId: period.id };
   const chosen = await getSettings(tx);
-  const penerobos = { kelompokId: report.kelompokId, role: "penerobos" } as const;
-  const ki = { kelompokId: report.kelompokId, role: "ki" } as const;
+  const penerobos = { kelompokId: report.kelompokId, roles: ["penerobos" as const] };
+  const ki = { kelompokId: report.kelompokId, roles: decidingRoles() };
+  const [actor] = await tx.select({ role: users.role }).from(users).where(eq(users.id, event.actorId));
+  const by = ROLE_LABEL[actor?.role === "wakil_ki" ? "wakil_ki" : "ki"].id;
   if (event.type === "approved") {
-    const withPdf = async ({ phone }: Person) => messages.approved(topic, { replaces: await hasEarlierPdf(tx, report.id, phone) });
+    const withPdf = async ({ phone }: Person) => messages.approved(topic, { replaces: await hasEarlierPdf(tx, report.id, phone), by });
     const link = appUrl() + routes.admin.report(row.kelompok.slug, monthKey(period));
     await queueGroups(
       tx,
@@ -150,7 +154,7 @@ export async function queueReportNotice(tx: Db, event: ReportEvent, { notify = t
           name: "approved_admin",
           people: await recipients(tx, "admin"),
           notice: { ...notice, kind: "approved_admin", sendAfter: nextSendTime(event.createdAt, SYDNEY) },
-          body: () => messages.approved_admin({ ...topic, link }),
+          body: () => messages.approved_admin({ ...topic, link }, by),
         },
       ],
       event.createdAt,
@@ -159,7 +163,7 @@ export async function queueReportNotice(tx: Db, event: ReportEvent, { notify = t
   }
   const body = {
     submitted: () => messages.submitted(topic),
-    returned: () => messages.returned(topic, event.note ?? ""),
+    returned: () => messages.returned(topic, event.note ?? "", by),
     reopened: () => messages.reopened(topic, event.note),
   }[event.type];
   const people = await recipients(tx, event.type === "submitted" ? ki : penerobos);
@@ -196,7 +200,7 @@ async function remindPenerobos(db: Db, chosen: Settings, now: Date) {
         const groups: Group[] = [
           {
             name: "remind_penerobos",
-            people: await recipients(db, { kelompokId: k.id, role: "penerobos" }),
+            people: await recipients(db, { kelompokId: k.id, roles: ["penerobos"] }),
             notice: { ...notice, kind: "remind_penerobos" },
             body: () => messages.remind_penerobos(about(k, period), period.deadlineAt),
           },
@@ -204,7 +208,7 @@ async function remindPenerobos(db: Db, chosen: Settings, now: Date) {
         if (days === COPY_KI_DAYS_BEFORE) {
           groups.push({
             name: "remind_ki_copy",
-            people: await recipients(db, { kelompokId: k.id, role: "ki" }),
+            people: await recipients(db, { kelompokId: k.id, roles: decidingRoles() }),
             notice: { ...notice, kind: "remind_ki_copy" },
             body: () => messages.remind_ki_copy(about(k, period), period.deadlineAt),
           });
@@ -256,7 +260,7 @@ async function remindKi(db: Db, chosen: Settings, now: Date) {
         (m) => m.key.includes(`:event-${event.id}:`) && dayKey(m.sendAfter, k.timezone) === dayKey(at, k.timezone),
       );
       if (sameDay) continue;
-      const people = await recipients(db, { kelompokId: k.id, role: "ki" });
+      const people = await recipients(db, { kelompokId: k.id, roles: decidingRoles() });
       const notice = { kind, about: `event-${event.id}`, sendAfter: at, reportId: report.id, periodId: period.id };
       await queueGroups(db, chosen, [{ name: kind, people, notice, body: () => body }], now);
     }

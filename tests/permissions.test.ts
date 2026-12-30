@@ -169,7 +169,6 @@ it("the database refuses accounts whose level, role and kelompok do not fit", as
   const wrong = [
     { ...base, username: "a", level: "kelompok", role: "ki" },
     { ...base, username: "b", level: "desa", role: "pengurus", kelompokId: w.satu.id },
-    { ...base, username: "c", level: "desa", role: "ki", desaId: w.desaId },
     { ...base, username: "d", level: "admin", role: "ki" },
     { ...base, username: "e", level: "desa", desaId: w.desaId },
     { ...base, username: "g", level: "desa", role: "ku" },

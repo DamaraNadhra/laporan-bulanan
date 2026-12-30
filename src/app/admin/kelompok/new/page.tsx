@@ -30,7 +30,7 @@ export default async function NewKelompokPage({ searchParams }: PageProps<"/admi
       lead={t("Setelah ini Anda bisa langsung membuatkan akunnya.", "After this you can create its accounts.")}
     >
       <ActionForm action={createKelompokAction} submit={t("Tambah kelompok", "Add a kelompok")}>
-        <KelompokFields desas={desas} desaId={desas.find((d) => d.slug === slug)?.id} nameHint={t("Namanya juga dipakai di user ID. Sydney 1 menjadi penerobos-sydney-1.", "The name is also used in user IDs. Sydney 1 becomes penerobos-sydney-1.")} />
+        <KelompokFields desas={desas} desaId={desas.find((d) => d.slug === slug)?.id} nameHint={t("Namanya juga dipakai di user ID. Sydney 1 menjadi penerobos-sydney1-a.", "The name is also used in user IDs. Sydney 1 becomes penerobos-sydney1-a.")} />
       </ActionForm>
     </AppShell>
   );

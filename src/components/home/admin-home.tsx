@@ -78,7 +78,7 @@ function AttentionRow({ item }: { item: Attention }) {
           icon="users-round"
           tone="warn"
           name={t(`${item.count} akun belum punya nomor HP`, `${plural(item.count, "account has", "accounts have")} no phone number yet`)}
-          detail={t("Penerobos dan KI tanpa nomor HP tidak mendapat pesan WhatsApp.", "A penerobos or KI without a phone number gets no WhatsApp messages.")}
+          detail={t("Tanpa nomor HP, penerobos, KI, dan Wakil KI tidak mendapat pesan WhatsApp.", "Without a phone number, a penerobos, KI or Wakil KI gets no WhatsApp messages.")}
         />
       );
   }

@@ -2,7 +2,7 @@ import { desc, eq, like } from "drizzle-orm";
 import { messageOutbox, reportEvents } from "@/lib/db/schema";
 import type { Db } from "@/lib/db/types";
 import { getKelompok } from "@/lib/data/kelompok";
-import { assertCanViewKelompok, type Viewer } from "@/lib/permissions";
+import { assertCanViewKelompok, decidingRoles, type Viewer } from "@/lib/permissions";
 import { getSettings } from "@/lib/settings";
 import { hasAppUrl, recipients } from "./notices";
 import { switchKey } from "./switches";
@@ -30,7 +30,7 @@ export async function whyNotTold(db: Db, viewer: Viewer, kelompokId: number, nam
   const chosen = await getSettings(db);
   if (!chosen.whatsappSending || !hasAppUrl()) return "sending_off";
   if (!chosen[switchKey(name)]) return "muted";
-  return (await recipients(db, { kelompokId, role: name === "submitted" ? "ki" : "penerobos" })).length ? null : "no_phone";
+  return (await recipients(db, { kelompokId, roles: name === "submitted" ? decidingRoles() : ["penerobos"] })).length ? null : "no_phone";
 }
 
 /** Whether the KI would get the review link by WhatsApp if the report were sent now. */

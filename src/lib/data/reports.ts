@@ -9,6 +9,7 @@ import {
   type ReportEvent,
   type ReportRow,
   type ReportStatus,
+  type UserRole,
 } from "@/lib/db/schema";
 import type { Db } from "@/lib/db/types";
 import { ForbiddenError, RuleError } from "@/lib/errors";
@@ -55,6 +56,7 @@ export interface ReportView {
   returnNote: string | null;
   submittedAt: Date | null;
   approvedAt: Date | null;
+  approvedBy: number | null;
 }
 
 const NEW_REPORT: ReportTimes = {
@@ -117,6 +119,7 @@ function toView(
     returnNote: visible && row?.status === "returned" ? row.returnNote : null,
     submittedAt: r.submittedAt,
     approvedAt: r.approvedAt,
+    approvedBy: row?.approvedBy ?? null,
   };
 }
 
@@ -389,16 +392,16 @@ export async function listReportEvents(
   viewer: Viewer,
   ref: ReportRef,
   now = new Date(),
-): Promise<(ReportEvent & { actorName: string })[]> {
+): Promise<(ReportEvent & { actorName: string; actorRole: UserRole | null })[]> {
   await getKelompok(db, viewer, { id: ref.kelompokId });
   assertAllowed(viewer.level !== "desa");
   const report = await getReport(db, viewer, ref, now);
   if (report.id === null) return [];
   const rows = await db
-    .select({ event: reportEvents, actorName: users.name })
+    .select({ event: reportEvents, actorName: users.name, actorRole: users.role })
     .from(reportEvents)
     .innerJoin(users, eq(users.id, reportEvents.actorId))
     .where(eq(reportEvents.reportId, report.id))
     .orderBy(asc(reportEvents.id));
-  return rows.map(({ event, actorName }) => ({ ...event, actorName }));
+  return rows.map(({ event, ...actor }) => ({ ...event, ...actor }));
 }

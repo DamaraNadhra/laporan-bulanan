@@ -42,7 +42,7 @@ export function PasteForm({ places }: { places: string[] }) {
             {t("Satu orang satu baris, urutannya", "One person per line, in this order:")} <code>{t("kelompok, peran, nama, nomor HP", "kelompok, role, name, phone number")}</code>.
           </p>
           <p>
-            {t("Kelompok atau desa:", "Kelompok or desa:")} {places.join(", ")}{t(". Peran: penerobos, KI, KU, pengurus.", ". Roles: penerobos, KI, KU, pengurus.")}
+            {t("Kelompok atau desa:", "Kelompok or desa:")} {places.join(", ")}{t(". Peran: penerobos, KI, Wakil KI, KU, PKU, pengurus.", ". Roles: penerobos, KI, Wakil KI, KU, PKU, pengurus.")}
           </p>
           <RequiredNote />
         </div>

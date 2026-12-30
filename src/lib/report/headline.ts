@@ -1,4 +1,4 @@
-import type { Viewer } from "@/lib/permissions";
+import { decides, type Viewer } from "@/lib/permissions";
 import { indonesian, type Translate } from "@/lib/language";
 import { monthLabel, type Month } from "@/lib/time";
 import type { Progress } from "./progress";
@@ -12,10 +12,12 @@ export interface Situation {
   progress: Progress;
   submittedAt: Date | null;
   approvedAt: Date | null;
+  /** Whose approval it is, by account. */
+  approvedBy?: number | null;
 }
 
 /** The page title: where things stand, for this person. */
-export function reportTitle(r: Pick<Situation, "state" | "period" | "progress"> & { kelompok: { name: string } }, viewer: Pick<Viewer, "level" | "role">, t: Translate = indonesian): string {
+export function reportTitle(r: Pick<Situation, "state" | "period" | "progress" | "approvedBy"> & { kelompok: { name: string } }, viewer: Pick<Viewer, "level" | "role"> & { id?: number }, t: Translate = indonesian): string {
   const month = monthLabel(r.period, t);
   const { name } = r.kelompok;
   const { done, total, complete } = r.progress;
@@ -25,7 +27,9 @@ export function reportTitle(r: Pick<Situation, "state" | "period" | "progress"> 
     if (r.state === "closed") return t(`Laporan ${name} tidak dikirim`, `The ${name} report was never sent`);
     return t(`Laporan ${name} baru terisi ${done} dari ${total}`, `The ${name} report has ${done} of ${total} parts filled in`);
   }
-  const isKi = viewer.role === "ki";
+  const isKi = decides(viewer);
+  // The KI and the Wakil KI both decide, so it can be the other one's approval.
+  const byOther = r.approvedBy != null && r.approvedBy !== viewer.id;
   switch (r.state) {
     case "upcoming":
       return t(`${month} belum bisa diisi`, `${month} is not open yet`);
@@ -34,7 +38,7 @@ export function reportTitle(r: Pick<Situation, "state" | "period" | "progress"> 
     case "submitted":
       return isKi ? t("Laporan siap Anda periksa", "The report is ready for you to check") : t("Laporan sudah di tangan KI", "The report is with the KI");
     case "approved":
-      return isKi ? t("Laporan sudah Anda setujui", "You have approved the report") : t("Laporan sudah disetujui KI", "The KI has approved the report");
+      return isKi && !byOther ? t("Laporan sudah Anda setujui", "You have approved the report") : isKi ? t("Laporan sudah disetujui", "The report has been approved") : t("Laporan sudah disetujui KI", "The KI has approved the report");
     case "returned":
       return isKi ? t("Laporan sedang diperbaiki", "The report is being fixed") : t("KI minta laporan diperbaiki", "The KI asks you to fix the report");
     case "reopened":

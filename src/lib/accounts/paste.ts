@@ -1,8 +1,10 @@
 import { indonesian, type Translate } from "@/lib/language";
 import type { UserLevel, UserRole } from "@/lib/db/schema";
 import { countryCode } from "@/lib/timezones";
-import { baseUsername, freeUsername } from "./username";
+import { nextUsername } from "./username";
 import { parsePhone, PHONE_ERROR } from "./phone";
+import { ROLE_LABEL } from "@/lib/labels";
+import { getsReportMessages } from "@/lib/permissions";
 
 export const MAX_ROWS = 200;
 
@@ -46,7 +48,11 @@ const ROLES: Record<string, UserRole> = {
   kyai: "ki",
   "bapak kyai": "ki",
   "ki/imam": "ki",
+  "wakil ki": "wakil_ki",
+  wakilki: "wakil_ki",
+  "wakil imam": "wakil_ki",
   ku: "ku",
+  pku: "pku",
   pengurus: "pengurus",
 };
 
@@ -86,7 +92,6 @@ export function readPaste(text: string, context: PasteContext, t: Translate = in
     const role = ROLES[plain(what)] ?? null;
     if (!what) errors.push(t("Peran kosong.", "The role is empty."));
     else if (!role) errors.push(t(`Peran "${what}" tidak dikenal.`, `"${what}" is not a known role.`));
-    else if (isDesa && role !== "ku" && role !== "pengurus") errors.push(t("Di desa hanya ada KU dan pengurus.", "A desa only has a KU and pengurus."));
 
     if (!name) errors.push(t("Nama kosong.", "The name is empty."));
     else if (name.length > 80) errors.push(t("Nama terlalu panjang.", "The name is too long."));
@@ -94,7 +99,7 @@ export function readPaste(text: string, context: PasteContext, t: Translate = in
 
     const phone = number ? parsePhone(number, countryCode(found?.timezone)) : null;
     if (number && !phone) errors.push(t(PHONE_ERROR));
-    if (!number && (role === "penerobos" || role === "ki")) notes.push(t("Tanpa nomor HP, pesan WhatsApp tidak sampai.", "Without a phone number, WhatsApp messages do not arrive."));
+    if (!number && level && getsReportMessages({ level, role })) notes.push(t("Tanpa nomor HP, pesan WhatsApp tidak sampai.", "Without a phone number, WhatsApp messages do not arrive."));
 
     const kelompokId = found?.id ?? null;
     const desaId = desa?.id ?? null;
@@ -104,8 +109,8 @@ export function readPaste(text: string, context: PasteContext, t: Translate = in
     const place = (a: { line: number }) => (a.line ? t(`di baris ${a.line}`, `on line ${a.line}`) : t("di daftar akun", "in the list of accounts"));
     const twin = same.find((a) => plain(a.name) === plain(name));
     if (twin) errors.push(t(`Sudah ada ${place(twin)}.`, `Already ${place(twin)}.`));
-    else if (same[0] && (role === "penerobos" || role === "ki" || role === "ku")) {
-      const [where, who] = [isDesa ? (desa?.name ?? "Desa") : found?.name, role === "penerobos" ? "penerobos" : role.toUpperCase()];
+    else if (same[0] && (role === "penerobos" || role === "ki" || role === "ku" || role === "pku")) {
+      const [where, who] = [isDesa ? (desa?.name ?? "Desa") : found?.name, role === "penerobos" ? "penerobos" : t(ROLE_LABEL[role])];
       notes.push(t(`${where} sudah punya ${who}: ${same[0].name}.`, `${where} already has a ${who}: ${same[0].name}.`));
     }
     const samePhone = phone ? seen.find((a) => a.phone === phone && a !== twin) : undefined;
@@ -113,7 +118,7 @@ export function readPaste(text: string, context: PasteContext, t: Translate = in
 
     let username: string | null = null;
     if (!errors.length && level && role) {
-      username = freeUsername(baseUsername({ level, role }, found?.slug ?? desa?.slug), taken);
+      username = nextUsername({ level, role }, found?.slug ?? desa?.slug, taken);
       taken.add(username);
       seen.push({ username, name, level, role, kelompokId, desaId, phone, active: true, line });
     }

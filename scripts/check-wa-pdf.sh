@@ -35,15 +35,15 @@ sql "update periods set deadline_at = now() + interval '20 days' where deadline_
 sql "delete from message_outbox"
 before=$(docker compose exec -T app sh -c 'find /data /tmp -name "*.pdf" | wc -l' | tr -d ' ')
 queue() { sql "insert into message_outbox (key, kind, to_user_id, to_phone, body, report_id) select '$1:event-$event:user-' || id || '$3', '$1', id, coalesce(phone, '61491570110'), 'Percobaan', $report from users where username = '$2'"; }
-queue approved penerobos-sydney-2 ""
-queue approved imam-sydney-2 ""
+queue approved penerobos-sydney2-a ""
+queue approved ki-sydney2 ""
 # The same kelompok over three months, asked for by its KI.
 month=$(sql "select p.year || '-' || lpad(p.month::text, 2, '0') from reports r join periods p on p.id = r.period_id where r.id = $report")
 range="$(date -u -d "$month-01 -2 months" +%Y-%m)_$month"
-sql "insert into message_outbox (key, kind, to_user_id, to_phone, body) select 'own_period:kelompok-' || kelompok_id || ':range-$range:user-' || id || ':ask-1', 'own_period', id, phone, 'Percobaan' from users where username = 'imam-sydney-2'"
+sql "insert into message_outbox (key, kind, to_user_id, to_phone, body) select 'own_period:kelompok-' || kelompok_id || ':range-$range:user-' || id || ':ask-1', 'own_period', id, phone, 'Percobaan' from users where username = 'ki-sydney2'"
 # Someone of another kelompok, as if a notice were made for the wrong person. It must never leave.
-sql "update users set phone = '61491570110' where username = 'penerobos-brisbane'"
-queue own_report penerobos-brisbane ":ask-1"
+sql "update users set phone = '61491570110' where username = 'penerobos-brisbane-a'"
+queue own_report penerobos-brisbane-a ":ask-1"
 
 for _ in $(seq 60); do
   [ "$(sql "select count(*) from message_outbox where status in ('pending', 'unknown')")" = 0 ] && break

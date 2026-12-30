@@ -103,7 +103,7 @@ describe("the signature under a report", () => {
     await approve();
     await w.db.update(users).set({ name: "Nama baru" }).where(eq(users.id, w.ki.id));
     for (const viewer of [w.ki, w.penerobos, w.ku, w.desa, w.admin]) {
-      expect(await signed(viewer)).toEqual({ name: w.ki.name, signature: SIGNATURE });
+      expect(await signed(viewer)).toEqual({ name: w.ki.name, role: "ki", signature: SIGNATURE });
     }
     for (const viewer of [w.penerobosDua, w.kiDua]) await expect(signed(viewer)).rejects.toThrow(NotFoundError);
     expect(JSON.stringify(await getReport(w.db, w.ki, ref, now))).not.toContain("signature");
@@ -144,5 +144,5 @@ describe("the signature under a report", () => {
 it("blocking the KI ends his session, and his signature stays under what he approved", async () => {
   await approve();
   await setAccountBlocked(w.db, w.admin, w.ki.id, true);
-  expect(await signed(w.desa)).toEqual({ name: w.ki.name, signature: SIGNATURE });
+  expect(await signed(w.desa)).toEqual({ name: w.ki.name, role: "ki", signature: SIGNATURE });
 });

@@ -90,6 +90,11 @@ const STARTING: Record<string, { question: string; answer: string }> = {
     question: "How do I change the language of the app?",
     answer: "Press the flag button at the top right. It shows the language you are using now: ID for Indonesian, EN for English. What you are typing is not lost.\n\nYour choice is remembered with your account, also on other devices. The report, its PDF and WhatsApp messages stay in Indonesian.",
   },
+  // Apa tugas penerobos, KI, Wakil KI, KU, dan PKU?
+  "cad28f5201d6c19a": {
+    question: "What do the penerobos, KI, Wakil KI, KU and PKU do?",
+    answer: "In a kelompok:\nThe penerobos fills in the report and sends it to the KI.\nThe KU, the PKU and the pengurus help to fill it in, but do not send it.\nThe KI and the Wakil KI check the report, then approve it with a signature or send it back. One of them is enough. Whoever decides first settles it, and that name stands under the signature.\n\nIn a desa, every account sees the same: the desa board, the approved reports and the notulen.",
+  },
 };
 
 export const faqKey = (question: string, answer: string) => createHash("sha256").update(`${question}\n${answer}`).digest("hex").slice(0, 16);

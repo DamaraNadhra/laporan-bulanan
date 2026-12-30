@@ -2,7 +2,7 @@ import { useT } from "#use-t";
 import { both, type Text } from "@/lib/language";
 import { Icon, type IconName } from "@/components/ui/icons";
 import type { listReportEvents } from "@/lib/data/reports";
-import type { ReportEvent } from "@/lib/db/schema";
+import type { ReportEvent, UserRole } from "@/lib/db/schema";
 import { formatDateTime } from "@/lib/time";
 import styles from "./report.module.css";
 
@@ -14,6 +14,12 @@ const EVENT: Record<ReportEvent["type"], { text: Text; icon: IconName }> = {
   reopened: { text: both("Dibuka lagi oleh admin", "Reopened by admin"), icon: "key" },
 };
 
+const BY_WAKIL: Partial<typeof EVENT> = {
+  returned: { ...EVENT.returned, text: both("Dikembalikan Wakil KI", "Sent back by the Wakil KI") },
+  approved: { ...EVENT.approved, text: both("Disetujui Wakil KI", "Approved by the Wakil KI") },
+};
+const eventOf = (e: { type: ReportEvent["type"]; actorRole: UserRole | null }) => (e.actorRole === "wakil_ki" && BY_WAKIL[e.type]) || EVENT[e.type];
+
 /** What happened to the report, newest first. */
 export function ReportHistory({ events, timezone }: { events: Awaited<ReturnType<typeof listReportEvents>>; timezone: string }) {
   const t = useT();
@@ -24,9 +30,9 @@ export function ReportHistory({ events, timezone }: { events: Awaited<ReturnType
       <ol className={styles.history}>
         {events.toReversed().map((e) => (
           <li key={e.id} className={styles.event}>
-            <Icon name={EVENT[e.type].icon} size={20} />
+            <Icon name={eventOf(e).icon} size={20} />
             <div className={styles.eventText}>
-              <strong>{t(EVENT[e.type].text)}</strong>
+              <strong>{t(eventOf(e).text)}</strong>
               <span className={styles.eventWhen}>
                 {formatDateTime(e.createdAt, timezone, t)}, {t("oleh", "by")} {e.actorName}
               </span>

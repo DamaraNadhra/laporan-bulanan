@@ -184,8 +184,8 @@ export function PullBackButton({ name }: { name: Pick<ReportName, "kelompok" | "
 }
 
 /**
- * The KI's two buttons. `revision` is the version on the screen, so a changed report is never approved unseen.
- * `about` is `Laporan Desember 2026, Brisbane`, and `signer` the name that goes under the signature.
+ * The two buttons of the KI and Wakil KI. `revision` is the version on the screen, so a changed report is never approved unseen.
+ * `about` is `Laporan Desember 2026, Brisbane`, and `signer` what goes under the signature.
  */
 export function ReviewButtons({
   name,

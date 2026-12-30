@@ -65,7 +65,7 @@ function Details({ line, people, body }: { line: Line; people: People; body: str
       {line.to && group && (
         <div>
           <p>
-            <strong>{t(`Ke ${group.total} akun ${line.to === "ki" ? "KI" : line.to}`, `To ${plural(group.total, `${line.to === "ki" ? "KI" : line.to} account`)}`)}</strong>
+            <strong>{t(`Ke ${group.total} akun ${line.to === "ki" ? AUDIENCE.ki.id : line.to}`, `To ${plural(group.total, `${line.to === "ki" ? AUDIENCE.ki.en : line.to} account`)}`)}</strong>
           </p>
           {group.without.length === 0 ? (
             <p className={styles.quiet}>{t("Semuanya punya nomor HP.", "All of them have a phone number.")}</p>

@@ -3,7 +3,7 @@ import { and, eq, isNotNull } from "drizzle-orm";
 import { periods, reports } from "@/lib/db/schema";
 import type { Db } from "@/lib/db/types";
 import { NotFoundError, RuleError } from "@/lib/errors";
-import { assertAllowed, canManageAccounts, type Viewer } from "@/lib/permissions";
+import { assertAllowed, canManageAccounts, getsReportMessages, type Viewer } from "@/lib/permissions";
 import { listAccounts } from "./accounts";
 import { listKelompok } from "./kelompok";
 import { listOpenPeriods, type PeriodInfo } from "./periods";
@@ -65,7 +65,7 @@ export async function listAttention(db: Db, viewer: Viewer, now = new Date()): P
       .filter((role) => !people.some((p) => p.kelompokId === k.id && p.role === role))
       .map((role) => ({ kind: "no_account" as const, role, kelompok: { id: k.id, slug: k.slug, name: k.name } })),
   );
-  const noPhone = people.filter((p) => (p.role === "penerobos" || p.role === "ki") && !p.phone).length;
+  const noPhone = people.filter((p) => p.level !== "admin" && getsReportMessages(p) && !p.phone).length;
   return [...late, ...reopened, ...waiting, ...missing, ...(noPhone ? [{ kind: "no_phone" as const, count: noPhone }] : [])];
 }
 

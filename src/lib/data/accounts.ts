@@ -2,7 +2,7 @@ import { both, inBoth, indonesian, type Text, type Translate } from "@/lib/langu
 import { and, asc, eq, sql } from "drizzle-orm";
 import { readPaste, MAX_ROWS } from "@/lib/accounts/paste";
 import { parsePhone, PHONE_ERROR } from "@/lib/accounts/phone";
-import { baseUsername, freeUsername } from "@/lib/accounts/username";
+import { nextUsername } from "@/lib/accounts/username";
 import { resetPassword } from "@/lib/auth/account";
 import { defaultPassword, randomPassword } from "@/lib/auth/default-password";
 import { clearFailures } from "@/lib/auth/login";
@@ -112,7 +112,6 @@ async function checkInput(db: Db, viewer: Viewer, input: AccountInput) {
   const level = input.level;
   const role = level === "admin" ? null : input.role;
   if (level !== "admin" && !role) throw new RuleError("role", both("Pilih perannya.", "Choose the role."));
-  if (level === "desa" && role !== "ku" && role !== "pengurus") throw new RuleError("role", both("Di desa hanya ada KU dan pengurus.", "A desa only has a KU and pengurus."));
   let place: Place = null;
   if (level === "kelompok") {
     place = (await listKelompok(db, viewer)).find((k) => k.id === input.kelompokId) ?? null;
@@ -151,7 +150,7 @@ function firstPassword(
 ): { password: string; note: Text | null } {
   if (who.level === "admin") return { password: randomPassword(), note: pattern === null ? null : both("Akun admin selalu mendapat kata sandi acak.", "An admin account always gets a random password.") };
   const values = {
-    peran: who.role,
+    peran: who.role && ROLE_LABEL[who.role].id,
     kelompok: who.level === "desa" ? "desa" : place?.name,
     nama: who.name,
     ki: who.role === "ki" ? who.name : ki,
@@ -188,7 +187,7 @@ export async function createAccounts(db: Db, viewer: Viewer, inputs: AccountInpu
     const taken = await takenUsernames(tx);
     const made: Credentials[] = [];
     for (const { values, place, password, note, passwordHash } of ready) {
-      const username = freeUsername(baseUsername(values, place?.slug), taken);
+      const username = nextUsername(values, place?.slug, taken);
       taken.add(username);
       const [row] = await tx.insert(users).values({ ...values, username, passwordHash }).returning({ id: users.id });
       if (!row) throw new Error("Account could not be created");
@@ -239,7 +238,7 @@ export async function updateAccount(db: Db, viewer: Viewer, id: number, input: A
     let username = before.username;
     if (moved) {
       await lockUsernames(tx);
-      username = freeUsername(baseUsername(values, place?.slug), await takenUsernames(tx));
+      username = nextUsername(values, place?.slug, await takenUsernames(tx));
     }
     await tx.update(users).set({ ...values, username, updatedAt: new Date() }).where(eq(users.id, id));
     const changes = [
@@ -281,7 +280,13 @@ export async function setAccountActive(db: Db, viewer: Viewer, id: number, activ
   const name = shownUsername(before.username);
   return db.transaction(async (tx) => {
     await lockUsernames(tx);
-    const username = active ? freeUsername(name, await takenUsernames(tx)) : `nonaktif-${id}-${name}`;
+    let username = `nonaktif-${id}-${name}`;
+    if (active) {
+      const taken = await takenUsernames(tx);
+      const places = before.level === "desa" ? await listDesa(tx, viewer) : await listKelompok(tx, viewer);
+      const slug = places.find((p) => p.id === (before.level === "desa" ? before.desaId : before.kelompokId))?.slug;
+      username = taken.has(name) ? nextUsername(before, slug, taken) : name;
+    }
     await tx.update(users).set({ active, username, blockedAt: null, updatedAt: new Date() }).where(eq(users.id, id));
     if (!active) {
       await deleteUserSessions(tx, id);
@@ -308,5 +313,5 @@ export async function resetAccountPassword(db: Db, viewer: Viewer, id: number): 
   return { id, username: row.username, password, name: row.name, role: inBoth((t) => roleLabel(row, placeName(row), t)), note };
 }
 
-/** `Penerobos`, `KI`, `KU`, `Pengurus` or `Admin` */
+/** `Penerobos`, `Wakil KI` or `Admin` */
 export const shortRole = (role: UserRole | null) => (role ? ROLE_LABEL[role].id : "Admin");

@@ -15,7 +15,7 @@ Aplikasi mengirim tautan, PDF laporan, dan pengingat dari satu nomor WhatsApp. P
 
 ### Menyalakan pengiriman
 
-1. Isi nomor HP di akun penerobos, KI, dan admin. Yang belum punya nomor disebut di halaman Notifikasi.
+1. Isi nomor HP di akun penerobos, KI, Wakil KI, dan admin. Yang belum punya nomor disebut di halaman Notifikasi.
 2. Buka **Pengaturan**, **Atur notifikasi**, lalu nyalakan **Pengiriman WhatsApp**.
 3. Kirim **pesan uji** ke nomor Anda sendiri.
 
@@ -34,15 +34,17 @@ Di **Pengaturan**, **Atur notifikasi** ada satu sakelar untuk tiap pesan. Semuan
 
 | Kapan | Kepada |
 | --- | --- |
-| Laporan dikirim ke KI | KI |
-| Laporan disetujui KI, dengan **PDF laporannya** | Penerobos dan KI |
+| Laporan dikirim ke KI | KI dan Wakil KI |
+| Laporan disetujui KI, dengan **PDF laporannya** | Penerobos, KI, dan Wakil KI |
 | Laporan disetujui KI, supaya diperiksa admin, tanpa PDF | Admin |
 | Laporan dikembalikan, atau dibuka lagi oleh admin | Penerobos |
 | Laporan belum dikirim: 3 hari sebelum batas, 1 hari sebelum, dan hari terakhir | Penerobos |
-| Laporan belum dikirim: tembusan pengingat 3 hari sebelum batas | KI |
-| Laporan menunggu 24 jam, dan pada hari terakhir | KI |
+| Laporan belum dikirim: tembusan pengingat 3 hari sebelum batas | KI dan Wakil KI |
+| Laporan menunggu 24 jam, dan pada hari terakhir | KI dan Wakil KI |
 | Seseorang menekan **Kirim ke WhatsApp saya** di lembar laporan atau laporan desa, juga untuk beberapa bulan | Orang itu sendiri |
 | Seseorang menekan **Lupa kata sandi?** di halaman masuk: kode 6 angka, lalu kabar bahwa kata sandinya sudah diganti | Nomor di akun itu |
+
+KI dan Wakil KI sama-sama bisa menyetujui atau mengembalikan. Yang lebih dulu memutuskan yang berlaku, lalu pesan yang masih menunggu untuk yang lain batal. Akun desa tidak mendapat pesan tentang laporan.
 
 Pengingat keluar pukul 09.00 waktu setempat. Tidak ada pesan antara pukul 20.00 dan 08.00, juga yang diminta sendiri, kecuali kode kata sandi dan kabarnya. Dua pesan itu juga tetap keluar selama sistem dikunci. Teksnya status dan tautan, tanpa angka laporan. Angka hanya ada di PDF.
 
@@ -99,7 +101,7 @@ A rented server already has all of this: see [deploy.md](deploy.md). On your own
 ### Link a number and switch on
 
 1. As admin open **/admin/whatsapp** and press **Sambungkan nomor**. On the phone: WhatsApp, Linked devices, Link a device, scan the code.
-2. Fill in phone numbers on the penerobos, KI and admin accounts.
+2. Fill in phone numbers on the penerobos, KI, Wakil KI and admin accounts.
 3. Turn on **Pengiriman WhatsApp** under **Pengaturan**, **Atur notifikasi**, then send a test message to yourself.
 
 While sending is off, messages are only logged. Nothing logged before the switch goes out later.
@@ -114,9 +116,13 @@ Under **Pengaturan**, **Atur notifikasi** every message has a switch, on until a
 - **Buka lagi** (admin) and **Kembalikan** (KI) have a switch for that one time. Turned off, the message is written down as `not_wanted`. Where nobody would get it anyway, the page says why instead.
 - When the KI approves, every admin account in use with a number is asked to look at the report. The approval is final all the same. This message has no PDF.
 
+### Who gets the KI's messages
+
+The KI and the Wakil KI, because both can approve. That is one line, `CHOICES` in `src/lib/permissions.ts`. Whoever decides first settles it, and what still waits for the other is dropped before it goes out. Accounts of a desa get no messages about reports, whatever their role.
+
 ### Report PDFs
 
-- When the KI approves, that kelompok's penerobos and KI get the PDF. When admin opens a report again and the KI approves it once more, they get the new one, which says it replaces the earlier one.
+- When the KI approves, that kelompok's penerobos, KI and Wakil KI get the PDF. When admin opens a report again and the KI approves it once more, they get the new one, which says it replaces the earlier one.
 - Anyone who may open an approved report, or the desa report, can press **Kirim ke WhatsApp saya**, for one month or for several. It goes to the number on their own account. There is no field for another number.
 - The reminder three days before the deadline also goes to the KI, marked as a copy.
 - Only approved reports are sent. Right before sending, the app checks again that the report is still approved and that this person may still open it.

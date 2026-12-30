@@ -22,7 +22,7 @@ const at = (name: string) => timestamp(name, { withTimezone: true });
 const pct = (name: string) => numeric(name, { precision: 4, scale: 1, mode: "number" });
 
 export const userLevel = pgEnum("user_level", ["kelompok", "desa", "admin"]);
-export const userRole = pgEnum("user_role", ["penerobos", "ki", "ku", "pengurus"]);
+export const userRole = pgEnum("user_role", ["penerobos", "ki", "wakil_ki", "ku", "pku", "pengurus"]);
 export const reportStatus = pgEnum("report_status", ["draft", "submitted", "returned", "approved"]);
 export const reportEventType = pgEnum("report_event_type", [
   "submitted",
@@ -67,7 +67,7 @@ export const users = pgTable(
   "users",
   {
     id: serial("id").primaryKey(),
-    /** What people type to log in, always lowercase, such as `penerobos-sydney-1`. A KI has `imam-`. */
+    /** What people type to log in, always lowercase, such as `penerobos-sydney1-a`. Accounts from before January 2027 may have an older form, such as `imam-sydney-1`. */
     username: text("username").notNull().unique(),
     name: text("name").notNull(),
     level: userLevel("level").notNull(),
@@ -101,7 +101,7 @@ export const users = pgTable(
     check("users_desa_level", sql`(${t.level} = 'desa') = (${t.desaId} is not null)`),
     check(
       "users_role_level",
-      sql`case ${t.level} when 'admin' then ${t.role} is null when 'desa' then ${t.role} is not null and ${t.role} in ('ku', 'pengurus') else ${t.role} is not null end`,
+      sql`(${t.level} = 'admin') = (${t.role} is null)`,
     ),
   ],
 );
@@ -308,7 +308,7 @@ export const reportEvents = pgTable(
 );
 
 /**
- * The KI's signature under the approval a report has now. Only shown for that same version and moment, see
+ * The signature of the KI or Wakil KI under the approval a report has now. Only shown for that same version and moment, see
  * lib/data/signatures.ts. Personal: it is part of the report's own page and PDF and goes nowhere else.
  */
 export const reportSignatures = pgTable("report_signatures", {
@@ -322,6 +322,8 @@ export const reportSignatures = pgTable("report_signatures", {
     .references(() => users.id),
   /** The name at that moment. An account can get another name later. */
   signerName: text("signer_name").notNull(),
+  /** The role at that moment. Null from before a Wakil KI could sign: then it was the KI. */
+  signerRole: userRole("signer_role"),
   signature: jsonb("signature").$type<Signature>().notNull(),
 });
 

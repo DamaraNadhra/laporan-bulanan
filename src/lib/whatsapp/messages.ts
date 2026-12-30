@@ -57,21 +57,22 @@ export const messages = {
   submitted: ({ kelompok, month, link }: About) =>
     letter(`Laporan ${month} kelompok ${kelompok} sudah dikirim dan menunggu persetujuan Anda.`, `Periksa laporan:\n${link}`),
 
-  returned: ({ kelompok, month, link }: About, note: string) =>
-    letter(`KI minta laporan ${month} kelompok ${kelompok} diperbaiki.`, `Catatan KI:\n${noted(note)}`, `Perbaiki, lalu kirim lagi:\n${link}`),
+  /** `by` is who did it: `KI` or `Wakil KI`. */
+  returned: ({ kelompok, month, link }: About, note: string, by = "KI") =>
+    letter(`${by} minta laporan ${month} kelompok ${kelompok} diperbaiki.`, `Catatan ${by}:\n${noted(note)}`, `Perbaiki, lalu kirim lagi:\n${link}`),
 
   /** With the PDF. */
-  approved: ({ kelompok, month, link }: About, { replaces }: { replaces: boolean }) =>
+  approved: ({ kelompok, month, link }: About, { replaces, by = "KI" }: { replaces: boolean; by?: string }) =>
     letter(
-      `Laporan ${month} kelompok ${kelompok} sudah disetujui KI dan masuk ke desa. PDF-nya terlampir.`,
+      `Laporan ${month} kelompok ${kelompok} sudah disetujui ${by} dan masuk ke desa. PDF-nya terlampir.`,
       replaces ? "PDF ini menggantikan yang dikirim sebelumnya. Pakai yang ini, karena laporannya sudah diperbaiki." : null,
       `Lihat laporan:\n${link}`,
     ),
 
   /** Asks admin to look it over. The report does not wait for it: the KI's approval is final. `link` is the report on admin's side, where he can open it again. */
-  approved_admin: ({ kelompok, month, link }: About) =>
+  approved_admin: ({ kelompok, month, link }: About, by = "KI") =>
     letter(
-      `Laporan ${month} kelompok ${kelompok} sudah disetujui KI dan masuk ke desa.`,
+      `Laporan ${month} kelompok ${kelompok} sudah disetujui ${by} dan masuk ke desa.`,
       `Silakan diperiksa. Kalau ada yang salah, tekan "Buka lagi" di halaman ini:\n${link}`,
     ),
 
