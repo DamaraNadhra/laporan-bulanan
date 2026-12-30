@@ -30,6 +30,21 @@ export interface KelompokPlace {
   desaId: number;
 }
 
+/**
+ * Whether a Wakil KI decides about a report like the KI: approve, sign and return it, and get the KI's messages.
+ * Everything that depends on it asks `decidingRoles()` or `decides()`. When false he only looks.
+ */
+export const CHOICES = { wakilKiDecides: true };
+
+/** The roles in a kelompok that approve or return its report. The first person to do so settles it. */
+export const decidingRoles = (): UserRole[] => (CHOICES.wakilKiDecides ? ["ki", "wakil_ki"] : ["ki"]);
+
+/** Whether this person approves or returns the reports of their own kelompok. */
+export const decides = (v: Pick<Viewer, "level" | "role">) => v.level === "kelompok" && v.role !== null && decidingRoles().includes(v.role);
+
+/** Whether an account gets messages about reports, and so needs a phone number. Nobody in a desa does. */
+export const getsReportMessages = (v: Pick<Viewer, "level" | "role">) => v.level === "admin" || decides(v) || (v.level === "kelompok" && v.role === "penerobos");
+
 const ownDesa = (v: Viewer, desaId: number) => v.level === "desa" && v.desaId === desaId;
 const ownKelompok = (v: Viewer, kelompokId: number) => v.level === "kelompok" && v.kelompokId === kelompokId;
 
@@ -43,9 +58,9 @@ export function canSeeFigures(v: Viewer, report: { kelompokId: number; desaId: n
   return v.level === "admin" || ownKelompok(v, report.kelompokId) || (ownDesa(v, report.desaId) && report.status === "approved");
 }
 
-/** Filling in: penerobos, KU and other pengurus of the same kelompok. The KI does not edit. */
+/** Filling in: penerobos, KU, PKU and other pengurus of the same kelompok. The KI and Wakil KI do not edit. */
 export function canEditReport(v: Viewer, kelompokId: number) {
-  return ownKelompok(v, kelompokId) && v.role !== "ki";
+  return ownKelompok(v, kelompokId) && v.role !== "ki" && v.role !== "wakil_ki";
 }
 
 export function canDoReportAction(v: Viewer, action: ReportAction["type"], kelompokId: number) {
@@ -55,7 +70,7 @@ export function canDoReportAction(v: Viewer, action: ReportAction["type"], kelom
       return ownKelompok(v, kelompokId) && v.role === "penerobos";
     case "approve":
     case "return":
-      return ownKelompok(v, kelompokId) && v.role === "ki";
+      return ownKelompok(v, kelompokId) && decides(v);
     case "reopen":
       return v.level === "admin";
   }

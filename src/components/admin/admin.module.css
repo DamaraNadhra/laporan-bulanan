@@ -108,6 +108,8 @@
 .derived strong {
   color: var(--ink);
   overflow-wrap: anywhere;
+  user-select: all;
+  -webkit-user-select: all;
 }
 
 .pasted {

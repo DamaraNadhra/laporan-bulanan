@@ -10,7 +10,8 @@ import { Warning } from "@/components/ui/warning";
 import { PdfChoices } from "@/components/whatsapp/pdf-choices";
 import { getAccount } from "@/lib/data/account";
 import { chosenDesa, openDesa } from "@/lib/data/desa-list";
-import { listKelompokReports, type ReportView } from "@/lib/data/reports";
+import { listKelompokReports } from "@/lib/data/reports";
+import type { SheetView } from "@/lib/data/sheet";
 import { getDb } from "@/lib/db/client";
 import { STATE_LABEL } from "@/lib/labels";
 import { PDF_FAILED } from "@/lib/pdf-response";
@@ -29,7 +30,8 @@ export async function generateMetadata({ params }: PageProps<"/reports/[kelompok
   return { title: `${report.kelompok.name}, ${monthLabel(report.period, t)}` };
 }
 
-function heading(r: ReportView, t: Translate) {
+function heading({ report: r, signed }: SheetView, t: Translate) {
+  if (signed?.role === "wakil_ki") return t("Laporan sudah disetujui Wakil KI", "The Wakil KI has approved the report");
   if (r.status === "approved") return t("Laporan sudah disetujui KI", "The KI has approved the report");
   return r.state === "submitted" ? t("Masih draf, menunggu persetujuan KI", "Still a draft, waiting for the KI’s approval") : t("Masih draf, belum disetujui KI", "Still a draft, not approved by the KI");
 }
@@ -71,7 +73,7 @@ export default async function SheetPage({ params, searchParams }: PageProps<"/re
       {...shell}
       wide
       papers
-      title={heading(report, t)}
+      title={heading(sheet, t)}
       lead={
         report.approvedAt
           ? t(`Disetujui ${formatDateTime(report.approvedAt, timezone, t)} waktu setempat.`, `Approved ${formatDateTime(report.approvedAt, timezone, t)} local time.`)

@@ -1,6 +1,7 @@
 import type { IconName } from "@/components/ui/icons";
 import type { Audience } from "@/lib/data/notices";
 import { both, type Text } from "@/lib/language";
+import { decidingRoles } from "@/lib/permissions";
 import type { SwitchName } from "@/lib/whatsapp/switches";
 
 export interface Line {
@@ -16,9 +17,12 @@ export interface Line {
 
 export const AUDIENCE: Record<Audience, Text> = {
   penerobos: both("Penerobos", "Penerobos"),
-  ki: both("KI", "KI"),
+  ki: decidingRoles().includes("wakil_ki") ? both("KI dan Wakil KI", "KI and Wakil KI") : both("KI", "KI"),
   admin: both("Admin", "Admin"),
 };
+
+/** The same in the list, where there is little room. */
+export const SHORT: Record<Audience, Text> = { ...AUDIENCE, ki: decidingRoles().includes("wakil_ki") ? both("KI, Wakil KI", "KI, Wakil KI") : AUDIENCE.ki };
 
 const AT_ONCE = both("Langsung", "Straight away");
 
@@ -80,7 +84,7 @@ export const STEPS: { title: Text; icon: IconName; lines: Line[] }[] = [
         label: both("Laporan disetujui, dengan PDF", "Report approved, with PDF"),
         to: "ki",
         when: AT_ONCE,
-        sent: both("Dikirim langsung setelah ia menyetujui, dengan PDF.", "Goes out as soon as he approves, with the PDF."),
+        sent: both("Dikirim langsung setelah laporan disetujui, dengan PDF.", "Goes out as soon as the report is approved, with the PDF."),
       },
       {
         name: "approved_admin",

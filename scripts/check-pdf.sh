@@ -47,23 +47,23 @@ status() {
 # The month of the example report the KI has approved.
 month=$(sql "select p.year || '-' || lpad(p.month::text, 2, '0') from reports r join periods p on p.id = r.period_id where r.status = 'approved' order by p.year desc, p.month desc limit 1")
 
-download penerobos-sydney-2 "/reports/sydney-2/$month/sheet/pdf" sydney-2.pdf 1 "Disetujui KI"
+download penerobos-sydney2-a "/reports/sydney-2/$month/sheet/pdf" sydney-2.pdf 1 "Disetujui KI"
 # The name stands under the signature, on this report only.
-ki=$(sql "select name from users where username = 'imam-sydney-2'")
+ki=$(sql "select name from users where username = 'ki-sydney2'")
 pdftotext "$out/sydney-2.pdf" - | grep -qF "$ki" || fail "sydney-2.pdf has no signature"
 if pdftotext "$out/sydney-2.pdf" - | grep -q DRAF; then fail "The approved report says DRAF"; fi
 pdftotext "$out/sydney-2.pdf" - | grep -qF "Jumlah jamaah" || fail "sydney-2.pdf does not contain: Jumlah jamaah"
 # 90% was typed. 58 of 64 people is 91%, which must not show anywhere.
 if pdftotext "$out/sydney-2.pdf" - | grep -q "91%"; then fail "The report works infaq out from rounded people"; fi
-download ku-sydney-1 "/reports/sydney-1/$month/sheet/pdf" sydney-1-draf.pdf 1 "DRAF - belum disetujui KI"
-download pengurus-desa-timur "/reports/sydney-2/$month/sheet/pdf" sydney-2-desa.pdf 1 "Disetujui KI"
-download pengurus-desa-timur "/desa/$month/report/pdf" desa.pdf 1 "Desa Timur"
-download pengurus-desa-timur "/desa/$month/report/items/pdf" desa-per-bagian.pdf 7 "Halaman 7 dari 7"
+download ku-sydney1 "/reports/sydney-1/$month/sheet/pdf" sydney-1-draf.pdf 1 "DRAF - belum disetujui KI"
+download pengurus-desatimur "/reports/sydney-2/$month/sheet/pdf" sydney-2-desa.pdf 1 "Disetujui KI"
+download pengurus-desatimur "/desa/$month/report/pdf" desa.pdf 1 "Desa Timur"
+download pengurus-desatimur "/desa/$month/report/items/pdf" desa-per-bagian.pdf 7 "Halaman 7 dari 7"
 
 # Over three months: the last one of the example data and the two before it.
 from=$(date -u -d "$month-01 -2 months" +%Y-%m)
-download penerobos-sydney-2 "/reports/sydney-2/period/${from}_$month/pdf" sydney-2-periode.pdf 1 "3 dari 3 bulan disetujui KI"
-download pengurus-desa-timur "/desa/period/${from}_$month/pdf" desa-periode.pdf 3 "laporan sudah disetujui KI"
+download penerobos-sydney2-a "/reports/sydney-2/period/${from}_$month/pdf" sydney-2-periode.pdf 1 "3 dari 3 bulan disetujui KI"
+download pengurus-desatimur "/desa/period/${from}_$month/pdf" desa-periode.pdf 3 "laporan sudah disetujui KI"
 for file in sydney-2-periode desa-periode; do
   pdftotext "$out/$file.pdf" - | grep -q "Laporan lainnya" || fail "$file.pdf has no Laporan lainnya"
 done
@@ -81,13 +81,13 @@ done
 for file in sydney-1-draf sydney-2-periode desa desa-per-bagian desa-periode; do
   if pdftotext "$out/$file.pdf" - | grep -qE "$ki|Contoh KI"; then fail "$file.pdf has a signature"; fi
 done
-status penerobos-sydney-1 "/desa/period/${from}_$month/pdf" 404
-status penerobos-sydney-1 "/reports/sydney-2/period/${from}_$month/pdf" 404
+status penerobos-sydney1-a "/desa/period/${from}_$month/pdf" 404
+status penerobos-sydney1-a "/reports/sydney-2/period/${from}_$month/pdf" 404
 
-status penerobos-sydney-1 "/reports/sydney-2/$month/sheet/pdf" 404
-status penerobos-sydney-1 "/desa/$month/report/pdf" 404
-status penerobos-sydney-1 "/desa/$month/report/items/pdf" 404
-status pengurus-desa-timur "/reports/sydney-1/$month/sheet/pdf" 307
+status penerobos-sydney1-a "/reports/sydney-2/$month/sheet/pdf" 404
+status penerobos-sydney1-a "/desa/$month/report/pdf" 404
+status penerobos-sydney1-a "/desa/$month/report/items/pdf" 404
+status pengurus-desatimur "/reports/sydney-1/$month/sheet/pdf" 307
 
 # The fullest report possible still fits on one page.
 sql "delete from report_bullets where report_id = (select r.id from reports r join kelompok k on k.id = r.kelompok_id where k.slug = 'sydney-2' order by r.id desc limit 1);
@@ -98,6 +98,6 @@ from (select r.id from reports r join kelompok k on k.id = r.kelompok_id where k
 update reports set usulan_none = false, absensi_remarks = left(repeat('Banyak yang mudik dan kembali awal bulan. ', 20), 500), infaq_remarks = left(repeat('Sebagian infaq masuk bulan depan. ', 20), 500), sensus_remarks = left(repeat('Ada keluarga yang baru pindah. ', 20), 500)
 where id = (select r.id from reports r join kelompok k on k.id = r.kelompok_id where k.slug = 'sydney-2' order by r.id desc limit 1)"
 sql "update report_bullets set body = 'السلام عليكم 😀' where position = 1 and section = 'usulan' and report_id = (select r.id from reports r join kelompok k on k.id = r.kelompok_id where k.slug = 'sydney-2' order by r.id desc limit 1)"
-download penerobos-sydney-2 "/reports/sydney-2/$month/sheet/pdf" sydney-2-penuh.pdf 1 "Disetujui KI"
+download penerobos-sydney2-a "/reports/sydney-2/$month/sheet/pdf" sydney-2-penuh.pdf 1 "Disetujui KI"
 pdffonts "$out/sydney-2-penuh.pdf" | grep -qi "noto.*arab" || fail "Arabic text has no font"
 pdffonts "$out/sydney-2-penuh.pdf" | grep -qi "emoji" || fail "Emoji have no font"

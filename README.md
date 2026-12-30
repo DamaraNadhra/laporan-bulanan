@@ -34,10 +34,10 @@ The password is `contoh-saja` for all of them.
 
 | User ID | Sees |
 | --- | --- |
-| `penerobos-sydney-1` (also `-sydney-2`, `-brisbane`, `-cairns`, `-hobart`, `-wellington`, `-auckland`, `-rarotonga`) | Own kelompok, fills in and sends |
-| `imam-sydney-1` and the same seven others | Own kelompok, approves |
-| `ku-sydney-1` and the same seven others, `pengurus-sydney-1` | Own kelompok, helps fill in |
-| `pengurus-desa-timur`, `ku-desa-timur` | Every kelompok of Desa Timur |
+| `penerobos-sydney1-a` (also `-sydney2-a`, `-brisbane-a`, `-cairns-a`, `-hobart-a`, `-wellington-a`, `-auckland-a`, `-rarotonga-a`) | Own kelompok, fills in and sends |
+| `ki-sydney1` and the same seven others, `wakilki-sydney1-a`, `wakilki-hobart-a` | Own kelompok, approves |
+| `ku-sydney1` and the same seven others, `pku-sydney1`, `pengurus-sydney1` | Own kelompok, helps fill in |
+| `ki-desatimur`, `wakilki-desatimur-a`, `ku-desatimur`, `pku-desatimur`, `penerobos-desatimur-a`, `pengurus-desatimur` | Every kelompok of Desa Timur, all the same |
 | `admin` | Everything, plus accounts, desa and kelompok, deadlines, unlocking and the system lock |
 
 `ku-auckland` shows the question asked at the first login. To start over, delete `.data/`, or run `docker compose down -v`.

@@ -36,7 +36,7 @@ export function SendingSwitch({ on }: { on: boolean }) {
       title={turnOn ? t("Nyalakan pengiriman WhatsApp?", "Turn on sending by WhatsApp?") : t("Matikan pengiriman WhatsApp?", "Turn off sending by WhatsApp?")}
       description={
         turnOn
-          ? t("Mulai sekarang pesan benar-benar dikirim ke penerobos, KI, dan admin. Pastikan nomor HP di akun sudah benar.", "From now on messages really go to the penerobos, the KI and admin. Make sure the phone numbers in the accounts are right.")
+          ? t("Mulai sekarang pesan benar-benar dikirim ke penerobos, KI, Wakil KI, dan admin. Pastikan nomor HP di akun sudah benar.", "From now on messages really go to the penerobos, the KI, the Wakil KI and admin. Make sure the phone numbers in the accounts are right.")
           : t("Mulai sekarang semua pesan hanya dicatat, juga kode kata sandi baru.", "From now on every message is only recorded, codes for a new password too.")
       }
         open={open}

@@ -98,7 +98,7 @@ process.env.APP_URL = `http://${address}:${appPort}`;
 console.log(`\nApp:      ${process.env.APP_URL}`);
 console.log(`WhatsApp: ${waha.url}/fake shows what the fake would have sent`);
 console.log(`Database: ${process.env.DATABASE_URL}`);
-console.log(`Accounts: admin, pengurus-desa-timur, penerobos-sydney-1, imam-sydney-1, ... Password: ${DEMO_PASSWORD}\n`);
+console.log(`Accounts: admin, pengurus-desatimur, penerobos-sydney1-a, ki-sydney1, ... Password: ${DEMO_PASSWORD}\n`);
 
 const next = production ? startBuilt() : spawn("pnpm", ["exec", "next", "dev", "--hostname", "127.0.0.1", "--port", String(appPort)], { stdio: "inherit", env: process.env });
 

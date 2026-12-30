@@ -14,7 +14,7 @@ import { Warning } from "@/components/ui/warning";
 import { WhatsAppMark } from "@/components/ui/whatsapp-mark";
 import { listReportEvents, type ReportView } from "@/lib/data/reports";
 import { getDb } from "@/lib/db/client";
-import { ITEM_HINT, ITEM_LABEL } from "@/lib/labels";
+import { ITEM_HINT, ITEM_LABEL, ROLE_LABEL } from "@/lib/labels";
 import type { Viewer } from "@/lib/permissions";
 import { earlierReports, itemHeadline, NO_PREVIOUS, type Earlier } from "@/lib/report/compare";
 import { offers, reopenedNotice, reportLead, reportTitle } from "@/lib/report/overview";
@@ -98,7 +98,7 @@ export async function ReportPage({
   /** On a desktop a finished report is there to read, as its own sheet. */
   const showSheet = figures !== null && !can.review && (report.progress.complete || !can.fill);
   let footer = null;
-  if (can.review) footer = <ReviewButtons name={name} revision={report.revision} about={t(`Laporan ${monthLabel(period, t)}, ${kelompok.name}`, `${monthLabel(period, t)} report, ${kelompok.name}`)} signer={viewer.name} notTold={await whyNotTold(getDb(), viewer, kelompok.id, "returned")} />;
+  if (can.review) footer = <ReviewButtons name={name} revision={report.revision} about={t(`Laporan ${monthLabel(period, t)}, ${kelompok.name}`, `${monthLabel(period, t)} report, ${kelompok.name}`)} signer={viewer.role === "wakil_ki" ? `${viewer.name}, ${t(ROLE_LABEL.wakil_ki)}` : viewer.name} notTold={await whyNotTold(getDb(), viewer, kelompok.id, "returned")} />;
   else if (can.send && figures) {
     const byWhatsApp = await reviewLinkWorks(getDb(), getWhatsApp(), viewer, kelompok.id);
     footer = (

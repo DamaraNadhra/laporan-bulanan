@@ -137,27 +137,27 @@ if [ "$(sql "select to_regclass('desa') is not null")" = t ]; then
 fi
 sql "insert into kelompok (slug, name, timezone$column) values ('uji-1', 'Uji 1', 'Australia/Sydney'$place), ('uji-2', 'Uji 2', 'Australia/Sydney'$place), ('uji-3', 'Uji 3', 'Australia/Sydney'$place);
 insert into users (username, name, level, role, kelompok_id, password_hash, must_change_password, phone$column)
-  select 'penerobos-' || slug, 'Penerobos ' || name, 'kelompok'::user_level, 'penerobos'::user_role, id, 'x', false, null$none from kelompok
-  union all select 'imam-' || slug, 'KI ' || name, 'kelompok', 'ki', id, 'x', false, '61491570006'$none from kelompok where slug = 'uji-3'
-  union all select 'pengurus-desa', 'Pengurus desa', 'desa', 'pengurus', null, 'x', false, null$place;
+  select 'penerobos-' || replace(slug, '-', '') || '-a', 'Penerobos ' || name, 'kelompok'::user_level, 'penerobos'::user_role, id, 'x', false, null$none from kelompok
+  union all select 'ki-' || replace(slug, '-', ''), 'KI ' || name, 'kelompok', 'ki', id, 'x', false, '61491570006'$none from kelompok where slug = 'uji-3'
+  union all select 'pengurus-desauji', 'Pengurus desa', 'desa', 'pengurus', null, 'x', false, null$place;
 insert into settings (key, value) values ('firstMonth', '\"$month\"');
 insert into periods (year, month, deadline_at) values (split_part('$month', '-', 1)::int, split_part('$month', '-', 2)::int, now() + interval '10 days') on conflict do nothing;
 insert into reports (kelompok_id, period_id, status, total_jamaah, submitted_at) select k.id, p.id, 'submitted', 100, now() - interval '3 days' from kelompok k, periods p where k.slug = 'uji-3' and p.year || '-' || lpad(p.month::text, 2, '0') = '$month';
 insert into report_events (report_id, type, from_status, to_status, revision, actor_id, created_at)
-  select r.id, 'submitted', 'draft', 'submitted', 1, u.id, now() - interval '3 days' from reports r, users u where u.username = 'penerobos-uji-3'"
+  select r.id, 'submitted', 'draft', 'submitted', 1, u.id, now() - interval '3 days' from reports r, users u where u.username = 'penerobos-uji3-a'"
 
 # The version deployed first may only know the Indonesian addresses. A later one leads on from them. After the update: the new ones.
 report=laporan sheet=lembar photos=foto
-photo() { web -w '%{http_code} %{time_total}' -o "$out/answer" -H "$(as "penerobos-$1")" -H "Origin: $site" -H "x-nama: $(basename "$2")" --data-binary "@$2" "$site/$report/$1/$month/$photos"; }
+photo() { web -w '%{http_code} %{time_total}' -o "$out/answer" -H "$(as "penerobos-${1//-/}-a")" -H "Origin: $site" -H "x-nama: $(basename "$2")" --data-binary "@$2" "$site/$report/$1/$month/$photos"; }
 [[ "$(photo uji-1 tests/fixtures/contoh.heic)" = 200* ]] || fail "Photo: $(cat "$out/answer")"
 [ "$(sql "select moderation || ' ' || (moderation_detail->'scores'->'second'->>'gore' is not null) from report_photos")" = "approved true" ] || fail "The photo was not checked by the models"
-web -fLo "$out/laporan.pdf" -H "$(as penerobos-uji-1)" "$site/$report/uji-1/$month/$sheet/pdf"
+web -fLo "$out/laporan.pdf" -H "$(as penerobos-uji1-a)" "$site/$report/uji-1/$month/$sheet/pdf"
 pdfinfo "$out/laporan.pdf" | grep -Eq '^Pages: +2$' || fail "The PDF should have a page for the photo"
 ok "a photo was checked and is in the PDF"
 
 # Almost the limit of 25 MB, so this also shows that the proxy lets it through.
 node -e 'const b=Buffer.alloc(24*1024*1024,32);b.write("%PDF-1.4\n");b.write("\nstartxref\n9\n%%EOF\n",b.length-19);fs.writeFileSync(process.argv[1],b)' "$out/notulen.bin"
-notulen() { web -o "$out/answer" -w '%{http_code}' -H "$(as pengurus-desa)" -F "file=@$out/notulen.bin;type=application/pdf;filename=uji.pdf" -F type=pleno_desa_kelompok -F "year=${month%-*}" -F "month=$((10#${month#*-}))" -F "title=$1" "$site/api/notulen"; }
+notulen() { web -o "$out/answer" -w '%{http_code}' -H "$(as pengurus-desauji)" -F "file=@$out/notulen.bin;type=application/pdf;filename=uji.pdf" -F type=pleno_desa_kelompok -F "year=${month%-*}" -F "month=$((10#${month#*-}))" -F "title=$1" "$site/api/notulen"; }
 [ "$(notulen "Uji besar")" = 201 ] || fail "Notulen: $(cat "$out/answer")"
 [ "$(head -c 3145728 /dev/zero | web -o /dev/null -w '%{http_code}' --data-binary @- $site/masuk)" = 413 ] || fail "The proxy lets large requests through elsewhere"
 ok "a 24 MB notulen goes through, and nothing that large elsewhere"
@@ -194,7 +194,7 @@ visitor=$!
 # Pages of the new version must not be there before the proxy takes the large photos they send, and those of the version before
 # have to get through all the time. 413 is the proxy. The app refuses this file with 400, because it is no photo.
 head -c 3145728 /dev/zero >"$out/large"
-cookie=$(as penerobos-uji-1)
+cookie=$(as penerobos-uji1-a)
 large() { web -o /dev/null -w '%{http_code}' -H "$cookie" --data-binary "@$out/large" "$site/$1"; }
 while true; do echo "$(web -o /dev/null -w '%{http_code}' $site/login) $(large "reports/uji-1/$month/photos") $(large "laporan/uji-1/$month/foto")"; sleep 0.3; done >"$out/large.log" 2>/dev/null &
 sender=$!
@@ -243,7 +243,7 @@ on "laporan restore $night --yes"
 [ "$(fingerprint)" = "$before" ] || fail "The restore is not the same: $(diff <(echo "$before") <(fingerprint))"
 [ "$(sql "select to_regclass('uji_deploy') is not null")" = t ] || fail "The old backup was not migrated"
 id=$(sql "select min(id) from report_photos")
-[ "$(web -o /dev/null -w '%{http_code} %{content_type}' -H "$(as penerobos-uji-1)" "$site/photos/$id")" = "200 image/jpeg" ] || fail "The photo does not open"
+[ "$(web -o /dev/null -w '%{http_code} %{content_type}' -H "$(as penerobos-uji1-a)" "$site/photos/$id")" = "200 image/jpeg" ] || fail "The photo does not open"
 [[ "$(photo uji-2 tests/fixtures/contoh.heic)" = 200* ]] || fail "No new photos after a restore: $(cat "$out/answer")"
 safety=$(on "ls -d /opt/laporan/backups/before-restore-*")
 sending=$(on "laporan restore $safety --yes")
@@ -255,8 +255,8 @@ ok "restored, with every row and file as before"
 step "The KI's signature comes back too"
 sql "update reports set status = 'approved', approved_at = now() where kelompok_id = (select id from kelompok where slug = 'uji-3');
 insert into report_signatures (report_id, revision, approved_at, signed_by, signer_name, signature)
-  select r.id, r.revision, r.approved_at, u.id, u.name, '[[100, 250, 900, 260]]' from reports r join kelompok k on k.id = r.kelompok_id, users u where k.slug = 'uji-3' and u.username = 'imam-uji-3'"
-signed() { web -f -H "$(as penerobos-uji-3)" "$site/$report/uji-3/$month/$sheet" | grep -c 'M100 250L900 260'; }
+  select r.id, r.revision, r.approved_at, u.id, u.name, '[[100, 250, 900, 260]]' from reports r join kelompok k on k.id = r.kelompok_id, users u where k.slug = 'uji-3' and u.username = 'ki-uji3'"
+signed() { web -f -H "$(as penerobos-uji3-a)" "$site/$report/uji-3/$month/$sheet" | grep -c 'M100 250L900 260'; }
 [ "$(signed)" != 0 ] || fail "The report does not show the signature"
 row=$(sql "select * from report_signatures")
 with=$(on "laporan backup signed")
@@ -306,7 +306,7 @@ photos() { for _ in 1 2 3; do echo "$1 $(photo "$2" "$3")"; done; }
 # load <name> <work>: does the work while someone else opens the report every second.
 load() {
   local cookie visitor
-  cookie=$(as penerobos-uji-1)
+  cookie=$(as penerobos-uji1-a)
   measure "$1"
   while true; do web -m 60 -o /dev/null -w 'page %{http_code} %{time_total}\n' -H "$cookie" "$site/$report/uji-1/$month" || true; sleep 1; done >"$out/$1.pages" 2>/dev/null &
   visitor=$!
@@ -320,15 +320,15 @@ load() {
 ordinary() {
   photos jpeg uji-1 "$out/biasa.jpg" & local a=$!
   photos heic uji-2 "$out/biasa.heic" & local b=$!
-  { sleep 3; pdf "$(as penerobos-uji-1)"; pdf "$(as penerobos-uji-1)"; } & local c=$!
+  { sleep 3; pdf "$(as penerobos-uji1-a)"; pdf "$(as penerobos-uji1-a)"; } & local c=$!
   wait $a $b $c || true
 }
 # Far more than a normal month, in one minute.
 extreme() {
   photos jpeg uji-1 "$out/besar.jpg" & local a=$!
   photos heic uji-2 "$out/besar.heic" & local b=$!
-  for _ in 1 2 3 4; do pdf "$(as penerobos-uji-1)"; done & local c=$!
-  for _ in 1 2 3 4; do pdf "$(as penerobos-uji-1)"; done & local d=$!
+  for _ in 1 2 3 4; do pdf "$(as penerobos-uji1-a)"; done & local c=$!
+  for _ in 1 2 3 4; do pdf "$(as penerobos-uji1-a)"; done & local d=$!
   echo "notulen $(notulen "Uji beban")" & local e=$!
   wait $a $b $c $d $e || true
 }

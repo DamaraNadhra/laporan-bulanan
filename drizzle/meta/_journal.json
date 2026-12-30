@@ -71,6 +71,13 @@
       "when": 1798508826812,
       "tag": "0009_bahasa",
       "breakpoints": true
+    },
+    {
+      "idx": 10,
+      "version": "7",
+      "when": 1798634141894,
+      "tag": "0010_wakil_ki_dan_pku",
+      "breakpoints": true
     }
   ]
 }

@@ -61,7 +61,9 @@ export const FIGURE_LABEL = {
 export const ROLE_LABEL: Record<UserRole, Text> = {
   penerobos: both("Penerobos", "Penerobos"),
   ki: both("KI", "KI"),
+  wakil_ki: both("Wakil KI", "Wakil KI"),
   ku: both("KU", "KU"),
+  pku: both("PKU", "PKU"),
   pengurus: both("Pengurus", "Pengurus"),
 };
 

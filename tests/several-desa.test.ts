@@ -141,13 +141,13 @@ describe("several desa", () => {
     const person = { level: "desa" as const, role: "ku" as const, kelompokId: null, name: "Orang", phone: "" };
     await expect(createAccounts(w.db, w.admin, [person])).rejects.toThrow("Pilih desanya");
     const [made] = await createAccounts(w.db, w.admin, [{ ...person, desaId: w.barat.id }]);
-    expect(made).toMatchObject({ username: "ku-desa-barat", role: { id: "KU Desa Barat" } });
+    expect(made).toMatchObject({ username: "ku-desabarat", role: { id: "KU Desa Barat" } });
     expect(await getAccountRow(w.db, w.admin, made?.id ?? 0)).toMatchObject({ desaId: w.barat.id, desaName: "Desa Barat", kelompokName: null });
     expect((await getAccountRow(w.db, w.admin, w.ki.id)).desaName).toBeNull();
 
     const context = { kelompok: [], accounts: [], desa: await listDesa(w.db, w.admin) };
     const [named, unnamed] = readPaste("desa barat, KU, Orang Dua,\nDesa Utara, KU, Orang,", context);
-    expect(named).toMatchObject({ desaId: w.barat.id, username: "ku-desa-barat", errors: [] });
+    expect(named).toMatchObject({ desaId: w.barat.id, username: "ku-desabarat", errors: [] });
     expect(unnamed?.errors).toHaveLength(1);
   });
 
@@ -458,4 +458,31 @@ it("a report approved under the old rules is locked, and answers admin has chang
   expect(answer("dilakukan KI")).toContain("KI tanda tangan di layar");
   expect((await getSheet(db, own, ref, inside)).signed).toBeNull();
   for (const f of await listFaq(await testDb())) expect(f.answer).not.toMatch(/waktu untuk memperbaiki|Sisa waktu|“Tidak ada”/);
+});
+
+it("accounts and signatures from before the Wakil KI and PKU stay as they are, and the new roles fit in", async () => {
+  const pg = await databaseBefore("wakil_ki_dan_pku");
+  await pg.exec(`insert into desa (slug, name) values ('desa-timur', 'Desa Timur');
+    insert into kelompok (desa_id, slug, name, timezone) values (1, 'sydney-1', 'Sydney 1', 'Australia/Sydney');
+    insert into users (username, name, level, role, kelompok_id, desa_id, password_hash) values
+      ('penerobos-sydney-1', 'a', 'kelompok', 'penerobos', 1, null, 'x'), ('imam-sydney-1', 'b', 'kelompok', 'ki', 1, null, 'x'),
+      ('ku-sydney-1', 'c', 'kelompok', 'ku', 1, null, 'x'), ('pengurus-sydney-1', 'd', 'kelompok', 'pengurus', 1, null, 'x'),
+      ('ku-desa-timur', 'e', 'desa', 'ku', null, 1, 'x'), ('pengurus-desa-timur', 'f', 'desa', 'pengurus', null, 1, 'x'), ('admin', 'g', 'admin', null, null, null, 'x');
+    insert into periods (year, month, deadline_at) values (2027, 3, '2027-04-07T13:59:00Z');
+    insert into reports (kelompok_id, period_id, status, approved_at, approved_by) values (1, 1, 'approved', '2027-04-01T23:30:00Z', 2);
+    insert into report_signatures (report_id, revision, approved_at, signed_by, signer_name, signature) values (1, 1, '2027-04-01T23:30:00Z', 2, 'b', '[[1, 1, 500, 300]]')`);
+  const people = async () => (await pg.query("select id, username, name, level, role::text, kelompok_id, desa_id, active, blocked_at from users order by id")).rows;
+  const before = await people();
+  const faqBefore = (await pg.query("select * from faq order by id")).rows;
+  await migrate(drizzle(pg), { migrationsFolder: all });
+  expect(await people()).toEqual(before);
+  expect((await pg.query("select * from faq order by id")).rows.slice(0, faqBefore.length)).toEqual(faqBefore);
+
+  const db = drizzle(pg, { schema }) as unknown as Db;
+  const imam = { id: 2, username: "imam-sydney-1", name: "b", level: "kelompok" as const, role: "ki" as const, kelompokId: 1, desaId: 1, mustChangePassword: false };
+  expect((await getSheet(db, imam, { kelompokId: 1, month }, now)).signed).toMatchObject({ name: "b", role: "ki" });
+  for (const role of schema.userRole.enumValues) {
+    await addUser(db, `x-${role}`, { level: "kelompok", role, kelompokId: 1 });
+    await addUser(db, `y-${role}`, { level: "desa", role, desaId: 1 });
+  }
 });

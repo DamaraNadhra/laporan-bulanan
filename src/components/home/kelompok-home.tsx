@@ -6,7 +6,7 @@ import { firstMonthText } from "@/lib/data/periods";
 import { listKelompokReports } from "@/lib/data/reports";
 import { getDb } from "@/lib/db/client";
 import { NotFoundError } from "@/lib/errors";
-import type { Viewer } from "@/lib/permissions";
+import { decides, type Viewer } from "@/lib/permissions";
 import { reportToShow } from "@/lib/report/overview";
 import { HomeLinks } from "./home-links";
 import { KiHome } from "./ki-home";
@@ -25,6 +25,6 @@ export async function KelompokHome({ viewer }: { viewer: Viewer }) {
       </AppShell>
     );
   }
-  if (viewer.role === "ki") return <KiHome account={account} all={all} shown={report} now={now} />;
+  if (decides(viewer)) return <KiHome account={account} all={all} shown={report} now={now} />;
   return <ReportPage viewer={viewer} account={account} report={report} all={all} now={now} isHome />;
 }

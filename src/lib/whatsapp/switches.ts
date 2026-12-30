@@ -24,7 +24,7 @@ export const switchKey = <T extends SwitchName>(name: T) => `notice_${name}` as 
 
 /** The switch a stored message falls under. `role` is the receiver's: an approval goes to two of them with the same text. */
 export function switchOf(kind: string, role: UserRole | null): SwitchName | null {
-  if (kind === "approved") return role === "ki" ? "approved_ki" : "approved_penerobos";
+  if (kind === "approved") return role === "ki" || role === "wakil_ki" ? "approved_ki" : "approved_penerobos";
   if (kind.startsWith("own_")) return "own_pdf";
   return SWITCHES.find((name) => name === kind) ?? null;
 }

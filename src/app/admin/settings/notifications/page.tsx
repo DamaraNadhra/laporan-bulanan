@@ -14,6 +14,7 @@ import { exampleMessages } from "@/lib/whatsapp/examples";
 import { SWITCHES } from "@/lib/whatsapp/switches";
 import { requireAdmin } from "../../access";
 import { NoticeList } from "./notice-list";
+import { AUDIENCE } from "./steps";
 import { SendingSwitch } from "./sending-switch";
 import styles from "./notifications.module.css";
 
@@ -30,7 +31,7 @@ export default async function NoticesPage() {
   const count = SWITCHES.filter((name) => on[name]).length;
   const [ki, penerobos, admin] = [people.ki.without.length, people.penerobos.without.length, people.admin.without.length];
   const without = ki + penerobos + admin;
-  const who = [ki && `${ki} KI`, penerobos && `${penerobos} penerobos`, admin && `${admin} admin`].filter(Boolean);
+  const who = [ki && `${ki} ${t(AUDIENCE.ki)}`, penerobos && `${penerobos} penerobos`, admin && `${admin} admin`].filter(Boolean);
   const listed = new Intl.ListFormat(t.lang === "en" ? "en-AU" : "id", { type: "conjunction" }).format(who as string[]);
   return (
     <AppShell
@@ -72,7 +73,7 @@ export default async function NoticesPage() {
           <Warning tone="danger" title={t(`${without} akun belum punya nomor HP`, `${plural(without, "account")} without a phone number`)}>
             <p>
               {t(`${listed} tidak dapat pesan apa pun.`, `No messages reach ${listed}.`)}{" "}
-              <Link className={styles.link} href={routes.admin.accounts}>
+              <Link className={styles.link} href={ki + penerobos > 0 ? routes.admin.accountsWithoutPhone : routes.admin.accounts}>
                 {t("Isi nomornya", "Fill in the numbers")}
               </Link>
             </p>

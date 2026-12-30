@@ -34,6 +34,9 @@ export function PasteForm({ places }: { places: string[] }) {
 
   const rows = state.text === text ? state.rows : null;
   const wrong = rows?.filter((r) => r.errors.length).length ?? 0;
+  // What needs fixing comes first, so it is not lost in a long list. The number of each line says where it is.
+  const weight = (r: CheckedPaste) => (r.errors.length ? 0 : r.notes.length ? 1 : 2);
+  const listed = rows?.toSorted((a, b) => weight(a) - weight(b));
   return (
     <form action={action} onReset={(e) => e.preventDefault()} className={styles.groups}>
       <div>
@@ -42,7 +45,7 @@ export function PasteForm({ places }: { places: string[] }) {
             {t("Satu orang satu baris, urutannya", "One person per line, in this order:")} <code>{t("kelompok, peran, nama, nomor HP", "kelompok, role, name, phone number")}</code>.
           </p>
           <p>
-            {t("Kelompok atau desa:", "Kelompok or desa:")} {places.join(", ")}{t(". Peran: penerobos, KI, KU, pengurus.", ". Roles: penerobos, KI, KU, pengurus.")}
+            {t("Kelompok atau desa:", "Kelompok or desa:")} {places.join(", ")}{t(". Peran: penerobos, KI, Wakil KI, KU, PKU, pengurus.", ". Roles: penerobos, KI, Wakil KI, KU, PKU, pengurus.")}
           </p>
           <RequiredNote />
         </div>
@@ -70,7 +73,7 @@ export function PasteForm({ places }: { places: string[] }) {
             {wrong ? t(`${wrong} dari ${rows.length} baris perlu diperbaiki`, `${wrong} of ${rows.length} lines need fixing`) : t(`${rows.length} akun siap dibuat`, `${plural(rows.length, "account")} ready to create`)}
           </h2>
           <Rows>
-            {rows.map((r) => (
+            {listed?.map((r) => (
               <CheckedRow key={r.line} row={r} />
             ))}
           </Rows>

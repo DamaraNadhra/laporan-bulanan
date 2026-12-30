@@ -4,7 +4,7 @@ import { desa, kelompok, messageOutbox, users } from "@/lib/db/schema";
 import type { Db } from "@/lib/db/types";
 import { NotFoundError, RuleError } from "@/lib/errors";
 import { roleLabel } from "@/lib/labels";
-import { assertAllowed, canManageWhatsApp, type Viewer } from "@/lib/permissions";
+import { assertAllowed, canManageWhatsApp, decidingRoles, type Viewer } from "@/lib/permissions";
 import { normalizePhone } from "@/lib/phone";
 import { getSettings } from "@/lib/settings";
 import { SYDNEY } from "@/lib/time";
@@ -105,14 +105,14 @@ export async function countMessages(db: Db, viewer: Viewer): Promise<Record<LogF
   return Object.fromEntries(Object.entries(FILTERS).map(([name, statuses]) => [name, sum(statuses)])) as Record<LogFilter, number>;
 }
 
-/** Penerobos and KI who get no messages, because their account has no number. */
+/** Penerobos, KI and Wakil KI who get no messages, because their account has no number. */
 export async function listWithoutPhone(db: Db, viewer: Viewer, t: Translate = indonesian): Promise<{ id: number; label: string }[]> {
   assertAllowed(canManageWhatsApp(viewer));
   const rows = await db
     .select({ id: users.id, level: users.level, role: users.role, kelompok: kelompok.name })
     .from(users)
     .innerJoin(kelompok, eq(kelompok.id, users.kelompokId))
-    .where(and(eq(users.active, true), eq(kelompok.active, true), inArray(users.role, ["penerobos", "ki"]), isNull(users.phone)))
+    .where(and(eq(users.active, true), eq(kelompok.active, true), inArray(users.role, ["penerobos", ...decidingRoles()]), isNull(users.phone)))
     .orderBy(asc(kelompok.sortOrder), asc(users.id));
   return rows.map((r) => ({ id: r.id, label: roleLabel(r, r.kelompok, t) }));
 }

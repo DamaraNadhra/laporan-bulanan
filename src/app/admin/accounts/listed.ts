@@ -1,6 +1,7 @@
 import { formatPhone } from "@/lib/accounts/phone";
 import { placeName, shortRole, shownUsername, type AccountRow } from "@/lib/data/accounts";
 import type { Translate } from "@/lib/language";
+import { getsReportMessages } from "@/lib/permissions";
 import type { ListedAccount, ListStart } from "./account-list";
 
 /** An account as the list shows it. */
@@ -13,7 +14,7 @@ export function listed(a: AccountRow, t: Translate): ListedAccount {
     role: a.active ? shortRole(a.role) : `${shortRole(a.role)} ${placeName(a) ?? ""}`.trim(),
     username: shownUsername(a.username),
     phone: a.phone && formatPhone(a.phone),
-    needsPhone: a.active && !a.phone && (a.level === "admin" || a.role === "penerobos" || a.role === "ki"),
+    needsPhone: a.active && !a.phone && getsReportMessages(a),
     blocked: a.blockedAt !== null,
   };
 }

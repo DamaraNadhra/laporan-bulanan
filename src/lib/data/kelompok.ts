@@ -33,7 +33,7 @@ export async function getKelompok(db: Db, viewer: Viewer, by: { id: number } | {
 
 export { slugify };
 
-/** `desa` starts the end of user IDs such as `ku-desa-timur`, `baru` is a page address. */
+/** `desa` starts the end of user IDs such as `ku-desatimur`, `baru` is a page address. */
 const isReserved = (slug: string) => /^(desa(-.*)?|admin|baru)$/.test(slug);
 
 export interface KelompokInput {

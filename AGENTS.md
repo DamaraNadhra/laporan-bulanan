@@ -34,6 +34,9 @@ Run `pnpm dev:local` to start (no Docker needed) and `pnpm check` before you pus
 - `ReportView.figures` is null when desa looks at a report the KI has not approved. Show the status instead; do not fetch the figures another way.
 - Start admin pages and actions with `requireAdmin()` or `change()` from `src/app/admin/access.ts`.
 - Record what admin changes with `record()` from `src/lib/data/history.ts`, in the same transaction. No passwords or phone numbers in it.
+- User IDs come from `nextUsername` in `src/lib/accounts/username.ts`: role, place without dashes, then a letter. Penerobos and Wakil KI have one from the first (`penerobos-sydney1-a`), the others from the second person on (`ki-sydney1`, `ki-sydney1-b`). An older ID keeps working until the role or place changes.
+- The KI and the Wakil KI both decide about a report, and the first to do so settles it. Whether a Wakil KI does is one line, `CHOICES` in `permissions.ts`. Ask `decides()` or `decidingRoles()`, never `role === "ki"`.
+- Every role exists in a kelompok and in a desa. In a desa they all see the same, and nobody gets messages about reports: check the level too, or ask `getsReportMessages()`.
 - A file is served only by a route that asks `permissions.ts`, never from `public/`.
 - `ITEMS` are the six items a report needs. "Laporan lainnya" (`EXTRA_ITEM`) is optional: it never counts, nobody is reminded of it, and it shows only when filled in. Use `itemsToRead()` for a report to read.
 - The KI's approval is final: an approved report is locked at once, and only admin can open it again. It then goes to the KI once more. Approving takes his signature (`src/lib/report/signature.ts`, stored by `changeReport`), which counts for that version only. Read it with `getSheet`, never put it in a log or an error, and never offer an earlier one for use again. Read the state from `reportState()` or `ReportView.state`.
@@ -62,7 +65,7 @@ Indonesian is the default. The flag button (`LanguageButton`) stores the choice 
 - Functions that make sentences, dates or numbers take `t` as their last argument, and speak Indonesian without it. Pass it on for the interface. Leave it out for the report and WhatsApp.
 - Always in Indonesian: the report itself (everything inside `Papers`), its PDF, and WhatsApp messages. The files are listed in `tests/loose-texts.ts`. A single text like that elsewhere is `onlyIndonesian("...")`.
 - What people type is never translated. User IDs and addresses do not change.
-- Kelompok, desa, daerah, penerobos, KI, KU, infaq, notulen and musyawarah stay as they are in English. They are explained in `src/lib/words.ts`. Use the words English already has for the rest: attendance, census, problems, suggestions.
+- Kelompok, desa, daerah, penerobos, KI, Wakil KI, KU, PKU, infaq, notulen and musyawarah stay as they are in English. They are explained in `src/lib/words.ts`. Use the words English already has for the rest: attendance, census, problems, suggestions.
 - A line in admin's history is one of the `LINES` in `src/lib/history-lines.ts`. It is stored in Indonesian and translated when shown, so never change the Indonesian of an existing one.
 - A starting answer of the FAQ has its English in `src/lib/faq-english.ts`, under a key made from the Indonesian text. A migration that changes such an answer needs a new key and a new English text there; `tests/language.test.ts` says which one is missing.
 

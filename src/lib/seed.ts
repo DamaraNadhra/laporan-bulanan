@@ -1,4 +1,5 @@
 import { like } from "drizzle-orm";
+import { nextUsername } from "@/lib/accounts/username";
 import { hashPassword, verifyPassword } from "@/lib/auth/password";
 import { currentPeriod, defaultDeadline } from "@/lib/data/periods";
 import { uploadNotulen } from "@/lib/data/notulen";
@@ -30,12 +31,13 @@ const KELOMPOK = [
 
 /** From the range Australia keeps free for films and books, so nobody has them. The other accounts show what happens without a number. */
 const PHONES: Record<string, string> = {
-  "penerobos-sydney-1": "61491570006",
-  "imam-sydney-1": "61491570156",
-  "penerobos-sydney-2": "61491570157",
-  "imam-sydney-2": "61491570158",
-  "penerobos-auckland": "61491570159",
-  "imam-auckland": "61491570110",
+  "penerobos-sydney1-a": "61491570006",
+  "ki-sydney1": "61491570156",
+  "penerobos-sydney2-a": "61491570157",
+  "ki-sydney2": "61491570158",
+  "penerobos-auckland-a": "61491570159",
+  "ki-auckland": "61491570110",
+  "wakilki-sydney1-a": "61491570313",
 };
 
 /** Every demo account's name starts with this. */
@@ -113,7 +115,10 @@ export async function seedIfEmpty(db: Db, now = new Date()): Promise<boolean> {
   const [place] = await db.insert(desaTable).values({ slug: "desa-timur", name: "Desa Timur" }).returning();
   if (!place) throw new Error("Seed failed");
 
-  const addUser = async (username: string, level: UserLevel, role: UserRole | null, k?: { id: number; name: string }): Promise<Viewer> => {
+  const usernames = new Set<string>();
+  const addUser = async (level: UserLevel, role: UserRole | null, k?: { id: number; name: string; slug: string }): Promise<Viewer> => {
+    const username = nextUsername({ level, role }, (k ?? place).slug, usernames);
+    usernames.add(username);
     const [user] = await db
       .insert(users)
       .values({
@@ -133,19 +138,20 @@ export async function seedIfEmpty(db: Db, now = new Date()): Promise<boolean> {
     return { ...user, desaId: level === "admin" ? null : place.id };
   };
 
-  const admin = await addUser("admin", "admin", null);
-  const desa = await addUser("pengurus-desa-timur", "desa", "pengurus");
-  await addUser("ku-desa-timur", "desa", "ku");
+  const admin = await addUser("admin", null);
+  const desa = await addUser("desa", "pengurus");
+  for (const role of ["ki", "wakil_ki", "ku", "pku", "penerobos"] as const) await addUser("desa", role);
 
-  const team = new Map<string, { id: number; penerobos: Viewer; ki: Viewer }>();
+  const team = new Map<string, { id: number; penerobos: Viewer; ki: Viewer; wakil?: Viewer }>();
   for (const [sortOrder, values] of KELOMPOK.entries()) {
     const [k] = await db.insert(kelompok).values({ ...values, desaId: place.id, sortOrder }).returning();
     if (!k) throw new Error("Seed failed");
-    const penerobos = await addUser(`penerobos-${k.slug}`, "kelompok", "penerobos", k);
-    const ki = await addUser(`imam-${k.slug}`, "kelompok", "ki", k);
-    await addUser(`ku-${k.slug}`, "kelompok", "ku", k);
-    if (k.slug === "sydney-1") await addUser(`pengurus-${k.slug}`, "kelompok", "pengurus", k);
-    team.set(k.slug, { id: k.id, penerobos, ki });
+    const penerobos = await addUser("kelompok", "penerobos", k);
+    const ki = await addUser("kelompok", "ki", k);
+    await addUser("kelompok", "ku", k);
+    const wakil = k.slug === "sydney-1" || k.slug === "hobart" ? await addUser("kelompok", "wakil_ki", k) : undefined;
+    if (k.slug === "sydney-1") for (const role of ["pku", "pengurus"] as const) await addUser("kelompok", role, k);
+    team.set(k.slug, { id: k.id, penerobos, ki, wakil });
   }
 
   // Start five months back, so there is something to compare with and the graphs have a line to follow.
@@ -155,13 +161,13 @@ export async function seedIfEmpty(db: Db, now = new Date()): Promise<boolean> {
   await setSetting(db, admin, "firstMonth", monthKey(addMonths(current, -5)));
 
   /** Sends a report, then the KI approves it, returns it with a note, or has yet to look. */
-  const send = async (slug: string, month: Month, report: ReportPatch, at: Date, ki: "approves" | "waits" | { note: string }) => {
+  const send = async (slug: string, month: Month, report: ReportPatch, at: Date, ki: "approves" | "wakil approves" | "waits" | { note: string }) => {
     const t = team.get(slug);
     if (!t) return;
     const ref = { kelompokId: t.id, month };
     await saveReport(db, t.penerobos, ref, report, at);
     const sent = await changeReport(db, t.penerobos, ref, { type: "submit" }, { now: at });
-    if (ki === "approves") await changeReport(db, t.ki, ref, { type: "approve", revision: sent.revision, signature: exampleSignature(t.id) }, { now: at });
+    if (ki === "approves" || ki === "wakil approves") await changeReport(db, (ki === "wakil approves" && t.wakil) || t.ki, ref, { type: "approve", revision: sent.revision, signature: exampleSignature(t.id) }, { now: at });
     else if (ki !== "waits") await changeReport(db, t.ki, ref, { type: "return", revision: sent.revision, note: ki.note }, { now: at });
   };
   const fill = async (slug: string, items: readonly RequiredItem[], report: ReportPatch, month: Month = current) => {
@@ -187,7 +193,7 @@ export async function seedIfEmpty(db: Db, now = new Date()): Promise<boolean> {
   await send("sydney-1", current, exampleReport(100, 80), now, "waits");
   // Unless the month has only just begun.
   const yesterday = new Date(Math.max(now.getTime() - 86_400_000, current.opensAt.getTime()));
-  await send("hobart", current, exampleReport(30, 85), yesterday, "approves");
+  await send("hobart", current, exampleReport(30, 85), yesterday, "wakil approves");
   await send("wellington", current, exampleReport(45, 82), yesterday, "approves");
   // A sharp drop, so the "Coba cek lagi" warning has an example.
   await send(

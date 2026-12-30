@@ -3,7 +3,7 @@ import { Halves, Missing, Paper, PaperHeading, Points, Remark } from "@/componen
 import { People } from "@/components/paper/people";
 import { Icon, ITEM_ICON } from "@/components/ui/icons";
 import type { SheetView } from "@/lib/data/sheet";
-import { FIGURE_LABEL, ITEM_LABEL } from "@/lib/labels";
+import { FIGURE_LABEL, ITEM_LABEL, ROLE_LABEL } from "@/lib/labels";
 import { absensi, desaTotals, infaq, sensusTotal } from "@/lib/report/calc";
 import { earlierLine, NO_PREVIOUS } from "@/lib/report/compare";
 import { sheetSummary, unrecordedText } from "@/lib/report/sheet-text";
@@ -63,10 +63,11 @@ export function ReportSheet({ sheet, figures, draft }: { sheet: SheetView; figur
   const earlierPeople = earlier.map((c) => earlierLine("sensus", totals.sensus?.total ?? null, sensusTotal(c.figures) ?? 0, c.label));
   const people = a && [a.hadir, a.terlambat, a.izin, a.tanpaKeterangan];
   const gap = a && unrecordedText(a);
+  const by = ROLE_LABEL[signed?.role ?? "ki"].id;
   const approval = (
     <span className={styles.approval}>
       <Icon name="stamp" size="1.25em" />
-      {report.approvedAt ? `Disetujui KI, ${formatDate(report.approvedAt, report.kelompok.timezone)}` : "Belum disetujui KI"}
+      {report.approvedAt ? `Disetujui ${by}, ${formatDate(report.approvedAt, report.kelompok.timezone)}` : "Belum disetujui KI"}
     </span>
   );
   return (
@@ -161,7 +162,7 @@ export function ReportSheet({ sheet, figures, draft }: { sheet: SheetView; figur
             )}
             {signed && (
               <div className={styles.signed}>
-                <SignatureDrawing signature={signed.signature} />
+                <SignatureDrawing signature={signed.signature} by={by} />
                 <strong>{signed.name}</strong>
                 {approval}
               </div>
