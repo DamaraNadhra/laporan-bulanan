@@ -32,12 +32,26 @@ const LAST = [undefined, "admin", "removed"];
 const SORTS = ["name", "role", "group", "phone"] as const;
 type Sort = (typeof SORTS)[number];
 
+/** How the list was when an account was opened from it, as it stands in the address. */
+export interface ListStart {
+  search?: string;
+  /** Only those who need a phone number. */
+  phone?: "missing";
+  /** A column, with a minus for the other way around. */
+  sort?: string;
+}
+
+function sortFrom(text = ""): { by: Sort; down: boolean } | null {
+  const by = SORTS.find((s) => s === text.replace("-", ""));
+  return by ? { by, down: text.startsWith("-") } : null;
+}
+
 /** Lines by group on a phone, one table on a desktop. `selected` is the account that is open beside the table. */
-export function AccountList({ accounts, withoutPhone = false, selected }: { accounts: ListedAccount[]; /** Starts with only those who need a phone number. */ withoutPhone?: boolean; selected?: number }) {
+export function AccountList({ accounts, start, selected }: { accounts: ListedAccount[]; start: ListStart; selected?: number }) {
   const t = useT();
-  const [search, setSearch] = useState("");
-  const [needsPhone, setNeedsPhone] = useState(withoutPhone);
-  const [sort, setSort] = useState<{ by: Sort; down: boolean } | null>(null);
+  const [search, setSearch] = useState(start.search ?? "");
+  const [needsPhone, setNeedsPhone] = useState(start.phone === "missing");
+  const [sort, setSort] = useState(() => sortFrom(start.sort));
   const words = search.toLowerCase().split(/\s+/).filter(Boolean);
   const found = accounts.filter((a) => {
     if (needsPhone && !(a.needsPhone && a.last !== "admin")) return false;
@@ -53,7 +67,8 @@ export function AccountList({ accounts, withoutPhone = false, selected }: { acco
     return (x === "" ? 1 : 0) - (y === "" ? 1 : 0) || x.localeCompare(y, "id", { numeric: true }) * (sort.down ? -1 : 1);
   });
   const columns: Record<Sort, string> = { name: t("Nama", "Name"), role: t("Peran", "Role"), group: t("Kelompok", "Kelompok"), phone: t("Nomor HP", "Phone number") };
-  const keep = needsPhone ? "?phone=missing" : "";
+  // Every account is a page of its own, so the list beside the next one starts from this. It changes with every letter, so nothing is fetched ahead.
+  const now: ListStart = { ...(words.length && { search: search.trim() }), ...(needsPhone && { phone: "missing" }), ...(sort && { sort: `${sort.down ? "-" : ""}${sort.by}` }) };
   return (
     <>
       <TextField
@@ -91,7 +106,7 @@ export function AccountList({ accounts, withoutPhone = false, selected }: { acco
             {sorted.map((a) => (
               <tr key={a.id} className={clsx(a.id === selected && table.here, a.last === "removed" && table.removed)}>
                 <th scope="row">
-                  <Link href={routes.admin.account(a.id) + keep} scroll={false} aria-current={a.id === selected ? "true" : undefined}>
+                  <Link href={{ pathname: routes.admin.account(a.id), query: { ...now } }} scroll={false} prefetch={false} aria-current={a.id === selected ? "true" : undefined}>
                     {a.name}
                   </Link>
                 </th>
