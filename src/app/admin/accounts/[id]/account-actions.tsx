@@ -1,7 +1,7 @@
 "use client";
 
 import { useT } from "#use-t";
-import { useActionState } from "react";
+import { useActionState, useEffect } from "react";
 import { OneCredential } from "@/components/admin/credentials";
 import styles from "@/components/admin/admin.module.css";
 import { ActionForm } from "@/components/ui/action-form";
@@ -78,6 +78,17 @@ export function BlockAccount({ id, name }: { id: number; name: string }) {
       </div>
     </Sheet>
   );
+}
+
+/**
+ * On a desktop the panel goes back to its top when someone was blocked: that is where it says so. Elsewhere `main` does
+ * not scroll, so nothing moves.
+ */
+export function PanelTop() {
+  useEffect(() => {
+    document.querySelector("main")?.scrollTo(0, 0);
+  }, []);
+  return null;
 }
 
 /** For someone who has left. Blocking is for someone who may come back. */
