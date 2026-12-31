@@ -1,0 +1,151 @@
+.panel {
+  display: grid;
+  gap: 28px;
+}
+
+.form {
+  display: grid;
+  gap: 18px;
+}
+
+.group {
+  min-width: 0;
+  padding: 0;
+  border: 0;
+}
+
+.group legend {
+  margin-bottom: 8px;
+  padding: 0;
+  font-size: var(--text-strong);
+  font-weight: 700;
+}
+
+.chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.chip {
+  position: relative;
+  display: flex;
+  align-items: center;
+  min-height: 44px;
+  padding: 8px 16px;
+  border: 1.5px solid var(--muted);
+  border-radius: 999px;
+  background: var(--paper);
+  font-weight: 600;
+  user-select: none;
+  -webkit-user-select: none;
+  transition: var(--respond);
+}
+
+.chip:active {
+  transform: scale(0.97);
+}
+
+/* Nothing chosen yet. */
+.group:not(:has(input:checked)) .chip {
+  border-color: var(--todo);
+  background: var(--todo-tint);
+}
+
+.group[data-missing] .chip {
+  border-color: var(--danger);
+  background: var(--paper);
+}
+
+.chip:has(input:checked) {
+  border-color: var(--deep);
+  background: var(--tint);
+  box-shadow: inset 0 0 0 1px var(--deep);
+  color: var(--deep);
+}
+
+.chip:has(input:focus-visible) {
+  outline: 3px solid var(--mid);
+  outline-offset: 2px;
+}
+
+.chip input {
+  position: absolute;
+  inset: 0;
+  margin: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+
+.hint {
+  color: var(--muted);
+  font-size: var(--text-small);
+  line-height: 1.35;
+}
+
+.group .hint,
+.missing {
+  margin-top: 8px;
+}
+
+.missing {
+  color: var(--danger);
+  font-size: var(--text-small);
+  font-weight: 600;
+}
+
+.buttons {
+  display: grid;
+  gap: 10px;
+}
+
+.before h3 {
+  margin-bottom: 4px;
+  font-size: var(--text-strong);
+}
+
+.before li {
+  padding: 12px 0;
+  border-bottom: 1px solid var(--line);
+  overflow-wrap: anywhere;
+}
+
+.own {
+  display: flex;
+  gap: 4px;
+  margin: 4px 0 -8px -10px;
+}
+
+.own button {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 44px;
+  padding: 8px 10px;
+  border-radius: var(--radius-small);
+  color: var(--deep);
+  font-weight: 700;
+  transition: var(--respond);
+}
+
+.own .danger {
+  color: var(--danger);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .chip:hover,
+  .own button:hover {
+    background: var(--tint);
+  }
+}
+
+@media screen and (min-width: 1200px) {
+  .buttons {
+    display: flex;
+    flex-wrap: wrap;
+  }
+
+  .buttons button {
+    width: auto;
+  }
+}

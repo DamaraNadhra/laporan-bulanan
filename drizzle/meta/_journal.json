@@ -78,6 +78,13 @@
       "when": 1798634141894,
       "tag": "0010_wakil_ki_dan_pku",
       "breakpoints": true
+    },
+    {
+      "idx": 11,
+      "version": "7",
+      "when": 1798751678264,
+      "tag": "0011_wakil_ki_dan_tambahan_desa",
+      "breakpoints": true
     }
   ]
 }

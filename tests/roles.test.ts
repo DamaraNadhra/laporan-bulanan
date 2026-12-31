@@ -16,7 +16,7 @@ import { messageOutbox, notulen, settings, userRole, users } from "@/lib/db/sche
 import { ForbiddenError, RuleError } from "@/lib/errors";
 import { english, indonesian } from "@/lib/language";
 import { roleLabel } from "@/lib/labels";
-import { canEditReport, canResetByCode, CHOICES, type Viewer } from "@/lib/permissions";
+import { canEditReport, canResetByCode, type Viewer } from "@/lib/permissions";
 import { offers, reportTitle } from "@/lib/report/overview";
 import { dispatch } from "@/lib/whatsapp/dispatch";
 import { listWithoutPhone } from "@/lib/whatsapp/log";
@@ -55,7 +55,6 @@ beforeEach(async () => {
   waha = await startFakeWaha({ status: "WORKING" });
 });
 afterEach(async () => {
-  CHOICES.wakilKiDecides = true;
   vi.unstubAllEnvs();
   await waha.close();
 });
@@ -68,18 +67,16 @@ const send = async (at = now) => {
   await saveReport(w.db, w.penerobos, w.ref, COMPLETE, at);
   return changeReport(w.db, w.penerobos, w.ref, { type: "submit" }, { now: at });
 };
+const pass = (to = w.wakil, at = now) => changeReport(w.db, w.penerobos, w.ref, { type: "pass_on", to: to.id }, { now: at });
 const approve = (viewer: Viewer, revision: number, at = now) => changeReport(w.db, viewer, w.ref, { type: "approve", revision, signature: SIGNATURE }, { now: at });
 const giveBack = (viewer: Viewer, revision: number, at = now) => changeReport(w.db, viewer, w.ref, { type: "return", revision, note: "Cek lagi" }, { now: at });
 const title = async (viewer: Viewer) => reportTitle(await getReport(w.db, viewer, w.ref, now), viewer);
 
-describe("a Wakil KI who decides", () => {
-  it("is the answer the app is set to", () => {
-    expect(CHOICES.wakilKiDecides).toBe(true);
-  });
-
+describe("a Wakil KI the report was passed to", () => {
   it("approves like the KI, with his own name and role under the signature", async () => {
     const { revision } = await send();
-    expect(offers(await getReport(w.db, w.wakil, w.ref, now), w.wakil)).toEqual({ fill: false, send: false, pullBack: false, review: true, reopen: false });
+    await pass();
+    expect(offers(await getReport(w.db, w.wakil, w.ref, now), w.wakil)).toEqual({ fill: false, send: false, pullBack: false, passOn: false, review: true, reopen: false });
     expect(await getSideMenu(w.db, w.wakil, now)).toMatchObject({ isKi: true, waiting: 1 });
     await approve(w.wakil, revision);
     for (const viewer of [w.ki, w.wakil, w.penerobos, w.desa, w.admin]) {
@@ -91,13 +88,16 @@ describe("a Wakil KI who decides", () => {
   });
 
   it("keeps the role of that moment under the signature", async () => {
-    await approve(w.wakil, (await send()).revision);
+    const { revision } = await send();
+    await pass();
+    await approve(w.wakil, revision);
     await w.db.update(users).set({ role: "ki", name: "Nama Lain" }).where(eq(users.id, w.wakil.id));
     expect((await getSheet(w.db, w.desa, w.ref, now)).signed).toMatchObject({ name: w.wakil.name, role: "wakil_ki" });
   });
 
   it("settles it with whoever is first, whether they approve or send it back", async () => {
     const { revision } = await send();
+    await pass();
     const both = await Promise.allSettled([approve(w.wakil, revision), approve(w.ki, revision)]);
     expect(both.map((r) => r.status).sort()).toEqual(["fulfilled", "rejected"]);
     expect(both.find((r) => r.status === "rejected")).toMatchObject({ reason: expect.any(RuleError) });
@@ -105,46 +105,46 @@ describe("a Wakil KI who decides", () => {
 
     await changeReport(w.db, w.admin, w.ref, { type: "reopen" }, { now: hours(1) });
     const again = await changeReport(w.db, w.penerobos, w.ref, { type: "submit" }, { now: hours(1) });
+    await pass(w.wakil, hours(1));
     await giveBack(w.wakil, again.revision, hours(1));
     await expect(approve(w.ki, again.revision, hours(1))).rejects.toThrow("tidak sedang menunggu");
   });
 
-  it("gets the KI's messages, and the others' stop once one of them has decided", async () => {
+  it("gets the messages from then on, and those still waiting stop once one of them has decided", async () => {
     waha.status = "SCAN_QR_CODE";
     const { revision } = await send();
+    await pass();
     await queueReminders(w.db, hours(24));
     const two = [w.ki.id, w.wakil.id];
-    expect(await got("submitted")).toEqual(two);
-    expect(await got("remind_ki_waiting")).toEqual(two);
+    expect(await got("submitted")).toEqual([w.ki.id]);
+    expect(await got("passed_on")).toEqual([w.wakil.id]);
+    expect(await got("remind_ki_waiting")).toEqual([w.wakil.id]);
     await approve(w.wakil, revision, hours(25));
     waha.status = "WORKING";
     await run(hours(25));
     const rows = await outbox();
-    for (const row of rows.filter((m) => m.kind === "submitted" || m.kind === "remind_ki_waiting")) expect(row).toMatchObject({ status: "logged", lastError: "obsolete" });
+    for (const row of rows.filter((m) => ["submitted", "passed_on", "remind_ki_waiting"].includes(m.kind))) expect(row).toMatchObject({ status: "logged", lastError: "obsolete" });
     expect(await got("approved")).toEqual([w.penerobos.id, ...two]);
     expect(rows.filter((m) => m.kind === "approved").every((m) => m.body.includes("disetujui Wakil KI"))).toBe(true);
     await queueReminders(w.db, new Date("2027-04-07T00:00:00Z"));
     expect(await got("remind_ki_deadline")).toEqual([]);
   });
 
-  it("is named in the message when he sends it back, and the KI hears nothing of it", async () => {
-    await giveBack(w.wakil, (await send()).revision);
+  it("is named in the message when he sends it back, and the KI is told", async () => {
+    const { revision } = await send();
+    await pass();
+    await giveBack(w.wakil, revision);
     const returned = (await outbox()).filter((m) => m.kind === "returned");
     expect(returned.map((m) => m.toUserId)).toEqual([w.penerobos.id]);
     expect(returned[0]?.body).toContain("Wakil KI minta laporan Maret 2027 kelompok Satu diperbaiki.");
-  });
-
-  it("gets the copy of the reminder three days before", async () => {
-    await queueReminders(w.db, new Date("2027-04-04T00:00:00Z"));
-    expect(await got("remind_ki_copy")).toEqual([w.ki.id, w.wakil.id]);
+    const toKi = (await outbox()).filter((m) => m.kind === "returned_ki");
+    expect(toKi.map((m) => m.toUserId)).toEqual([w.ki.id]);
+    expect(toKi[0]?.body).toContain("Wakil KI mengembalikan laporan Maret 2027 kelompok Satu");
+    expect(toKi[0]?.body).toContain("Cek lagi");
   });
 });
 
-describe("a Wakil KI who only looks", () => {
-  beforeEach(() => {
-    CHOICES.wakilKiDecides = false;
-  });
-
+describe("a Wakil KI the report was not passed to", () => {
   it("sees the report, but cannot approve, return, fill in or send", async () => {
     const { revision } = await send();
     const seen = await getReport(w.db, w.wakil, w.ref, now);
@@ -153,30 +153,37 @@ describe("a Wakil KI who only looks", () => {
     await expect(approve(w.wakil, revision)).rejects.toThrow(ForbiddenError);
     await expect(giveBack(w.wakil, revision)).rejects.toThrow(ForbiddenError);
     expect(await title(w.wakil)).toBe("Laporan sudah di tangan KI");
-    expect(await getSideMenu(w.db, w.wakil, now)).toMatchObject({ isKi: false, waiting: 0 });
+    expect(await getSideMenu(w.db, w.wakil, now)).toMatchObject({ isKi: true, waiting: 0 });
     await approve(w.ki, revision);
   });
 
-  it("gets none of the KI's messages and is not asked for a phone number", async () => {
+  it("gets none of the KI's messages, but needs a phone number for when it is", async () => {
     await w.db.update(users).set({ phone: null }).where(eq(users.id, w.wakil.id));
     const row = (await listAccounts(w.db, w.admin)).find((a) => a.id === w.wakil.id);
-    expect(row && listed(row, indonesian).needsPhone).toBe(false);
+    expect(row && listed(row, indonesian).needsPhone).toBe(true);
     await w.db.update(users).set({ phone: PHONES.wakil }).where(eq(users.id, w.wakil.id));
-    await send();
+    await queueReminders(w.db, new Date("2027-04-01T00:00:00Z"));
+    const { revision } = await send();
     await queueReminders(w.db, hours(24));
+    await approve(w.ki, revision, hours(25));
     expect(await got("submitted")).toEqual([w.ki.id]);
     expect(await got("remind_ki_waiting")).toEqual([w.ki.id]);
-    expect((await getNoticeSettings(w.db, w.admin)).people.ki.total).toBe(2);
+    expect((await outbox()).filter((m) => m.toUserId === w.wakil.id)).toEqual([]);
+  });
+
+  it("gets no copy of the reminder three days before", async () => {
+    await queueReminders(w.db, new Date("2027-04-04T00:00:00Z"));
+    expect(await got("remind_ki_copy")).toEqual([w.ki.id]);
   });
 });
 
-it("a Wakil KI never fills in or sends, whichever answer holds", async () => {
-  for (const answer of [true, false]) {
-    CHOICES.wakilKiDecides = answer;
-    expect(canEditReport(w.wakil, w.satu.id)).toBe(false);
-    await expect(saveReport(w.db, w.wakil, w.ref, { totalJamaah: 1 }, now)).rejects.toThrow(ForbiddenError);
-    await expect(changeReport(w.db, w.wakil, w.ref, { type: "submit" }, { now })).rejects.toThrow(ForbiddenError);
-  }
+it("a Wakil KI never fills in, sends or passes on, also when the report is with him", async () => {
+  await send();
+  await pass();
+  expect(canEditReport(w.wakil, w.satu.id)).toBe(false);
+  await expect(saveReport(w.db, w.wakil, w.ref, { totalJamaah: 1 }, now)).rejects.toThrow(ForbiddenError);
+  for (const type of ["submit", "pull_back"] as const) await expect(changeReport(w.db, w.wakil, w.ref, { type }, { now })).rejects.toThrow(ForbiddenError);
+  await expect(changeReport(w.db, w.wakil, w.ref, { type: "pass_on", to: w.wakil.id }, { now })).rejects.toThrow(ForbiddenError);
 });
 
 it("a PKU in a kelompok fills in like the KU, and does not send, approve or get messages", async () => {
@@ -225,7 +232,7 @@ describe("every role in a desa", () => {
     await w.db.update(users).set({ phone: null }).where(eq(users.id, w.desaKi.id));
     await addUser(w.db, "penerobos-desa-a", { level: "desa", role: "penerobos" });
     const { people } = await getNoticeSettings(w.db, w.admin);
-    expect([people.ki.total, people.penerobos.total]).toEqual([3, 2]);
+    expect([people.ki.total, people.wakil_ki.total, people.penerobos.total]).toEqual([2, 1, 2]);
     expect(people.ki.without.map((p) => p.id)).toEqual([w.kiDua.id]);
     expect((await listWithoutPhone(w.db, w.admin)).map((p) => p.id).sort()).toEqual([w.penerobosDua.id, w.kiDua.id].sort());
     expect(await listAttention(w.db, w.admin, now)).toContainEqual({ kind: "no_phone", count: 2 });
@@ -240,10 +247,9 @@ it("a kelompok still needs only a penerobos and a KI", async () => {
   expect((await listAttention(w.db, w.admin, now)).filter((a) => a.kind === "no_account")).toMatchObject([{ role: "ki", kelompok: { id: w.satu.id } }]);
 });
 
-it("the penerobos is told that the link goes out when only the Wakil KI has a number", async () => {
-  await w.db.update(users).set({ phone: null }).where(eq(users.id, w.ki.id));
+it("the penerobos is told that no link goes out when only the Wakil KI has a number", async () => {
   expect(await whyNotTold(w.db, w.penerobos, w.satu.id, "submitted")).toBeNull();
-  CHOICES.wakilKiDecides = false;
+  await w.db.update(users).set({ phone: null }).where(eq(users.id, w.ki.id));
   expect(await whyNotTold(w.db, w.penerobos, w.satu.id, "submitted")).toBe("no_phone");
 });
 

@@ -30,17 +30,15 @@ export interface KelompokPlace {
   desaId: number;
 }
 
-/**
- * Whether a Wakil KI decides about a report like the KI: approve, sign and return it, and get the KI's messages.
- * Everything that depends on it asks `decidingRoles()` or `decides()`. When false he only looks.
- */
-export const CHOICES = { wakilKiDecides: true };
+/** The roles in a kelompok that approve or return its report. A Wakil KI only does so for a report passed to him: `decidesNow`. */
+export const DECIDING_ROLES: UserRole[] = ["ki", "wakil_ki"];
 
-/** The roles in a kelompok that approve or return its report. The first person to do so settles it. */
-export const decidingRoles = (): UserRole[] => (CHOICES.wakilKiDecides ? ["ki", "wakil_ki"] : ["ki"]);
+/** Whether this person ever approves or returns the reports of their own kelompok. */
+export const decides = (v: Pick<Viewer, "level" | "role">) => v.level === "kelompok" && v.role !== null && DECIDING_ROLES.includes(v.role);
 
-/** Whether this person approves or returns the reports of their own kelompok. */
-export const decides = (v: Pick<Viewer, "level" | "role">) => v.level === "kelompok" && v.role !== null && decidingRoles().includes(v.role);
+/** Whether this report can be decided by this person: the KI always, a Wakil KI while it is with him. The first to decide settles it. */
+export const decidesNow = (v: Pick<Viewer, "level" | "role"> & { id?: number }, report: { passedTo?: number | null }) =>
+  decides(v) && (v.role === "ki" || (v.id !== undefined && report.passedTo === v.id));
 
 /** Whether an account gets messages about reports, and so needs a phone number. Nobody in a desa does. */
 export const getsReportMessages = (v: Pick<Viewer, "level" | "role">) => v.level === "admin" || decides(v) || (v.level === "kelompok" && v.role === "penerobos");
@@ -63,10 +61,12 @@ export function canEditReport(v: Viewer, kelompokId: number) {
   return ownKelompok(v, kelompokId) && v.role !== "ki" && v.role !== "wakil_ki";
 }
 
+/** What this person's role allows. Whether a Wakil KI has the report now is `decidesNow`. */
 export function canDoReportAction(v: Viewer, action: ReportAction["type"], kelompokId: number) {
   switch (action) {
     case "submit":
     case "pull_back":
+    case "pass_on":
       return ownKelompok(v, kelompokId) && v.role === "penerobos";
     case "approve":
     case "return":
@@ -139,6 +139,16 @@ export function canViewNotulen(v: Viewer, visibility: NotulenVisibility) {
 
 export function canUploadNotulen(v: Viewer) {
   return v.level !== "kelompok";
+}
+
+/** Adding a point to a kelompok's approved report, for the desa's own pages: whoever may upload the notulen. */
+export function canAddForDesa(v: Viewer) {
+  return canUploadNotulen(v);
+}
+
+/** Correcting or removing such a point: whoever added it, and admin. */
+export function canChangeAddition(v: Viewer, addedBy: number) {
+  return v.level === "admin" || (canAddForDesa(v) && v.id === addedBy);
 }
 
 /** Desa removes its own uploads, admin any. */

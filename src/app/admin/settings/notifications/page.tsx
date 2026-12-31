@@ -29,9 +29,9 @@ export default async function NoticesPage() {
   const month = wallClock(new Date(), SYDNEY);
   const examples = exampleMessages(month, defaultDeadline(month, await getSettings(db)));
   const count = SWITCHES.filter((name) => on[name]).length;
-  const [ki, penerobos, admin] = [people.ki.without.length, people.penerobos.without.length, people.admin.without.length];
-  const without = ki + penerobos + admin;
-  const who = [ki && `${ki} ${t(AUDIENCE.ki)}`, penerobos && `${penerobos} penerobos`, admin && `${admin} admin`].filter(Boolean);
+  const [ki, wakil, penerobos, admin] = [people.ki.without.length, people.wakil_ki.without.length, people.penerobos.without.length, people.admin.without.length];
+  const without = ki + wakil + penerobos + admin;
+  const who = [ki && `${ki} ${t(AUDIENCE.ki)}`, wakil && `${wakil} ${t(AUDIENCE.wakil_ki)}`, penerobos && `${penerobos} penerobos`, admin && `${admin} admin`].filter(Boolean);
   const listed = new Intl.ListFormat(t.lang === "en" ? "en-AU" : "id", { type: "conjunction" }).format(who as string[]);
   return (
     <AppShell

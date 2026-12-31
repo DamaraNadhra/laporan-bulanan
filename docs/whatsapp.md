@@ -34,17 +34,19 @@ Di **Pengaturan**, **Atur notifikasi** ada satu sakelar untuk tiap pesan. Semuan
 
 | Kapan | Kepada |
 | --- | --- |
-| Laporan dikirim ke KI | KI dan Wakil KI |
-| Laporan disetujui KI, dengan **PDF laporannya** | Penerobos, KI, dan Wakil KI |
-| Laporan disetujui KI, supaya diperiksa admin, tanpa PDF | Admin |
+| Laporan dikirim ke KI | KI |
+| Laporan diteruskan ke Wakil KI | Wakil KI yang dipilih |
+| Laporan disetujui, dengan **PDF laporannya** | Penerobos, KI, dan Wakil KI yang memegang laporan |
+| Laporan disetujui, supaya diperiksa admin, tanpa PDF | Admin |
 | Laporan dikembalikan, atau dibuka lagi oleh admin | Penerobos |
+| Laporan dikembalikan oleh Wakil KI | KI |
 | Laporan belum dikirim: 3 hari sebelum batas, 1 hari sebelum, dan hari terakhir | Penerobos |
-| Laporan belum dikirim: tembusan pengingat 3 hari sebelum batas | KI dan Wakil KI |
-| Laporan menunggu 24 jam, dan pada hari terakhir | KI dan Wakil KI |
+| Laporan belum dikirim: tembusan pengingat 3 hari sebelum batas | KI |
+| Laporan menunggu 24 jam, dan pada hari terakhir | Yang memegang laporan: KI, atau Wakil KI yang menerimanya |
 | Seseorang menekan **Kirim ke WhatsApp saya** di lembar laporan atau laporan desa, juga untuk beberapa bulan | Orang itu sendiri |
 | Seseorang menekan **Lupa kata sandi?** di halaman masuk: kode 6 angka, lalu kabar bahwa kata sandinya sudah diganti | Nomor di akun itu |
 
-KI dan Wakil KI sama-sama bisa menyetujui atau mengembalikan. Yang lebih dulu memutuskan yang berlaku, lalu pesan yang masih menunggu untuk yang lain batal. Akun desa tidak mendapat pesan tentang laporan.
+Kalau KI berhalangan, penerobos mana pun bisa meneruskan laporan ke Wakil KI, sesuai urutan. Wakil KI baru bisa menyetujui atau mengembalikan setelah laporan diteruskan ke dia, dan KI tetap bisa. Yang lebih dulu memutuskan yang berlaku, lalu pesan yang masih menunggu untuk yang lain batal. Akun desa tidak mendapat pesan tentang laporan.
 
 Pengingat keluar pukul 09.00 waktu setempat. Tidak ada pesan antara pukul 20.00 dan 08.00, juga yang diminta sendiri, kecuali kode kata sandi dan kabarnya. Dua pesan itu juga tetap keluar selama sistem dikunci. Teksnya status dan tautan, tanpa angka laporan. Angka hanya ada di PDF.
 
@@ -118,11 +120,11 @@ Under **Pengaturan**, **Atur notifikasi** every message has a switch, on until a
 
 ### Who gets the KI's messages
 
-The KI and the Wakil KI, because both can approve. That is one line, `CHOICES` in `src/lib/permissions.ts`. Whoever decides first settles it, and what still waits for the other is dropped before it goes out. Accounts of a desa get no messages about reports, whatever their role.
+The KI. A Wakil KI gets a message, and may decide, only once a penerobos has passed the report to him (`decidesNow` in `src/lib/permissions.ts`), and reminders then go to him. The KI can still decide too. Whoever decides first settles it, and what still waits for the other is dropped before it goes out. Accounts of a desa get no messages about reports, whatever their role.
 
 ### Report PDFs
 
-- When the KI approves, that kelompok's penerobos, KI and Wakil KI get the PDF. When admin opens a report again and the KI approves it once more, they get the new one, which says it replaces the earlier one.
+- When a report is approved, that kelompok's penerobos and KI get the PDF, and so does the Wakil KI who had the report. When admin opens a report again and the KI approves it once more, they get the new one, which says it replaces the earlier one.
 - Anyone who may open an approved report, or the desa report, can press **Kirim ke WhatsApp saya**, for one month or for several. It goes to the number on their own account. There is no field for another number.
 - The reminder three days before the deadline also goes to the KI, marked as a copy.
 - Only approved reports are sent. Right before sending, the app checks again that the report is still approved and that this person may still open it.

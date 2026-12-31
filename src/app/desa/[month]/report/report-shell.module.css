@@ -2,7 +2,17 @@
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 8px 28px;
+  gap: 10px 28px;
+}
+
+.addFirst {
+  flex: 1 1 100%;
+}
+
+@media (min-width: 800px) {
+  .addFirst {
+    flex: none;
+  }
 }
 
 .other {
@@ -35,10 +45,22 @@
   background: var(--desk);
 }
 
-.parts ul {
+/* The parts and the button share their lines, so the button takes the room a second line has left. */
+.line {
   display: flex;
   flex-wrap: wrap;
+  align-items: center;
   gap: 2px;
+}
+
+.parts nav,
+.parts ul {
+  display: contents;
+}
+
+.add {
+  margin-left: auto;
+  padding-right: 12px;
 }
 
 .parts a {

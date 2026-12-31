@@ -9,6 +9,10 @@ export const ITEMS = ["absensi", "infaq", "sensus", ...BULLET_SECTIONS] as const
 export const EXTRA_ITEM = "lainnya" satisfies BulletSection;
 export const ALL_ITEMS = [...ITEMS, EXTRA_ITEM] as const;
 
+/** What a desa can add to an approved report, in the order of its own pages. */
+export const ADDITION_SECTIONS = ["kendala", "usulan", EXTRA_ITEM] as const satisfies readonly BulletSection[];
+
+export type AdditionSection = (typeof ADDITION_SECTIONS)[number];
 export type AbsensiField = (typeof ABSENSI_FIELDS)[number];
 export type SensusField = (typeof SENSUS_FIELDS)[number];
 export type ItemKey = (typeof ALL_ITEMS)[number];

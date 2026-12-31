@@ -25,6 +25,6 @@ export async function KelompokHome({ viewer }: { viewer: Viewer }) {
       </AppShell>
     );
   }
-  if (decides(viewer)) return <KiHome account={account} all={all} shown={report} now={now} />;
+  if (decides(viewer)) return <KiHome viewer={viewer} account={account} all={all} shown={report} now={now} />;
   return <ReportPage viewer={viewer} account={account} report={report} all={all} now={now} isHome />;
 }

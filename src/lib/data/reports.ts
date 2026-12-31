@@ -1,4 +1,5 @@
 import { and, asc, eq, inArray } from "drizzle-orm";
+import { alias } from "drizzle-orm/pg-core";
 import { z } from "zod";
 import {
   reportBullets,
@@ -14,11 +15,13 @@ import {
 import type { Db } from "@/lib/db/types";
 import { ForbiddenError, RuleError } from "@/lib/errors";
 import { NO_POINTS, REFUSED_TEXT } from "@/lib/labels";
+import { both } from "@/lib/language";
 import {
   assertAllowed,
   canDoReportAction,
   canEditReport,
   canSeeFigures,
+  decidesNow,
   type Viewer,
 } from "@/lib/permissions";
 import { mergeEdit, type Bases, type Edit, type Field } from "@/lib/report/edit";
@@ -31,6 +34,7 @@ import { queueReportNotice } from "@/lib/whatsapp/notices";
 import { getKelompok, listKelompok } from "./kelompok";
 import { getPeriod, listPeriods, type PeriodInfo } from "./periods";
 import { removeSignature, storeSignature } from "./signatures";
+import { approvalLine } from "./wakil";
 
 /** A report is named by its kelompok and month. It exists even before anyone has typed anything. */
 export interface ReportRef {
@@ -55,6 +59,8 @@ export interface ReportView {
   /** The KI's note while a report is returned. Only for the kelompok itself and admin. */
   returnNote: string | null;
   submittedAt: Date | null;
+  /** The Wakil KI who has it now, by account. Null while it is with the KI, and for desa. */
+  passedTo: number | null;
   approvedAt: Date | null;
   approvedBy: number | null;
 }
@@ -118,6 +124,7 @@ function toView(
     figures: visible ? figures : null,
     returnNote: visible && row?.status === "returned" ? row.returnNote : null,
     submittedAt: r.submittedAt,
+    passedTo: row?.status === "submitted" && viewer.level !== "desa" ? row.passedTo : null,
     approvedAt: r.approvedAt,
     approvedBy: row?.approvedBy ?? null,
   };
@@ -228,6 +235,8 @@ async function lockRow(tx: Db, kelompokId: number, periodId: number): Promise<Re
   return row;
 }
 
+const NOT_PASSED = both("Laporan ini tidak sedang diteruskan ke Anda. Penerobos bisa meneruskannya kalau KI berhalangan.", "This report has not been passed to you. A penerobos can pass it on when the KI is not available.");
+
 const refuse = (reason: keyof typeof REFUSED_TEXT) => new RuleError(reason, REFUSED_TEXT[reason]);
 
 /** Saves some fields. Only while the report can be edited, and only by those who fill in this kelompok's report. */
@@ -295,7 +304,7 @@ async function writeReport(db: Db, viewer: Viewer, ref: ReportRef, patch: Report
 }
 
 /**
- * Submit, pull back, approve, return or reopen, with the history row in the same transaction.
+ * Submit, pull back, pass on, approve, return or reopen, with the history row in the same transaction.
  * `also` runs in that transaction too, for example to queue a WhatsApp notice.
  */
 export async function changeReport(
@@ -317,8 +326,12 @@ export async function changeReport(
     const row = await lockRow(tx, ref.kelompokId, period.id);
     // The answer to the same approval got lost and it was sent again, or the button was pressed twice.
     if (action.type === "approve" && row.status === "approved" && row.approvedBy === viewer.id && row.revision === action.revision) return;
+    // The same for passing it on: it must not go one further.
+    if (action.type === "pass_on" && row.status === "submitted" && row.passedTo === action.to) return;
+    if ((action.type === "approve" || action.type === "return") && !decidesNow(viewer, row)) throw new ForbiddenError(NOT_PASSED);
     const { complete } = progress(toFigures(row, await bulletsOf(tx, [row.id])));
-    const next = transition(row, period, action, { now, complete });
+    const nextWakil = action.type === "pass_on" ? (await approvalLine(tx, ref.kelompokId, row.passedTo)).next?.id : null;
+    const next = transition(row, period, action, { now, complete, nextWakil });
     if (!next.ok) throw refuse(next.reason);
 
     await tx
@@ -346,6 +359,7 @@ export async function changeReport(
         toStatus: next.status,
         revision: row.revision,
         actorId: viewer.id,
+        toUserId: action.type === "pass_on" ? action.to : null,
         note: next.note,
         createdAt: now,
       })
@@ -392,15 +406,17 @@ export async function listReportEvents(
   viewer: Viewer,
   ref: ReportRef,
   now = new Date(),
-): Promise<(ReportEvent & { actorName: string; actorRole: UserRole | null })[]> {
+): Promise<(ReportEvent & { actorName: string; actorRole: UserRole | null; /** Who it was passed to. */ toName: string | null })[]> {
   await getKelompok(db, viewer, { id: ref.kelompokId });
   assertAllowed(viewer.level !== "desa");
   const report = await getReport(db, viewer, ref, now);
   if (report.id === null) return [];
+  const receiver = alias(users, "receiver");
   const rows = await db
-    .select({ event: reportEvents, actorName: users.name, actorRole: users.role })
+    .select({ event: reportEvents, actorName: users.name, actorRole: users.role, toName: receiver.name })
     .from(reportEvents)
     .innerJoin(users, eq(users.id, reportEvents.actorId))
+    .leftJoin(receiver, eq(receiver.id, reportEvents.toUserId))
     .where(eq(reportEvents.reportId, report.id))
     .orderBy(asc(reportEvents.id));
   return rows.map(({ event, ...actor }) => ({ ...event, ...actor }));

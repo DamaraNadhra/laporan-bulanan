@@ -30,6 +30,7 @@ export const reportEventType = pgEnum("report_event_type", [
   "returned",
   "approved",
   "reopened",
+  "passed_on",
 ]);
 export const bulletSection = pgEnum("bullet_section", ["pembangunan", "kendala", "usulan", "lainnya"]);
 export const reportItem = pgEnum("report_item", ["absensi", "infaq", "sensus", "pembangunan", "kendala", "usulan", "lainnya"]);
@@ -234,6 +235,8 @@ export const reports = pgTable(
 
     submittedAt: at("submitted_at"),
     submittedBy: integer("submitted_by").references(() => users.id),
+    /** The Wakil KI a penerobos passed the waiting report to. Null while it is with the KI. Every sending starts with the KI again. */
+    passedTo: integer("passed_to").references(() => users.id),
     returnedAt: at("returned_at"),
     returnNote: text("return_note"),
     approvedAt: at("approved_at"),
@@ -286,6 +289,34 @@ export const reportBullets = pgTable(
   ],
 );
 
+/**
+ * What a desa adds to a kelompok's approved report during its musyawarah. Only the desa's own pages and PDFs show it, always
+ * marked as added later. The kelompok's report that the KI signed never changes, so this is not in `report_bullets`.
+ */
+export const desaAdditions = pgTable(
+  "desa_additions",
+  {
+    id: serial("id").primaryKey(),
+    reportId: integer("report_id")
+      .notNull()
+      .references(() => reports.id, { onDelete: "cascade" }),
+    section: bulletSection("section").notNull(),
+    body: text("body").notNull(),
+    addedBy: integer("added_by")
+      .notNull()
+      .references(() => users.id),
+    createdAt: at("created_at").notNull().defaultNow(),
+    /** Null until someone corrects it. */
+    changedBy: integer("changed_by").references(() => users.id),
+    changedAt: at("changed_at"),
+  },
+  (t) => [
+    index("desa_additions_report_idx").on(t.reportId),
+    check("desa_additions_section", sql`${t.section} in ('usulan', 'kendala', 'lainnya')`),
+    check("desa_additions_length", sql`char_length(${t.body}) between 1 and 200`),
+  ],
+);
+
 /** Approval and unlock history. Rows are only ever added. */
 export const reportEvents = pgTable(
   "report_events",
@@ -301,6 +332,8 @@ export const reportEvents = pgTable(
     actorId: integer("actor_id")
       .notNull()
       .references(() => users.id),
+    /** Who the report was passed to. Only for `passed_on`. */
+    toUserId: integer("to_user_id").references(() => users.id),
     note: text("note"),
     createdAt: at("created_at").notNull().defaultNow(),
   },

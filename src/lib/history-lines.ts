@@ -45,6 +45,9 @@ export const LINES = {
   "mengatur ulang kata sandi {}": "reset the password of {}",
   "mengunggah notulen {}": "uploaded the notulen {}",
   "menghapus notulen {}": "deleted the notulen {}",
+  "menulis tambahan desa untuk {}": "added a desa addition for {}",
+  "mengubah tambahan desa untuk {}": "changed a desa addition for {}",
+  "menghapus tambahan desa untuk {}": "deleted a desa addition for {}",
 } as const;
 export type Line = keyof typeof LINES;
 
@@ -62,7 +65,7 @@ export const NOTES = {
 export type Note = keyof typeof NOTES;
 
 /** Below these lines stands a title, a question or a reason that someone typed. */
-const TYPED_NOTE = /tanya jawab|sistem|notulen/;
+const TYPED_NOTE = /tanya jawab|sistem|notulen|tambahan desa/;
 
 export const fill = (template: string, values: readonly (string | number)[]) => {
   let i = 0;

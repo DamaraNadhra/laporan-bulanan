@@ -19,12 +19,14 @@ export interface MonthChoice {
   href: string;
   /** Left out where the month is all there is to say, as on the desa pages. */
   state?: ReportState;
+  /** It waits for a Wakil KI. */
+  passed?: boolean;
   /** `4/6` */
   progress?: string;
 }
 
-function status({ state, progress }: MonthChoice, t: Translate) {
-  if (state === "submitted") return t("Di KI", "With the KI");
+function status({ state, passed, progress }: MonthChoice, t: Translate) {
+  if (state === "submitted") return passed ? t("Di Wakil KI", "With the Wakil KI") : t("Di KI", "With the KI");
   if (state === "approved") return t("Disetujui", "Approved");
   if (state === "closed") return t("Ditutup", "Closed");
   return progress;

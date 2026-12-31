@@ -28,7 +28,7 @@ export default async function PeriodsPage({ params }: PageProps<"/reports/[kelom
       right={<span className="phone-only">{kelompok.name}</span>}
       account={await getAccount(getDb(), viewer)}
       title={t("Pilih periode laporan", "Choose a period for the report")}
-      lead={t("Beberapa bulan digabung jadi satu laporan, dari laporan yang sudah disetujui KI.", "Several months together in one report, made from reports the KI has approved.")}
+      lead={t("Beberapa bulan digabung jadi satu laporan, dari laporan yang sudah disetujui.", "Several months together in one report, made from approved reports.")}
     >
       {all.length > 0 ? <PeriodChoices choice={periodChoice(slug, all, now)} /> : <p>{t("Belum ada bulan yang dibuka.", "No month is open yet.")}</p>}
     </AppShell>

@@ -1,4 +1,5 @@
 import { desc, eq } from "drizzle-orm";
+import { alias } from "drizzle-orm/pg-core";
 import { adminEvents, kelompok, periods, reportEvents, reports, users, type ReportEvent } from "@/lib/db/schema";
 import type { Db } from "@/lib/db/types";
 import { fill, lineText, noteText, type Line, type Note } from "@/lib/history-lines";
@@ -29,20 +30,23 @@ export const EVENT_TEXT: Record<ReportEvent["type"], Text> = {
   returned: both("mengembalikan ke penerobos", "sent it back to the penerobos"),
   approved: both("menyetujui", "approved it"),
   reopened: both("membuka lagi", "reopened it"),
+  passed_on: both("meneruskan ke Wakil KI", "passed it to a Wakil KI"),
 };
 
-const REPORT_TEXT: Record<ReportEvent["type"], (kelompok: string, month: Month, t: Translate) => string> = {
+const REPORT_TEXT: Record<ReportEvent["type"], (kelompok: string, month: Month, t: Translate, to: string | null) => string> = {
   submitted: (k, m, t) => t(`mengirim laporan ${k} ${monthLabel(m)} ke KI`, `sent the ${k} report of ${monthLabel(m, t)} to the KI`),
   pulled_back: (k, m, t) => t(`menarik kembali laporan ${k} ${monthLabel(m)} untuk diperbaiki`, `took back the ${k} report of ${monthLabel(m, t)} to fix it`),
   returned: (k, m, t) => t(`mengembalikan laporan ${k} ${monthLabel(m)} ke penerobos`, `sent the ${k} report of ${monthLabel(m, t)} back to the penerobos`),
   approved: (k, m, t) => t(`menyetujui laporan ${k} ${monthLabel(m)}`, `approved the ${k} report of ${monthLabel(m, t)}`),
   reopened: (k, m, t) => t(`membuka lagi laporan ${k} ${monthLabel(m)}`, `reopened the ${k} report of ${monthLabel(m, t)}`),
+  passed_on: (k, m, t, to) => t(`meneruskan laporan ${k} ${monthLabel(m)} ke Wakil KI ${to ?? ""}`, `passed the ${k} report of ${monthLabel(m, t)} to the Wakil KI ${to ?? ""}`).trim(),
 };
 
 /** Everything anyone did, newest first. */
 export async function listHistory(db: Db, viewer: Viewer, page = 1, size = 50, t: Translate = indonesian) {
   assertAllowed(canViewHistory(viewer));
   const upTo = page * size + 1;
+  const receiver = alias(users, "receiver");
   const onReports = await db
     .select({
       id: reportEvents.id,
@@ -53,9 +57,11 @@ export async function listHistory(db: Db, viewer: Viewer, page = 1, size = 50, t
       kelompok: kelompok.name,
       year: periods.year,
       month: periods.month,
+      to: receiver.name,
     })
     .from(reportEvents)
     .innerJoin(users, eq(users.id, reportEvents.actorId))
+    .leftJoin(receiver, eq(receiver.id, reportEvents.toUserId))
     .innerJoin(reports, eq(reports.id, reportEvents.reportId))
     .innerJoin(kelompok, eq(kelompok.id, reports.kelompokId))
     .innerJoin(periods, eq(periods.id, reports.periodId))
@@ -73,7 +79,7 @@ export async function listHistory(db: Db, viewer: Viewer, page = 1, size = 50, t
       key: `r${e.id}`,
       at: e.at,
       actor: e.actor,
-      what: REPORT_TEXT[e.type](e.kelompok, e, t),
+      what: REPORT_TEXT[e.type](e.kelompok, e, t, e.to),
       note: e.note,
     })),
     ...others.map(({ id, ...e }) => ({ key: `a${id}`, ...e, what: lineText(e.what, t), note: noteText(e.what, e.note, t) })),

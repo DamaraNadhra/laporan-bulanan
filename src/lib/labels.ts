@@ -30,12 +30,21 @@ export const ITEM_HINT: Record<ItemKey, Text> = {
 export const STATE_LABEL: Record<ReportState, Text> = {
   upcoming: both("Belum dibuka", "Not open yet"),
   draft: both("Sedang diisi", "Being filled in"),
-  returned: both("Dikembalikan KI", "Sent back by the KI"),
+  returned: both("Dikembalikan", "Sent back"),
   reopened: both("Dibuka lagi oleh admin", "Reopened by admin"),
   submitted: both("Menunggu persetujuan KI", "Waiting for the KI’s approval"),
   approved: both("Disetujui, terkunci", "Approved, locked"),
   closed: both("Ditutup, tidak dikirim", "Closed, never sent"),
 };
+
+/** In place of `STATE_LABEL.submitted` once a penerobos has passed the report on. */
+export const WITH_WAKIL = both("Menunggu persetujuan Wakil KI", "Waiting for the Wakil KI’s approval");
+
+/** How a report stands, and whose approval it waits for. */
+export const stateLabel = (r: { state: ReportState; passedTo: number | null }) => (r.state === "submitted" && r.passedTo !== null ? WITH_WAKIL : STATE_LABEL[r.state]);
+
+/** After the kelompok of a point the desa added to an approved report. */
+export const ADDED_BY_DESA = onlyIndonesian("tambahan desa");
 
 /** Above the pages of a report, for someone who uses the app in English. */
 export const ALWAYS_INDONESIAN = both("Laporan selalu berbahasa Indonesia.", "The report itself and its PDF are always in Indonesian, because the KI signs it and the desa reads it.");
@@ -80,6 +89,8 @@ export const REFUSED_TEXT: Record<RefusedReason, Text> = {
   not_editable: both("Laporan sedang tidak bisa diubah.", "The report cannot be changed right now."),
   not_submitted: both("Laporan ini tidak sedang menunggu persetujuan.", "This report is not waiting for approval."),
   not_pullable: both("Laporan ini sudah tidak menunggu KI. Kalau sudah disetujui, hanya admin yang bisa membukanya lagi.", "This report is no longer waiting for the KI. Once it is approved, only admin can open it again."),
+  no_wakil: both("Tidak ada Wakil KI berikutnya di kelompok ini.", "There is no next Wakil KI in this kelompok."),
+  other_wakil: both("Urutannya sudah berubah sejak Anda membuka halaman ini. Lihat dulu laporan ini sedang di siapa.", "The order has changed since you opened this page. First look at who has the report now."),
   not_locked: both("Laporan ini tidak terkunci.", "This report is not locked."),
   changed: both("Laporan berubah sejak Anda membukanya. Periksa lagi isinya, lalu ulangi.", "The report has changed since you opened it. Check it again, then try once more."),
   note_required: both("Tulis dulu apa yang perlu diperbaiki.", "First write what needs fixing."),

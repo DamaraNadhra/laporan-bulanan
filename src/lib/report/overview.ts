@@ -1,4 +1,4 @@
-import { canDoReportAction, canEditReport, type Viewer } from "@/lib/permissions";
+import { canDoReportAction, canEditReport, decidesNow, type Viewer } from "@/lib/permissions";
 import type { ReportEvent } from "@/lib/db/schema";
 import { formatDateTime, deadlineText, monthLabel, SYDNEY } from "@/lib/time";
 import { indonesian, type Translate } from "@/lib/language";
@@ -14,24 +14,27 @@ export interface Offers {
   send: boolean;
   /** "Perbaiki" */
   pullBack: boolean;
+  /** To the next Wakil KI, when there is one: `ApprovalLine`. */
+  passOn: boolean;
   /** "Setujui" and "Kembalikan" */
   review: boolean;
   /** "Buka lagi", by admin */
   reopen: boolean;
 }
 
-const NOTHING: Offers = { fill: false, send: false, pullBack: false, review: false, reopen: false };
+const NOTHING: Offers = { fill: false, send: false, pullBack: false, passOn: false, review: false, reopen: false };
 
 /** What this person can do with the report right now. `locked` is the system lock, from `lockFor`. The server checks again when they do it. */
 export function offers(r: Situation, viewer: Viewer, locked = false): Offers {
   if (locked) return NOTHING;
-  const may = (action: "submit" | "pull_back" | "approve" | "reopen") => canDoReportAction(viewer, action, r.kelompok.id);
+  const may = (action: "submit" | "pull_back" | "pass_on" | "approve" | "reopen") => canDoReportAction(viewer, action, r.kelompok.id);
   const editable = isEditable(r.state);
   return {
     fill: editable && canEditReport(viewer, r.kelompok.id),
     send: editable && r.progress.complete && may("submit"),
     pullBack: r.state === "submitted" && may("pull_back"),
-    review: r.state === "submitted" && may("approve"),
+    passOn: r.state === "submitted" && may("pass_on"),
+    review: r.state === "submitted" && may("approve") && decidesNow(viewer, r),
     reopen: (r.state === "approved" || r.state === "closed") && may("reopen"),
   };
 }

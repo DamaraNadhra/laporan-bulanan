@@ -9,6 +9,7 @@ import { Button } from "@/components/ui/button";
 import { heading } from "@/components/ui/direction";
 import { TextArea } from "@/components/ui/field";
 import { RequiredNote } from "@/components/ui/required";
+import { Icon } from "@/components/ui/icons";
 import { Sheet, SheetClose } from "@/components/ui/sheet";
 import { StatusButton } from "@/components/ui/status-button";
 import { Warning } from "@/components/ui/warning";
@@ -22,6 +23,7 @@ import { growFrom } from "./grow-page";
 import { expectSignature, panelClosed } from "./signature-flight";
 import { SignaturePad } from "./signature-pad";
 import { useSaveQueue, type ReportName } from "./use-save-queue";
+import line from "./approval-line.module.css";
 import styles from "./report.module.css";
 
 /** From here the menu stays at the left. See app/desk.css. */
@@ -149,7 +151,7 @@ export function PullBackButton({ name }: { name: Pick<ReportName, "kelompok" | "
       onOpenChange={show}
       onClosed={() => pulled && showChanged()}
       title={t("Perbaiki laporan ini?", "Fix this report?")}
-      description={t("Laporan ditarik dulu dari KI. Setelah diperbaiki, kirim lagi.", "The report is taken back from the KI first. Once it is right, send it again.")}
+      description={t("Laporan ditarik dulu. Setelah diperbaiki, kirim lagi ke KI.", "The report is taken back first. Once it is right, send it to the KI again.")}
       trigger={
         <Button tone="outline" icon="pencil-line">
           {t("Perbaiki", "Fix")}
@@ -176,6 +178,94 @@ export function PullBackButton({ name }: { name: Pick<ReportName, "kelompok" | "
             }
           >
             {t("Ya, perbaiki", "Yes, fix it")}
+          </StatusButton>
+        </div>
+      </div>
+    </Sheet>
+  );
+}
+
+/** Passes a waiting report to the next Wakil KI. `holder` is who has it now, `ki` the KI, who can decide all along. */
+export function PassOnButton({
+  name,
+  about,
+  next,
+  holder,
+  ki,
+  notTold,
+}: {
+  name: Pick<ReportName, "kelompok" | "month">;
+  about: string;
+  next: { id: number; name: string };
+  holder: string | null;
+  ki: string | null;
+  /** Why the Wakil KI would get no message, or null. */
+  notTold: NotTold | null;
+}) {
+  const t = useT();
+  const { run, pending, error, tries, router } = useDecision(name);
+  const [open, setOpen] = useState(false);
+  // By person, so the button is ready again for the one after.
+  const [passedTo, setPassedTo] = useState<number | null>(null);
+  const isOpen = useRef(false);
+  const soon = useSoon();
+  const passed = passedTo === next.id;
+  const show = (to: boolean) => {
+    isOpen.current = to;
+    setOpen(to);
+  };
+  const showChanged = () => {
+    window.scrollTo(0, 0);
+    heading("stay");
+    router.refresh();
+  };
+  return (
+    <Sheet
+      beside
+      open={open}
+      onOpenChange={show}
+      onClosed={() => passed && showChanged()}
+      title={t("Teruskan ke Wakil KI?", "Pass it to the Wakil KI?")}
+      description={about}
+      trigger={
+        <Button tone="outline" icon="users-round">
+          {t(`Teruskan ke ${next.name}`, `Pass it to ${next.name}`)}
+        </Button>
+      }
+    >
+      <div className={line.confirm}>
+        {holder && <p>{t(`${holder} berhalangan atau belum sempat? Wakil KI berikutnya bisa menyetujui.`, `Is ${holder} away or short of time? The next Wakil KI can approve it.`)}</p>}
+        <div className={line.next}>
+          <Icon name="account" size={26} />
+          <span className={line.who}>
+            <strong>{next.name}</strong>
+            <span>{t("Wakil KI, giliran berikutnya", "Wakil KI, next in line")}</span>
+          </span>
+        </div>
+        <p>
+          {notTold === null
+            ? t(`${next.name} dapat pesan WhatsApp.`, `${next.name} gets a WhatsApp message.`)
+            : t(`${next.name} tidak dapat pesan WhatsApp, jadi kabari sendiri.`, `${next.name} gets no WhatsApp message, so let him know yourself.`)}
+          {ki && ` ${t(`${ki} tetap bisa menyetujui juga.`, `${ki} can still approve it too.`)}`}
+        </p>
+        <Problem key={tries}>{error}</Problem>
+        <div className={styles.choices}>
+          <SheetClose>
+            <Button tone="outline">{t("Batal", "Cancel")}</Button>
+          </SheetClose>
+          <StatusButton
+            state={passed ? "done" : pending ? "pending" : "idle"}
+            pendingLabel={t("Sebentar", "One moment")}
+            doneLabel={t("Diteruskan", "Passed on")}
+            onClick={() =>
+              run({ type: "pass_on", to: next.id }, () => {
+                setPassedTo(next.id);
+                if (isOpen.current) soon(PULLED_MS, () => show(false));
+                else showChanged();
+              })
+            }
+          >
+            {t("Ya, teruskan", "Yes, pass it on")}
           </StatusButton>
         </div>
       </div>

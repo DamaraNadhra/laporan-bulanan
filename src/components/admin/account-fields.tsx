@@ -8,7 +8,6 @@ import { SelectField } from "@/components/ui/select-field";
 import { nextUsername } from "@/lib/accounts/username";
 import type { UserLevel, UserRole } from "@/lib/db/schema";
 import { ROLE_LABEL } from "@/lib/labels";
-import { decidingRoles } from "@/lib/permissions";
 import styles from "./admin.module.css";
 
 export interface PlaceOption {
@@ -25,14 +24,13 @@ export interface AccountValues {
   phone: string;
 }
 
-const LOOKS = both("melihat laporan", "sees the reports");
 const FILLS = both("membantu mengisi", "helps to fill in");
 const DECIDES = both("memeriksa dan menyetujui", "checks and approves");
 /** What each role does in a kelompok. In a desa they all see the same. */
 const DOES: Record<UserRole, Text> = {
   penerobos: both("mengisi dan mengirim", "fills in and sends"),
   ki: DECIDES,
-  wakil_ki: decidingRoles().includes("wakil_ki") ? both("ikut menyetujui", "can approve too") : LOOKS,
+  wakil_ki: both("menyetujui kalau KI berhalangan", "approves when the KI is not available"),
   ku: FILLS,
   pku: FILLS,
   pengurus: FILLS,

@@ -12,6 +12,7 @@ const EVENT: Record<ReportEvent["type"], { text: Text; icon: IconName }> = {
   returned: { text: both("Dikembalikan KI", "Sent back by the KI"), icon: "undo-2" },
   approved: { text: both("Disetujui KI", "Approved by the KI"), icon: "stamp" },
   reopened: { text: both("Dibuka lagi oleh admin", "Reopened by admin"), icon: "key" },
+  passed_on: { text: both("Diteruskan ke Wakil KI", "Passed on to a Wakil KI"), icon: "send" },
 };
 
 const BY_WAKIL: Partial<typeof EVENT> = {
@@ -32,7 +33,9 @@ export function ReportHistory({ events, timezone }: { events: Awaited<ReturnType
           <li key={e.id} className={styles.event}>
             <Icon name={eventOf(e).icon} size={20} />
             <div className={styles.eventText}>
-              <strong>{t(eventOf(e).text)}</strong>
+              <strong>
+                {e.toName ? t(`Diteruskan ke ${e.toName} (Wakil KI)`, `Passed on to ${e.toName} (Wakil KI)`) : t(eventOf(e).text)}
+              </strong>
               <span className={styles.eventWhen}>
                 {formatDateTime(e.createdAt, timezone, t)}, {t("oleh", "by")} {e.actorName}
               </span>

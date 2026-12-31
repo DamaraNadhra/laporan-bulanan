@@ -4,6 +4,7 @@ import type { Translate } from "@/lib/language";
 import { useT } from "#use-t";
 import clsx from "clsx";
 import { useId } from "react";
+import { Button } from "@/components/ui/button";
 import { NumberField } from "@/components/ui/field";
 import { Icon } from "@/components/ui/icons";
 import { RequiredMark } from "@/components/ui/required";
@@ -11,6 +12,7 @@ import { Warning } from "@/components/ui/warning";
 import { FIGURE_LABEL } from "@/lib/labels";
 import { absensiSum, headcount, infaq, sensusTotal } from "@/lib/report/calc";
 import { absensiNote, earlierText, NO_PREVIOUS, type Earlier, type FigureKind, peopleText, soulsText } from "@/lib/report/compare";
+import { sensusOf } from "@/lib/report/copy-sensus";
 import { formatNumber, formatPercent } from "@/lib/report/format";
 import { ABSENSI_FIELDS, SENSUS_FIELDS, type ReportFigures } from "@/lib/report/types";
 import type { FormProps } from "./form";
@@ -225,13 +227,50 @@ export function InfaqPanel({ form }: { form: FormProps }) {
   );
 }
 
+/** "Samakan dengan Desember", and the way back. Only when there is an approved month before. */
+function SameAsBefore({ form }: { form: FormProps }) {
+  const t = useT();
+  const { figures, previous, beforeCopy } = form;
+  if (!previous) return null;
+  const same = SENSUS_FIELDS.every((f) => figures[f] === previous.figures[f]);
+  const write = (from: Partial<ReportFigures>) => SENSUS_FIELDS.forEach((f) => form.set(f, from[f] ?? null));
+  const copied = same && beforeCopy !== null;
+  const press = () => {
+    form.setBeforeCopy(copied ? null : sensusOf(figures));
+    write(copied ? beforeCopy : previous.figures);
+  };
+  return (
+    <div className={clsx(styles.same, same && styles.isSame)}>
+      <p role="status">
+        {same && (
+          <>
+            <Icon name="check" size={20} />
+            {copied ? t(`Sudah disamakan dengan ${previous.name}.`, `Now the same as ${previous.name}.`) : t(`Sama dengan ${previous.name}.`, `The same as ${previous.name}.`)}
+          </>
+        )}
+      </p>
+      {/* One button for both, so it keeps the focus. */}
+      {(!same || copied) && (
+        <Button tone={copied ? "quiet" : "outline"} icon={copied ? undefined : "history"} onClick={press}>
+          {copied ? t("Batalkan", "Undo") : t(`Samakan dengan ${previous.name}`, `Copy from ${previous.name}`)}
+        </Button>
+      )}
+    </div>
+  );
+}
+
 export function SensusHero({ form }: { form: FormProps }) {
   const t = useT();
   const soFar = SENSUS_FIELDS.reduce((n, f) => n + (form.figures[f] ?? 0), 0);
   return (
-    <div className={styles.bigText}>
-      <strong aria-live="polite">{t(`Total ${formatNumber(soFar, t)} jiwa`, `${soulsText(soFar, t)} in total`)}</strong>
-      <Earliers form={form} kind="sensus" value={sensusTotal(form.figures)} pick={sensusTotal} />
+    <div className={styles.totalLine}>
+      <div className={styles.bigText}>
+        <strong aria-live="polite">{t(`Total ${formatNumber(soFar, t)} jiwa`, `${soulsText(soFar, t)} in total`)}</strong>
+        <Earliers form={form} kind="sensus" value={sensusTotal(form.figures)} pick={sensusTotal} />
+      </div>
+      <div className="desk-only">
+        <SameAsBefore form={form} />
+      </div>
     </div>
   );
 }
@@ -241,6 +280,11 @@ export function SensusPanel({ form }: { form: FormProps }) {
   const { figures: r, checks } = form;
   return (
     <div className={styles.panel}>
+      {form.previous && (
+        <div className="phone-only">
+          <SameAsBefore form={form} />
+        </div>
+      )}
       <div className={styles.rows}>
         {SENSUS_FIELDS.map((field) => (
           <NumberRow key={field} form={form} field={field} kind="sensus" />

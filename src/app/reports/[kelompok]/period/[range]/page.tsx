@@ -44,8 +44,8 @@ export default async function PeriodPage({ params, searchParams }: PageProps<"/r
         !some
           ? t("Belum ada bulan yang disetujui", "No approved months yet")
           : months.length === monthCount(range)
-            ? t(`Semua ${months.length} bulan sudah disetujui KI`, `The KI has approved all ${months.length} months`)
-            : t(`${monthCoverage(range, period, t)} sudah disetujui KI`, `The KI has approved ${monthCoverage(range, period, t)}`)
+            ? t(`Semua ${months.length} bulan sudah disetujui`, `All ${months.length} months are approved`)
+            : t(`${monthCoverage(range, period, t)} sudah disetujui`, `Approved: ${monthCoverage(range, period, t)}`)
       }
       lead={`${kelompok.name}, ${rangeLabel(range, t)}. ${missingText(range, period.missing, t)}`.trim()}
       aside={some && <PdfChoices key={key} href={routes.periodPdf(kelompok.slug, key)} send={account.lock ? undefined : sendPeriodAction.bind(null, kelompok.slug, key)} />}
@@ -57,7 +57,7 @@ export default async function PeriodPage({ params, searchParams }: PageProps<"/r
         </Papers>
       ) : (
         <div className={styles.other}>
-          <p>{t("Laporan ini dibuat dari laporan bulanan yang sudah disetujui KI. Pilih periode lain, atau buka lagi setelah KI menyetujui.", "This report is made from monthly reports the KI has approved. Choose another period, or come back once the KI has approved.")}</p>
+          <p>{t("Laporan ini dibuat dari laporan bulanan yang sudah disetujui. Pilih periode lain, atau buka lagi setelah ada yang disetujui.", "This report is made from approved monthly reports. Choose another period, or come back once one is approved.")}</p>
           <PeriodChoices key={key} current={key} choice={choice} />
         </div>
       )}

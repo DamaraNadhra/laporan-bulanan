@@ -40,7 +40,7 @@ export default async function DesaPeriodPage({ params, searchParams }: PageProps
       right={<PeriodPicker key={key} current={key} choice={choice} />}
       account={account}
       title={!some ? t(`Belum ada laporan ${label}`, `No ${label} report yet`) : counted === expected ? t("Laporan desa sudah lengkap", "The desa report is complete") : t("Laporan desa belum lengkap", "The desa report is not complete yet")}
-      lead={some ? t(`${data.name}, ${label}. ${counted} dari ${expected} laporan sudah disetujui KI.`, `${data.name}, ${label}. The KI has approved ${counted} of ${expected} reports.`) : t("Laporan desa dibuat dari laporan kelompok yang sudah disetujui KI.", "The desa report is made from the kelompok reports the KI has approved.")}
+      lead={some ? t(`${data.name}, ${label}. ${counted} dari ${expected} laporan sudah disetujui.`, `${data.name}, ${label}. ${counted} of ${expected} reports are approved.`) : t("Laporan desa dibuat dari laporan kelompok yang sudah disetujui.", "The desa report is made from the approved kelompok reports.")}
       aside={some && <PdfChoices key={key} href={routes.desaPeriodPdf(key, chosen)} send={account.lock ? undefined : sendDesaPeriodAction.bind(null, key, chosen)} />}
     >
       {PDF_FAILED in (await searchParams) && <Warning title={t("PDF belum bisa dibuat", "The PDF cannot be made yet")}>{t("Coba unduh lagi sebentar lagi.", "Try to download it again in a moment.")}</Warning>}

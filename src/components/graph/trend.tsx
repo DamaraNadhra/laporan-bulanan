@@ -28,7 +28,7 @@ export function TrendGraphs({ trend, t = indonesian }: { trend: Trend; t?: Trans
         <p className={styles.note}>
           {[
             empty && t("Kotak putus-putus: belum disetujui KI.", "Dashed box: not approved by the KI yet."),
-            partly && t(`Angka seperti 3/${kelompok} berarti laporan 3 dari ${kelompok} kelompok sudah disetujui KI bulan itu. Untuk jumlah jamaah, kelompok lainnya memakai bulan terakhirnya.`, `A figure like 3/${kelompok} means the KI has approved the reports of 3 of the ${kelompok} kelompok for that month. For the number of members, the other kelompok use their last month.`),
+            partly && t(`Angka seperti 3/${kelompok} berarti laporan 3 dari ${kelompok} kelompok sudah disetujui bulan itu. Untuk jumlah jamaah, kelompok lainnya memakai bulan terakhirnya.`, `A figure like 3/${kelompok} means the reports of 3 of the ${kelompok} kelompok are approved for that month. For the number of members, the other kelompok use their last month.`),
           ]
             .filter(Boolean)
             .join(" ")}

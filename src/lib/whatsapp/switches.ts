@@ -6,9 +6,11 @@ import type { UserRole } from "@/lib/db/schema";
  */
 export const SWITCHES = [
   "submitted",
+  "passed_on",
   "remind_ki_waiting",
   "remind_ki_deadline",
   "returned",
+  "returned_ki",
   "approved_penerobos",
   "approved_ki",
   "approved_admin",

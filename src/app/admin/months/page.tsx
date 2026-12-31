@@ -63,7 +63,7 @@ export default async function MonthsPage() {
             ))}
           </Rows>
           <p className={styles.intro} style={{ marginTop: 12 }}>
-            {t("Angka di kanan: laporan yang sudah disetujui KI. Semua jam di sini waktu Sydney.", "The number on the right: reports the KI has approved. All times here are Sydney time.")}
+            {t("Angka di kanan: laporan yang sudah disetujui. Semua jam di sini waktu Sydney.", "The number on the right: approved reports. All times here are Sydney time.")}
           </p>
         </section>
         <div className={styles.groups}>

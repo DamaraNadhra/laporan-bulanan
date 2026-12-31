@@ -1,7 +1,7 @@
-import { and, asc, between, desc, eq, sql, type SQL } from "drizzle-orm";
+import { and, asc, between, desc, eq, inArray, sql, type SQL } from "drizzle-orm";
 import { readAccount } from "@/lib/auth/session";
 import { chosenDesa, openDesa } from "@/lib/data/desa-list";
-import { kelompok, periods, reportEvents, reports, users } from "@/lib/db/schema";
+import { desaAdditions, kelompok, periods, reportEvents, reports, users } from "@/lib/db/schema";
 import type { Db } from "@/lib/db/types";
 import { NotFoundError } from "@/lib/errors";
 import { canSeeFigures, canViewDesa, canViewKelompok, type Viewer } from "@/lib/permissions";
@@ -76,11 +76,16 @@ async function desaPdf(db: Db, viewer: Viewer, row: OutboxRow): Promise<Attachme
     .where(and(eq(reports.periodId, row.periodId), eq(reports.status, "approved"), eq(kelompok.desaId, desa.id), eq(kelompok.active, true)))
     .orderBy(asc(reports.id));
   if (!period || !approved.length) return null;
+  const added = await db
+    .select({ id: desaAdditions.id, at: desaAdditions.changedAt })
+    .from(desaAdditions)
+    .where(inArray(desaAdditions.reportId, approved.map((r) => r.id)))
+    .orderBy(asc(desaAdditions.id));
   const month = monthKey(period);
   return {
     path: routes.desaReport(month, await chosenDesa(db, viewer, desa)),
     name: `laporan-${desa.slug}-${month}.pdf`,
-    version: versionOf(approved),
+    version: [versionOf(approved), ...added.map((a) => `added-${a.id}-${a.at?.getTime() ?? 0}`)].join(","),
   };
 }
 

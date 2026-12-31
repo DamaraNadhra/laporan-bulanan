@@ -9,7 +9,7 @@ import { PdfLink } from "@/components/ui/pdf-link";
 import type { DesaMonth, DesaRow } from "@/lib/data/desa";
 import { ITEM_LABEL } from "@/lib/labels";
 import { boardStatus } from "@/lib/report/board";
-import { comparisonNotes, coverage, hasExtra, rowSource, totalSource } from "@/lib/report/desa-cells";
+import { comparisonNotes, coverage, hasExtra, hasOwnExtra, rowSource, totalSource } from "@/lib/report/desa-cells";
 import { EXTRA_ITEM } from "@/lib/report/types";
 import { routes } from "@/lib/routes";
 import { EXTRA, ITEMS, type Cell } from "./board-lines";
@@ -99,7 +99,7 @@ export function DesaBoard({ data, now, report }: { data: DesaMonth; now: Date; r
               {rows.map((row) => (
                 <Head key={row.report.kelompok.id} row={row} now={now}>
                   {row.figures ? (
-                    <Details source={rowSource(data, row, row.figures, t)} items={row.figures[EXTRA_ITEM].points.length ? [...ITEMS, EXTRA] : ITEMS} figures={row.figures}>
+                    <Details source={rowSource(data, row, row.figures, t)} items={hasOwnExtra(row) ? [...ITEMS, EXTRA] : ITEMS} figures={row.figures}>
                       <ButtonLink href={routes.sheet(row.report.kelompok.slug, period.key)} icon="file-text">
                         {t("Buka lembar", "Open the sheet")}
                       </ButtonLink>

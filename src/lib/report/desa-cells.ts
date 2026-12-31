@@ -1,4 +1,5 @@
 import type { DesaMonth, DesaRow } from "@/lib/data/desa";
+import type { Addition } from "@/lib/data/desa-additions";
 import { indonesian, type Translate } from "@/lib/language";
 import { desaTotals, type DesaTotals } from "./calc";
 import { earlierFigure, earlierLine, NO_PREVIOUS, type FigureKind } from "./compare";
@@ -11,6 +12,8 @@ export interface CellSource {
   now: DesaTotals;
   earlier: { label: string; totals: DesaTotals }[];
   reports: ReportFigures[];
+  /** What the desa added to these reports after they were approved. */
+  added: Addition[];
 }
 
 /** One report in the shape of the totals, with the percentages as they were typed. */
@@ -33,7 +36,7 @@ export function rowSource(data: DesaMonth, row: DesaRow, figures: ReportFigures,
     const f = row[key];
     return f && data[key] ? [{ label: earlierName(data, key, t), totals: ownTotals(f) }] : [];
   });
-  return { now: ownTotals(figures), earlier, reports: [figures] };
+  return { now: ownTotals(figures), earlier, reports: [figures], added: row.additions };
 }
 
 export function totalSource(data: DesaMonth, t: Translate = indonesian): CellSource {
@@ -41,7 +44,7 @@ export function totalSource(data: DesaMonth, t: Translate = indonesian): CellSou
     const totals = data[key]?.totals;
     return totals ? [{ label: earlierName(data, key, t), totals }] : [];
   });
-  return { now: data.totals, earlier, reports: data.rows.map((r) => r.figures).filter((f) => f !== null) };
+  return { now: data.totals, earlier, reports: data.rows.map((r) => r.figures).filter((f) => f !== null), added: data.rows.flatMap((r) => r.additions) };
 }
 
 /** `Februari 76%` for each month to compare with, and `Februari: 135, naik 1 (0,7%)` for sensus. */
@@ -53,14 +56,22 @@ export function earlierLines(source: CellSource, kind: FigureKind, pick: (totals
   });
 }
 
-/** How many points an item has, or `"none"` when every report says there are none. */
+/** How many points of an item the desa added. */
+export const addedCount = (source: Pick<CellSource, "added">, section: BulletSection) => source.added.filter((a) => a.section === section).length;
+
+/** How many points an item has, with those of the desa, or `"none"` when every report says there are none. */
 export function pointCount(source: CellSource, section: BulletSection): number | "none" {
-  if (source.reports.every((r) => r[section].none)) return "none";
-  return source.reports.reduce((n, r) => n + r[section].points.length, 0);
+  const added = addedCount(source, section);
+  if (added === 0 && source.reports.every((r) => r[section].none)) return "none";
+  return source.reports.reduce((n, r) => n + r[section].points.length, added);
 }
 
-/** Whether an approved report has "Laporan lainnya". Without one, desa pages leave the item out. */
-export const hasExtra = (data: DesaMonth) => data.rows.some((r) => (r.figures?.[EXTRA_ITEM].points.length ?? 0) > 0);
+/** Whether there is "Laporan lainnya" for this kelompok, from itself or from the desa. */
+export const hasOwnExtra = ({ figures, additions }: Pick<DesaRow, "figures" | "additions">) =>
+  figures !== null && (figures[EXTRA_ITEM].points.length > 0 || addedCount({ added: additions }, EXTRA_ITEM) > 0);
+
+/** The same for the desa. Without any, desa pages leave the item out. */
+export const hasExtra = (data: DesaMonth) => data.rows.some(hasOwnExtra);
 
 /** `3 dari 5 kelompok` */
 export const coverage = (data: DesaMonth, t: Translate = indonesian) =>

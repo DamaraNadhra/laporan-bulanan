@@ -1,4 +1,5 @@
 import { getT } from "@/lib/language/server";
+import { plural } from "@/lib/language";
 import { monthLabel } from "@/lib/time";
 import clsx from "clsx";
 import Link from "next/link";
@@ -15,11 +16,12 @@ import { getAccount } from "@/lib/data/account";
 import type { DesaMonth } from "@/lib/data/desa";
 import { getDb } from "@/lib/db/client";
 import { PDF_FAILED } from "@/lib/pdf-response";
-import type { Viewer } from "@/lib/permissions";
+import { canAddForDesa, type Viewer } from "@/lib/permissions";
 import { ITEM_LABEL } from "@/lib/labels";
 import { counted, hasExtra } from "@/lib/report/desa-cells";
 import { EXTRA_ITEM, ITEMS } from "@/lib/report/types";
 import { ITEM_PARAM, routes } from "@/lib/routes";
+import { AddPoints } from "./add-points";
 import { sendDesaAction } from "./actions";
 import styles from "./report-shell.module.css";
 
@@ -46,6 +48,9 @@ export async function ReportShell({
   const { period, approved, rows } = data;
   const onePage = form === "one-page";
   const account = await getAccount(getDb(), viewer);
+  const added = rows.flatMap((r) => r.additions.map((a) => ({ ...a, kelompok: r.report.kelompok.name })));
+  const adding = canAddForDesa(viewer) && !account.lock && { month: period.key, kelompok: rows.filter((r) => r.figures).map((r) => ({ id: r.report.kelompok.id, name: r.report.kelompok.name })), added };
+  const addedText = added.length > 0 ? ` ${t(`Ada ${added.length} tambahan desa.`, `The desa added ${plural(added.length, "point")}.`)}` : "";
   return (
     <AppShell
       wide
@@ -61,11 +66,16 @@ export async function ReportShell({
       }
       account={account}
       title={approved === 0 ? t(`Belum ada laporan ${monthLabel(period, t)}`, `No ${monthLabel(period, t)} report yet`) : approved === rows.length ? t("Laporan desa sudah lengkap", "The desa report is complete") : t("Laporan desa belum lengkap", "The desa report is not complete yet")}
-      lead={approved === 0 ? t("Laporan desa dibuat dari laporan kelompok yang sudah disetujui KI.", "The desa report is made from the kelompok reports the KI has approved.") : counted(data, t)}
+      lead={approved === 0 ? t("Laporan desa dibuat dari laporan kelompok yang sudah disetujui.", "The desa report is made from the approved kelompok reports.") : counted(data, t) + addedText}
       aside={<DesaTabs current="laporan" month={period.key} desa={chosen} />}
       hero={
         approved > 0 && (
           <div className={styles.downloads}>
+            {adding && (
+              <div className={clsx("phone-only", styles.addFirst)}>
+                <AddPoints {...adding} tone="ondark" />
+              </div>
+            )}
             {onePage ? (
               <PdfChoices href={routes.desaReportPdf(period.key, chosen)} send={account.lock ? undefined : sendDesaAction.bind(null, period.key, chosen)} />
             ) : (
@@ -81,24 +91,33 @@ export async function ReportShell({
     >
       {PDF_FAILED in search && <Warning title={t("PDF belum bisa dibuat", "The PDF cannot be made yet")}>{t("Coba unduh lagi sebentar lagi.", "Try to download it again in a moment.")}</Warning>}
       {approved > 0 && (
-        <nav className={clsx("desk-only", styles.parts)} aria-label={t("Bagian laporan", "Parts of the report")}>
-          <ul>
-            <li>
-              <Link href={routes.desaReport(period.key, chosen)} aria-current={onePage ? "page" : undefined}>
-                <Icon name="file-text" size={18} />
-                {t("Satu lembar", "One page")}
-              </Link>
-            </li>
-            {[...ITEMS, ...(hasExtra(data) ? ([EXTRA_ITEM] as const) : [])].map((item) => (
-              <li key={item}>
-                <Link href={`${routes.desaItems(period.key, chosen)}#${ITEM_PARAM[item]}`}>
-                  <Icon name={ITEM_ICON[item]} size={18} />
-                  {t(ITEM_LABEL[item])}
-                </Link>
-              </li>
-            ))}
-          </ul>
-        </nav>
+        <div className={clsx("desk-only", styles.parts)}>
+          <div className={styles.line}>
+            <nav aria-label={t("Bagian laporan", "Parts of the report")}>
+              <ul>
+                <li>
+                  <Link href={routes.desaReport(period.key, chosen)} aria-current={onePage ? "page" : undefined}>
+                    <Icon name="file-text" size={18} />
+                    {t("Satu lembar", "One page")}
+                  </Link>
+                </li>
+                {[...ITEMS, ...(hasExtra(data) ? ([EXTRA_ITEM] as const) : [])].map((item) => (
+                  <li key={item}>
+                    <Link href={`${routes.desaItems(period.key, chosen)}#${ITEM_PARAM[item]}`}>
+                      <Icon name={ITEM_ICON[item]} size={18} />
+                      {t(ITEM_LABEL[item])}
+                    </Link>
+                  </li>
+                ))}
+              </ul>
+            </nav>
+            {adding && (
+              <div className={styles.add}>
+                <AddPoints {...adding} tone="outline" />
+              </div>
+            )}
+          </div>
+        </div>
       )}
       {approved > 0 ? children : <p>{t("Lihat tab Papan untuk tahu kelompok mana yang belum selesai.", "See the Board tab to find out which kelompok are not done yet.")}</p>}
     </AppShell>

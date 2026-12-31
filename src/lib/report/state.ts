@@ -18,7 +18,7 @@ export interface PeriodTimes {
  * What people see:
  * - `upcoming`: the month has not started
  * - `draft`, `returned`, `reopened`: can be edited
- * - `submitted`: with the KI, read-only
+ * - `submitted`: with the KI or the Wakil KI it was passed to, read-only
  * - `approved`: at desa and locked, only admin can open it again
  * - `closed`: never sent, and the month has closed
  */
@@ -64,6 +64,8 @@ export type ReportAction =
   | { type: "submit"; revision?: number }
   /** "Perbaiki": penerobos takes it back while it waits for the KI. */
   | { type: "pull_back" }
+  /** Penerobos passes it to the next Wakil KI. `to` is the one named on their screen. */
+  | { type: "pass_on"; to: number }
   /** `revision` is the version the KI was looking at. Signing it is what approves it. */
   | { type: "approve"; revision: number; signature: Signature }
   /** `notify` is false when the KI chose not to tell the penerobos by WhatsApp. */
@@ -78,6 +80,8 @@ export type RefusedReason =
   | "not_editable"
   | "not_submitted"
   | "not_pullable"
+  | "no_wakil"
+  | "other_wakil"
   | "not_locked"
   | "changed"
   | "note_required"
@@ -89,7 +93,7 @@ export type Transition =
       status: ReportStatus;
       /** Columns to write besides `status`. */
       set: Partial<
-        Pick<ReportRow, "submittedAt" | "returnedAt" | "returnNote" | "approvedAt" | "openedAt" | "reopenedAt">
+        Pick<ReportRow, "submittedAt" | "returnedAt" | "returnNote" | "approvedAt" | "openedAt" | "reopenedAt" | "passedTo">
       >;
       event: ReportEvent["type"];
       note: string | null;
@@ -101,7 +105,8 @@ export function transition(
   r: ReportTimes,
   p: PeriodTimes,
   action: ReportAction,
-  ctx: { now: Date; complete: boolean },
+  /** `nextWakil` is who comes after the one that has it now, by account. */
+  ctx: { now: Date; complete: boolean; nextWakil?: number | null },
 ): Transition {
   const { now } = ctx;
   const state = reportState(r, p, now);
@@ -116,7 +121,7 @@ export function transition(
       return {
         ok: true,
         status: "submitted",
-        set: { submittedAt: now, returnNote: null },
+        set: { submittedAt: now, returnNote: null, passedTo: null },
         event: "submitted",
         note: null,
       };
@@ -128,6 +133,18 @@ export function transition(
         status: "draft",
         set: { openedAt: now },
         event: "pulled_back",
+        note: null,
+      };
+
+    case "pass_on":
+      if (state !== "submitted") return no("not_submitted");
+      if (!ctx.nextWakil) return no("no_wakil");
+      if (ctx.nextWakil !== action.to) return no("other_wakil");
+      return {
+        ok: true,
+        status: "submitted",
+        set: { passedTo: action.to },
+        event: "passed_on",
         note: null,
       };
 
