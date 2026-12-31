@@ -14,7 +14,7 @@ import { StatusButton } from "@/components/ui/status-button";
 import { Warning } from "@/components/ui/warning";
 import { FIGURE_LABEL, ITEM_LABEL, NO_POINTS } from "@/lib/labels";
 import type { Earlier } from "@/lib/report/compare";
-import { FIELD_ITEM, type Field } from "@/lib/report/edit";
+import { FIELD_ITEM, type Edit, type Field } from "@/lib/report/edit";
 import { reportTitle } from "@/lib/report/headline";
 import { isItemDone, progress } from "@/lib/report/progress";
 import { isEditable } from "@/lib/report/state";
@@ -101,6 +101,8 @@ export function FillWizard({
   const settled = useSettled(figures, 700);
   const [askedOn, setAskedOn] = useState<ItemKey | null>(null);
   const [leaving, setLeaving] = useState<"busy" | "stuck" | null>(null);
+  // Here and not in its own step, so going to another step and back keeps it.
+  const [beforeCopy, setBeforeCopy] = useState<Edit | null>(null);
   const form = useRef<HTMLFormElement>(null);
 
   const shown = useRef(item);
@@ -124,6 +126,8 @@ export function FillWizard({
   const props: Omit<FormProps, "notices"> = {
     figures,
     set: (field, value) => queue?.set(field, value),
+    beforeCopy,
+    setBeforeCopy,
     previous,
     lastYear,
     // Appears only after a pause, but follows every key from then on, so it is gone the moment a number is right.

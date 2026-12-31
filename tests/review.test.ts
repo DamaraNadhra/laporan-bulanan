@@ -68,7 +68,7 @@ describe("from empty to approved", () => {
 
   it("offers each person the right next step all the way", async () => {
     const can = async (viewer: Viewer, at = now) => offers(await view(viewer, at), viewer);
-    const nothing = { fill: false, send: false, pullBack: false, review: false, reopen: false };
+    const nothing = { fill: false, send: false, pullBack: false, passOn: false, review: false, reopen: false };
 
     expect(await can(w.penerobos)).toEqual({ ...nothing, fill: true });
     await saveReport(w.db, w.ku, ref, COMPLETE, now);
@@ -77,7 +77,7 @@ describe("from empty to approved", () => {
     expect(await can(w.ki)).toEqual(nothing);
 
     const first = await send();
-    expect(await can(w.penerobos)).toEqual({ ...nothing, pullBack: true });
+    expect(await can(w.penerobos)).toEqual({ ...nothing, pullBack: true, passOn: true });
     expect(await can(w.ku)).toEqual(nothing);
     expect(await can(w.ki)).toEqual({ ...nothing, review: true });
     for (const viewer of [w.desa, w.admin]) expect(await can(viewer)).toEqual(nothing);

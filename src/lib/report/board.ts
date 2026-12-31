@@ -1,5 +1,5 @@
 import { indonesian, type Translate } from "@/lib/language";
-import { ITEM_LABEL, STATE_LABEL } from "@/lib/labels";
+import { ITEM_LABEL, STATE_LABEL, stateLabel } from "@/lib/labels";
 import type { ReportView } from "@/lib/data/reports";
 import { formatMoment } from "@/lib/time";
 
@@ -19,7 +19,7 @@ export function boardSteps(r: Pick<ReportView, "progress" | "status">): StepStat
 export function boardStatus(r: ReportView, now: Date, t: Translate = indonesian): { text: string; missing: boolean } {
   const say = (text: string, missing = false) => ({ text, missing });
   if (r.status === "approved" && r.approvedAt) return say(`${t("Masuk", "Arrived")} ${formatMoment(r.approvedAt, r.kelompok.timezone, now, t)}`);
-  if (r.state === "submitted" || r.state === "upcoming") return say(t(STATE_LABEL[r.state]));
+  if (r.state === "submitted" || r.state === "upcoming") return say(t(stateLabel(r)));
   const { missing, done, complete } = r.progress;
   const prefix = r.state === "draft" ? "" : `${t(STATE_LABEL[r.state])}. `;
   if (complete) return say(prefix ? prefix.slice(0, -2) : t("Lengkap, belum dikirim ke KI", "Complete, not sent to the KI yet"), r.state === "closed");

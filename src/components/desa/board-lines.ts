@@ -3,8 +3,9 @@ import { GRAPH_LABEL } from "@/components/graph/trend";
 import { FIGURE_LABEL, ITEM_LABEL, NO_POINTS } from "@/lib/labels";
 import type { DesaTotals } from "@/lib/report/calc";
 import { peopleText } from "@/lib/report/compare";
-import { earlierLines, pointCount, type CellSource } from "@/lib/report/desa-cells";
+import { addedCount, earlierLines, pointCount, type CellSource } from "@/lib/report/desa-cells";
 import { formatNumber, formatPercent } from "@/lib/report/format";
+import type { BulletSection } from "@/lib/db/schema";
 import { BULLET_SECTIONS, EXTRA_ITEM, SENSUS_FIELDS, type ItemKey } from "@/lib/report/types";
 
 /** One figure or count as the desa board writes it. The sheet has these beside each other, a phone below each other. */
@@ -13,7 +14,7 @@ export interface Cell {
   note?: string;
   /** The note goes below the value, where both do not fit beside each other in every column. */
   below?: boolean;
-  /** The same figure in earlier months. */
+  /** The same figure in earlier months, or how many of the points are from the desa. */
   before?: string[];
 }
 
@@ -28,6 +29,12 @@ export type Pick = (totals: DesaTotals) => number | null | undefined;
 export interface FigureLine extends Line {
   kind: "percent" | "sensus";
   pick: Pick;
+}
+
+/** So nobody takes a point of the desa for one the KI approved. */
+function ofDesa(s: CellSource, section: BulletSection, t: Translate) {
+  const n = addedCount(s, section);
+  return n ? [t(`termasuk ${n} tambahan desa`, `including ${n} added by the desa`)] : [];
 }
 
 const share = (label: Text, percent: Pick, people: Pick, compare = false): FigureLine => ({
@@ -90,7 +97,7 @@ export const ITEMS: ItemLines[] = [
         label: ITEM_LABEL[section],
         cell: (s, t) => {
           const n = pointCount(s, section);
-          return typeof n === "number" ? { value: formatNumber(n, t), note: t("poin", n === 1 ? "point" : "points") } : { value: t(NO_POINTS) };
+          return typeof n === "number" ? { value: formatNumber(n, t), note: t("poin", n === 1 ? "point" : "points"), before: ofDesa(s, section, t) } : { value: t(NO_POINTS) };
         },
       },
     ],
@@ -105,7 +112,7 @@ export const EXTRA: ItemLines = {
       label: ITEM_LABEL[EXTRA_ITEM],
       cell: (s, t) => {
         const n = pointCount(s, EXTRA_ITEM);
-        return typeof n === "number" && n > 0 ? { value: String(n), note: t("poin", n === 1 ? "point" : "points") } : { value: "–" };
+        return typeof n === "number" && n > 0 ? { value: String(n), note: t("poin", n === 1 ? "point" : "points"), before: ofDesa(s, EXTRA_ITEM, t) } : { value: "–" };
       },
     },
   ],

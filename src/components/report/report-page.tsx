@@ -13,6 +13,7 @@ import { Row, Rows } from "@/components/ui/rows";
 import { Warning } from "@/components/ui/warning";
 import { WhatsAppMark } from "@/components/ui/whatsapp-mark";
 import { listReportEvents, type ReportView } from "@/lib/data/reports";
+import { getApprovalLine } from "@/lib/data/wakil";
 import { getDb } from "@/lib/db/client";
 import { ITEM_HINT, ITEM_LABEL, ROLE_LABEL } from "@/lib/labels";
 import type { Viewer } from "@/lib/permissions";
@@ -24,11 +25,12 @@ import { recentTrend } from "@/lib/report/trend";
 import { EXTRA_ITEM, ITEMS, type ItemKey, type ReportFigures } from "@/lib/report/types";
 import { warnings } from "@/lib/report/warnings";
 import { routes } from "@/lib/routes";
-import { monthName, monthLabel } from "@/lib/time";
+import { formatDateTime, monthName, monthLabel } from "@/lib/time";
 import { getWhatsApp } from "@/lib/whatsapp/client";
 import { reviewLinkWorks, whyNotTold } from "@/lib/whatsapp/review-link";
 import { ReportContents } from "./contents";
-import { PullBackButton, ReviewButtons, SendButton } from "./decisions";
+import { ApprovalSteps } from "./approval-line";
+import { PassOnButton, PullBackButton, ReviewButtons, SendButton } from "./decisions";
 import { PageBehind } from "./grow-page";
 import { ReportHistory } from "./history";
 import { MonthPicker, type MonthChoice } from "./month-picker";
@@ -45,6 +47,7 @@ export const monthChoices = (all: ReportView[]): MonthChoice[] =>
     key: r.period.key,
     href: routes.report(r.kelompok.slug, r.period.key),
     state: r.state,
+    passed: r.passedTo !== null,
     progress: `${r.progress.done}/${r.progress.total}`,
   }));
 
@@ -90,6 +93,14 @@ export async function ReportPage({
   const name = { viewerId: viewer.id, kelompok: kelompok.slug, month: period.key };
   const checks = figures ? warnings(figures, previous && { figures: previous.figures, monthName: previous.name }, t) : [];
   const events = viewer.level === "desa" ? [] : await listReportEvents(getDb(), viewer, { kelompokId: kelompok.id, month: period }, now);
+  const about = t(`Laporan ${monthLabel(period, t)}, ${kelompok.name}`, `${monthLabel(period, t)} report, ${kelompok.name}`);
+  const line = report.state === "submitted" && viewer.level !== "desa" ? await getApprovalLine(getDb(), viewer, report) : null;
+  // Nothing to say in a kelompok without a Wakil KI, or to the KI while the report is still with him.
+  const showsLine = line !== null && line.wakil.length > 0 && (line.current !== null || !can.review);
+  const passed = report.passedTo === null ? undefined : events.findLast((e) => e.type === "passed_on");
+  const passedAt = passed && formatDateTime(passed.createdAt, kelompok.timezone, t);
+  const kiName = line?.ki.map((p) => p.name).join(", ") || null;
+  const returnedBy = events.findLast((e) => e.type === "returned")?.actorRole;
   const reopened = reopenedNotice(report.state, events, t);
   const review = can.review ? checksTitle(checks.length, previous !== null, t) : null;
   const otherMonth = isHome && (!can.fill || now >= period.closesAt) ? all.find((r) => r.period.key !== period.key && offers(r, viewer, locked).fill) : undefined;
@@ -98,7 +109,7 @@ export async function ReportPage({
   /** On a desktop a finished report is there to read, as its own sheet. */
   const showSheet = figures !== null && !can.review && (report.progress.complete || !can.fill);
   let footer = null;
-  if (can.review) footer = <ReviewButtons name={name} revision={report.revision} about={t(`Laporan ${monthLabel(period, t)}, ${kelompok.name}`, `${monthLabel(period, t)} report, ${kelompok.name}`)} signer={viewer.role === "wakil_ki" ? `${viewer.name}, ${t(ROLE_LABEL.wakil_ki)}` : viewer.name} notTold={await whyNotTold(getDb(), viewer, kelompok.id, "returned")} />;
+  if (can.review) footer = <ReviewButtons name={name} revision={report.revision} about={about} signer={viewer.role === "wakil_ki" ? `${viewer.name}, ${t(ROLE_LABEL.wakil_ki)}` : viewer.name} notTold={await whyNotTold(getDb(), viewer, kelompok.id, "returned")} />;
   else if (can.send && figures) {
     const byWhatsApp = await reviewLinkWorks(getDb(), getWhatsApp(), viewer, kelompok.id);
     footer = (
@@ -138,7 +149,7 @@ export async function ReportPage({
         right={<MonthPicker current={period.key} months={monthChoices(all)} />}
         account={account}
         title={review?.title ?? reportTitle(report, viewer, t)}
-        lead={review?.lead ?? reportLead(report, now, t)}
+        lead={review?.lead ?? (passed ? t(`Diteruskan ${passedAt} waktu setempat, oleh ${passed.actorName}.`, `Passed on ${passedAt} local time, by ${passed.actorName}.`) : reportLead(report, now, t))}
         leadIcon={isEditable(report.state) ? "calendar-clock" : report.state === "approved" ? "lock" : undefined}
         hero={
           isEditable(report.state) ? (
@@ -157,7 +168,21 @@ export async function ReportPage({
               {reopened.reason && <p>{t(`Alasan admin: ${reopened.reason}`, `Reason from admin: ${reopened.reason}`)}</p>}
             </Warning>
           )}
-          {report.returnNote && <Warning title={t("Catatan KI", "Note from the KI")}>{report.returnNote}</Warning>}
+          {report.returnNote && <Warning title={returnedBy === "wakil_ki" ? t("Catatan Wakil KI", "Note from the Wakil KI") : t("Catatan KI", "Note from the KI")}>{report.returnNote}</Warning>}
+          {showsLine && (
+            <ApprovalSteps line={line} since={passedAt ?? null}>
+              {can.passOn && line.next && (
+                <PassOnButton
+                  name={name}
+                  about={about}
+                  next={line.next}
+                  holder={line.current ? `${line.current.name} (${t(ROLE_LABEL.wakil_ki)})` : kiName && `${kiName} (${t(ROLE_LABEL.ki)})`}
+                  ki={kiName}
+                  notTold={await whyNotTold(getDb(), viewer, kelompok.id, "passed_on", line.next.id)}
+                />
+              )}
+            </ApprovalSteps>
+          )}
           {otherMonth && (
             <SummaryLine
               icon="calendar-clock"
@@ -172,7 +197,7 @@ export async function ReportPage({
             <ReviewChecks phone checks={checks} figures={figures} previous={previous} monthName={thisMonth} />
           )}
           {figures === null ? (
-            <p>{t("Isi laporan bisa dilihat setelah disetujui KI.", "You can read the report once the KI has approved it.")}</p>
+            <p>{t("Isi laporan bisa dilihat setelah disetujui.", "You can read the report once it is approved.")}</p>
           ) : can.fill ? (
             <Items report={report} figures={figures} previous={previous} warned={checks.map((c) => c.item)} />
           ) : (

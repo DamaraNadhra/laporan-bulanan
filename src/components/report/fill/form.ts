@@ -1,6 +1,6 @@
 import type { ReactNode } from "react";
 import type { Earlier } from "@/lib/report/compare";
-import type { Field } from "@/lib/report/edit";
+import type { Edit, Field } from "@/lib/report/edit";
 import type { ReportFigures } from "@/lib/report/types";
 import type { Warning } from "@/lib/report/warnings";
 
@@ -8,6 +8,9 @@ import type { Warning } from "@/lib/report/warnings";
 export interface FormProps {
   figures: ReportFigures;
   set: <F extends Field>(field: F, value: ReportFigures[F]) => void;
+  /** The sensus from before it was made the same as last month, to go back to. Null when nobody did that on this page. */
+  beforeCopy: Edit | null;
+  setBeforeCopy: (before: Edit | null) => void;
   previous: Earlier | null;
   lastYear: Earlier | null;
   /** "Coba cek lagi" for this step, from the moment someone stops typing. */

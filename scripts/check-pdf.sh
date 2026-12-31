@@ -62,8 +62,8 @@ download pengurus-desatimur "/desa/$month/report/items/pdf" desa-per-bagian.pdf 
 
 # Over three months: the last one of the example data and the two before it.
 from=$(date -u -d "$month-01 -2 months" +%Y-%m)
-download penerobos-sydney2-a "/reports/sydney-2/period/${from}_$month/pdf" sydney-2-periode.pdf 1 "3 dari 3 bulan disetujui KI"
-download pengurus-desatimur "/desa/period/${from}_$month/pdf" desa-periode.pdf 3 "laporan sudah disetujui KI"
+download penerobos-sydney2-a "/reports/sydney-2/period/${from}_$month/pdf" sydney-2-periode.pdf 1 "3 dari 3 bulan sudah disetujui"
+download pengurus-desatimur "/desa/period/${from}_$month/pdf" desa-periode.pdf 3 "laporan sudah disetujui"
 for file in sydney-2-periode desa-periode; do
   pdftotext "$out/$file.pdf" - | grep -q "Laporan lainnya" || fail "$file.pdf has no Laporan lainnya"
 done

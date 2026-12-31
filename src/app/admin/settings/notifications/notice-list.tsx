@@ -13,7 +13,7 @@ import { both, plural, type Text } from "@/lib/language";
 import { routes } from "@/lib/routes";
 import type { SwitchName } from "@/lib/whatsapp/switches";
 import { setNoticeAction } from "../actions";
-import { AUDIENCE, SHORT, STEPS, type Line } from "./steps";
+import { AUDIENCE, STEPS, type Line } from "./steps";
 import styles from "./notifications.module.css";
 
 /** More names than this do not help to find someone. The page with accounts has them all. */
@@ -40,7 +40,7 @@ function NoticeLine({ line, on, sending, shown, onShow }: { line: Line; on: bool
         <Icon name="chevron-right" size={18} />
       </button>
       <span id={`${id}-to`} className={styles.to}>
-        <span className={styles.who}>{line.to ? t(SHORT[line.to]) : t("Yang meminta", "Whoever asks")}</span>
+        <span className={styles.who}>{line.to ? t(AUDIENCE[line.to]) : t("Yang meminta", "Whoever asks")}</span>
         <span className={styles.when}>{t(line.when)}</span>
       </span>
       <span className={styles.switch}>
@@ -65,7 +65,7 @@ function Details({ line, people, body }: { line: Line; people: People; body: str
       {line.to && group && (
         <div>
           <p>
-            <strong>{t(`Ke ${group.total} akun ${line.to === "ki" ? AUDIENCE.ki.id : line.to}`, `To ${plural(group.total, `${line.to === "ki" ? AUDIENCE.ki.en : line.to} account`)}`)}</strong>
+            <strong>{t(`Ke ${group.total} akun ${line.to.endsWith("ki") ? AUDIENCE[line.to].id : line.to}`, `To ${plural(group.total, `${line.to.endsWith("ki") ? AUDIENCE[line.to].en : line.to} account`)}`)}</strong>
           </p>
           {group.without.length === 0 ? (
             <p className={styles.quiet}>{t("Semuanya punya nomor HP.", "All of them have a phone number.")}</p>

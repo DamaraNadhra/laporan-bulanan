@@ -2,7 +2,9 @@ import { formatDateTime, SYDNEY } from "@/lib/time";
 
 export const NOTICE_KINDS = [
   "submitted",
+  "passed_on",
   "returned",
+  "returned_ki",
   "approved",
   "approved_admin",
   "reopened",
@@ -57,6 +59,19 @@ export const messages = {
   submitted: ({ kelompok, month, link }: About) =>
     letter(`Laporan ${month} kelompok ${kelompok} sudah dikirim dan menunggu persetujuan Anda.`, `Periksa laporan:\n${link}`),
 
+  /** To the Wakil KI it was passed to. */
+  passed_on: ({ kelompok, month, link }: About) =>
+    letter(`Penerobos meneruskan laporan ${month} kelompok ${kelompok} ke Anda sebagai Wakil KI. Laporan ini menunggu persetujuan Anda.`, `Periksa laporan:\n${link}`),
+
+  /** To the KI, when a Wakil KI sent it back. */
+  returned_ki: ({ kelompok, month, link }: About, note: string) =>
+    letter(
+      `Wakil KI mengembalikan laporan ${month} kelompok ${kelompok} ke penerobos untuk diperbaiki.`,
+      `Catatan Wakil KI:\n${noted(note)}`,
+      "Anda belum perlu melakukan apa pun. Anda dapat pesan lagi setelah laporannya dikirim.",
+      `Lihat laporan:\n${link}`,
+    ),
+
   /** `by` is who did it: `KI` or `Wakil KI`. */
   returned: ({ kelompok, month, link }: About, note: string, by = "KI") =>
     letter(`${by} minta laporan ${month} kelompok ${kelompok} diperbaiki.`, `Catatan ${by}:\n${noted(note)}`, `Perbaiki, lalu kirim lagi:\n${link}`),
@@ -82,20 +97,20 @@ export const messages = {
   /** `desa` is `Desa Timur`. */
   own_desa: ({ desa, month, link }: { desa: string; month: string; link: string }) =>
     letter(
-      `Ini PDF laporan ${desa} ${month} yang Anda minta. Isinya laporan kelompok yang sudah disetujui KI saat pesan ini dikirim.`,
+      `Ini PDF laporan ${desa} ${month} yang Anda minta. Isinya laporan kelompok yang sudah disetujui saat pesan ini dikirim.`,
       `Lihat laporan:\n${link}`,
     ),
 
   /** `period` is `Januari–Maret 2027`. */
   own_period: ({ kelompok, period, link }: { kelompok: string; period: string; link: string }) =>
     letter(
-      `Ini PDF laporan ${period} kelompok ${kelompok} yang Anda minta. Isinya laporan bulanan yang sudah disetujui KI saat pesan ini dikirim.`,
+      `Ini PDF laporan ${period} kelompok ${kelompok} yang Anda minta. Isinya laporan bulanan yang sudah disetujui saat pesan ini dikirim.`,
       `Lihat laporan:\n${link}`,
     ),
 
   own_desa_period: ({ desa, period, link }: { desa: string; period: string; link: string }) =>
     letter(
-      `Ini PDF laporan ${desa} ${period} yang Anda minta. Isinya laporan kelompok yang sudah disetujui KI saat pesan ini dikirim.`,
+      `Ini PDF laporan ${desa} ${period} yang Anda minta. Isinya laporan kelompok yang sudah disetujui saat pesan ini dikirim.`,
       `Lihat laporan:\n${link}`,
     ),
 

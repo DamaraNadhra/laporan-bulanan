@@ -12,7 +12,8 @@ import { STATE_TONE, Tag } from "@/components/ui/tag";
 import { MonthPicker } from "@/components/report/month-picker";
 import { monthChoices } from "@/components/report/report-page";
 import type { ReportView } from "@/lib/data/reports";
-import { STATE_LABEL } from "@/lib/labels";
+import { decidesNow, type Viewer } from "@/lib/permissions";
+import { STATE_LABEL, stateLabel } from "@/lib/labels";
 import { earlierReports } from "@/lib/report/compare";
 import { recentTrend } from "@/lib/report/trend";
 import { warnings } from "@/lib/report/warnings";
@@ -23,11 +24,12 @@ import { HomeLinks } from "./home-links";
 
 const RECENT = 6;
 
-/** The KI: what waits for approval first, then how the other months stand. `all` is oldest first and never empty. */
-export function KiHome({ account, all, shown, now }: { account: Account; all: ReportView[]; shown: ReportView; now: Date }) {
+/** The KI and Wakil KI: what waits for their approval first, then how the other months stand. `all` is oldest first and never empty. */
+export function KiHome({ viewer, account, all, shown, now }: { viewer: Viewer; account: Account; all: ReportView[]; shown: ReportView; now: Date }) {
   const t = useT();
-  const waiting = all.filter((r) => r.state === "submitted");
-  const others = all.filter((r) => r.state !== "submitted").toReversed().slice(0, RECENT);
+  const isWaiting = (r: ReportView) => r.state === "submitted" && decidesNow(viewer, r);
+  const waiting = all.filter(isWaiting);
+  const others = all.filter((r) => !isWaiting(r)).toReversed().slice(0, RECENT);
   const href = (r: ReportView) => routes.report(r.kelompok.slug, r.period.key);
   const first = waiting[0];
   const trend = recentTrend(all, shown.period, now, t);
@@ -43,7 +45,7 @@ export function KiHome({ account, all, shown, now }: { account: Account; all: Re
       right={<MonthPicker current={(first ?? shown).period.key} months={monthChoices(all)} />}
       account={account}
       title={title}
-      lead={first ? t("Periksa dulu sebelum laporan masuk ke desa.", "Check the report before it goes to the desa.") : t(`Laporan muncul di sini setelah dikirim penerobos. ${now < shown.period.closesAt ? deadlineText(shown.period.deadlineAt, now, t) : ""}`, `A report appears here once the penerobos has sent it. ${now < shown.period.closesAt ? deadlineText(shown.period.deadlineAt, now, t) : ""}`)}
+      lead={first ? t("Periksa dulu sebelum laporan masuk ke desa.", "Check the report before it goes to the desa.") : viewer.role === "wakil_ki" ? t("Laporan muncul di sini setelah diteruskan penerobos ke Anda.", "A report appears here once a penerobos has passed it to you.") : t(`Laporan muncul di sini setelah dikirim penerobos. ${now < shown.period.closesAt ? deadlineText(shown.period.deadlineAt, now, t) : ""}`, `A report appears here once the penerobos has sent it. ${now < shown.period.closesAt ? deadlineText(shown.period.deadlineAt, now, t) : ""}`)}
       footer={first && <ButtonLink href={href(first)}>{t(`Periksa laporan ${monthLabel(first.period, t)}`, `Check the ${monthLabel(first.period, t)} report`)}</ButtonLink>}
     >
       <div data-enter="each" className={clsx(styles.groups, styles.ki)}>
@@ -78,7 +80,7 @@ export function KiHome({ account, all, shown, now }: { account: Account; all: Re
                   <Link data-wash className={styles.month} href={href(r)}>
                     <span className={styles.rowText}>{monthLabel(r.period, t)}</span>
                     <Tag tone={STATE_TONE[r.state]}>
-                      {r.state === "draft" ? `${t(STATE_LABEL.draft)}, ${r.progress.done}/${r.progress.total}` : t(STATE_LABEL[r.state])}
+                      {r.state === "draft" ? `${t(STATE_LABEL.draft)}, ${r.progress.done}/${r.progress.total}` : t(stateLabel(r))}
                     </Tag>
                   </Link>
                 </li>

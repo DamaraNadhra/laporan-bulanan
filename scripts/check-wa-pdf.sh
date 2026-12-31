@@ -63,7 +63,7 @@ for n in 1 2 3; do
   pdfinfo "$out/whatsapp-$n.pdf" | grep -Eq "^Pages: +$([ "$n" = 3 ] && echo '[1-3]' || echo 1)$" || fail "PDF $n has the wrong number of pages"
   pdfinfo "$out/whatsapp-$n.pdf" | grep -Eq '^Page size: +84[12][0-9.]* x 59[45]' || fail "PDF $n is not A4 landscape"
   pdffonts "$out/whatsapp-$n.pdf" | grep -q Atkinson || fail "The PDF does not use our font"
-  expected=$([ "$n" = 3 ] && echo "3 dari 3 bulan disetujui KI" || echo "Disetujui KI")
+  expected=$([ "$n" = 3 ] && echo "3 dari 3 bulan sudah disetujui" || echo "Disetujui KI")
   pdftotext -layout "$out/whatsapp-$n.pdf" - | grep -q "$expected" || fail "PDF $n does not say: $expected"
   if pdftotext "$out/whatsapp-$n.pdf" - | grep -q DRAF; then fail "The PDF says DRAF"; fi
 done

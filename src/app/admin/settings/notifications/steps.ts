@@ -1,7 +1,6 @@
 import type { IconName } from "@/components/ui/icons";
 import type { Audience } from "@/lib/data/notices";
 import { both, type Text } from "@/lib/language";
-import { decidingRoles } from "@/lib/permissions";
 import type { SwitchName } from "@/lib/whatsapp/switches";
 
 export interface Line {
@@ -17,12 +16,10 @@ export interface Line {
 
 export const AUDIENCE: Record<Audience, Text> = {
   penerobos: both("Penerobos", "Penerobos"),
-  ki: decidingRoles().includes("wakil_ki") ? both("KI dan Wakil KI", "KI and Wakil KI") : both("KI", "KI"),
+  ki: both("KI", "KI"),
+  wakil_ki: both("Wakil KI", "Wakil KI"),
   admin: both("Admin", "Admin"),
 };
-
-/** The same in the list, where there is little room. */
-export const SHORT: Record<Audience, Text> = { ...AUDIENCE, ki: decidingRoles().includes("wakil_ki") ? both("KI, Wakil KI", "KI, Wakil KI") : AUDIENCE.ki };
 
 const AT_ONCE = both("Langsung", "Straight away");
 
@@ -40,23 +37,30 @@ export const STEPS: { title: Text; icon: IconName; lines: Line[] }[] = [
         sent: both("Dikirim langsung setelah penerobos mengirim laporan.", "Goes out as soon as the penerobos sends the report."),
       },
       {
+        name: "passed_on",
+        label: both("Laporan diteruskan ke Wakil KI", "Report passed to a Wakil KI"),
+        to: "wakil_ki",
+        when: AT_ONCE,
+        sent: both("Dikirim langsung setelah penerobos meneruskan laporan, hanya ke Wakil KI yang dituju.", "Goes out as soon as the penerobos passes the report on, only to that Wakil KI."),
+      },
+      {
         name: "remind_ki_waiting",
         label: both("Belum diperiksa sehari", "Not checked for a day"),
         to: "ki",
         when: both("Setelah 24 jam", "After 24 hours"),
-        sent: both("Dikirim sekali, setelah laporan menunggu 24 jam.", "Goes out once, when the report has waited 24 hours."),
+        sent: both("Dikirim sekali, setelah laporan menunggu 24 jam. Kalau sudah diteruskan, dikirim ke Wakil KI yang memegangnya.", "Goes out once, when the report has waited 24 hours. If it was passed on, it goes to the Wakil KI who has it."),
       },
       {
         name: "remind_ki_deadline",
         label: both("Belum diperiksa, hari terakhir", "Not checked, last day"),
         to: "ki",
         when: both("Pukul 09.00 hari itu", "At 09:00 that day"),
-        sent: both("Dikirim pukul 09.00 di hari batas kirim.", "Goes out at 09:00 on the day of the deadline."),
+        sent: both("Dikirim pukul 09.00 di hari batas kirim. Kalau sudah diteruskan, dikirim ke Wakil KI yang memegangnya.", "Goes out at 09:00 on the day of the deadline. If it was passed on, it goes to the Wakil KI who has it."),
       },
     ],
   },
   {
-    title: both("KI mengembalikan", "The KI sends it back"),
+    title: both("Laporan dikembalikan", "The report is sent back"),
     icon: "undo-2",
     lines: [
       {
@@ -66,10 +70,17 @@ export const STEPS: { title: Text; icon: IconName; lines: Line[] }[] = [
         when: AT_ONCE,
         sent: both("Dikirim langsung, dengan catatan KI. KI bisa memilih untuk tidak memberi tahu.", "Goes out straight away, with the KI’s note. The KI can choose not to tell them."),
       },
+      {
+        name: "returned_ki",
+        label: both("Dikembalikan oleh Wakil KI", "Sent back by a Wakil KI"),
+        to: "ki",
+        when: AT_ONCE,
+        sent: both("Dikirim langsung kalau Wakil KI yang mengembalikan, dengan catatannya.", "Goes out straight away when a Wakil KI sends it back, with his note."),
+      },
     ],
   },
   {
-    title: both("KI menyetujui", "The KI approves"),
+    title: both("Laporan disetujui", "The report is approved"),
     icon: "circle-check",
     lines: [
       {
@@ -77,21 +88,21 @@ export const STEPS: { title: Text; icon: IconName; lines: Line[] }[] = [
         label: both("Laporan disetujui, dengan PDF", "Report approved, with PDF"),
         to: "penerobos",
         when: AT_ONCE,
-        sent: both("Dikirim langsung setelah KI menyetujui, dengan PDF.", "Goes out as soon as the KI approves, with the PDF."),
+        sent: both("Dikirim langsung setelah laporan disetujui, dengan PDF.", "Goes out as soon as the report is approved, with the PDF."),
       },
       {
         name: "approved_ki",
         label: both("Laporan disetujui, dengan PDF", "Report approved, with PDF"),
         to: "ki",
         when: AT_ONCE,
-        sent: both("Dikirim langsung setelah laporan disetujui, dengan PDF.", "Goes out as soon as the report is approved, with the PDF."),
+        sent: both("Dikirim langsung setelah laporan disetujui, dengan PDF. Wakil KI yang memegang laporan juga dapat.", "Goes out as soon as the report is approved, with the PDF. The Wakil KI who had the report gets it too."),
       },
       {
         name: "approved_admin",
         label: both("Laporan untuk diperiksa admin", "Report for admin to check"),
         to: "admin",
         when: AT_ONCE,
-        sent: both("Dikirim langsung setelah KI menyetujui.", "Goes out as soon as the KI approves."),
+        sent: both("Dikirim langsung setelah laporan disetujui.", "Goes out as soon as the report is approved."),
       },
     ],
   },

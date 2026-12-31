@@ -3,6 +3,7 @@ import type { ReactNode } from "react";
 import { ALWAYS_INDONESIAN, DRAFT_MARK, NO_POINTS } from "@/lib/labels";
 import { Icon, type IconName } from "@/components/ui/icons";
 import { Logo } from "@/components/ui/logo";
+import type { LabelledPoint } from "@/lib/report/merged-points";
 import { FitPage } from "./fit-page";
 import styles from "./paper.module.css";
 
@@ -110,13 +111,19 @@ export function Remark({ children }: { children: ReactNode }) {
 }
 
 /** A bullet item: its points, "Belum ada." when there are none, or "Belum diisi". */
-export function Points({ item }: { item: { none: boolean; points: string[] } }) {
-  if (item.none) return <p>{NO_POINTS.id}.</p>;
-  if (item.points.length === 0) return <Missing />;
+/** `added` is what the desa added to them, each with a label that says so. */
+export function Points({ item, added = [] }: { item: { none: boolean; points: string[] }; added?: LabelledPoint[] }) {
+  if (added.length === 0 && item.none) return <p>{NO_POINTS.id}.</p>;
+  if (added.length + item.points.length === 0) return <Missing />;
   return (
     <ul className={styles.points}>
       {item.points.map((point, i) => (
         <li key={i}>{point}</li>
+      ))}
+      {added.map((a, i) => (
+        <li key={`added ${i}`}>
+          {a.text} <strong>({a.label})</strong>
+        </li>
       ))}
     </ul>
   );

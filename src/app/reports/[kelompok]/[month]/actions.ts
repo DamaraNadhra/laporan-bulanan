@@ -16,13 +16,14 @@ const revision = z.number().int();
 const input = z.discriminatedUnion("type", [
   z.object({ type: z.literal("submit"), revision }),
   z.object({ type: z.literal("pull_back") }),
+  z.object({ type: z.literal("pass_on"), to: z.number().int() }),
   z.object({ type: z.literal("approve"), revision, signature: signatureSchema }),
   z.object({ type: z.literal("return"), revision, note: z.string().max(500), notify: z.boolean().optional() }),
 ]);
 
 export type PageAction = z.infer<typeof input>;
 
-/** Send, "Perbaiki", approve and return. Opening a locked report again belongs to admin. */
+/** Send, "Perbaiki", pass on to a Wakil KI, approve and return. Opening a locked report again belongs to admin. */
 export async function changeReportAction(kelompok: string, month: string, action: PageAction): Promise<{ error: Text | null }> {
   const viewer = await requireViewer({ returnTo: routes.report(kelompok, month) });
   try {

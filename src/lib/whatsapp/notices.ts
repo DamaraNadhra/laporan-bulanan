@@ -3,7 +3,6 @@ import { listOpenPeriods } from "@/lib/data/periods";
 import { kelompok, messageOutbox, periods, reportEvents, reports, users, type Kelompok, type ReportEvent, type UserRole } from "@/lib/db/schema";
 import type { Db } from "@/lib/db/types";
 import { ROLE_LABEL } from "@/lib/labels";
-import { decidingRoles } from "@/lib/permissions";
 import { routes } from "@/lib/routes";
 import { getSettings, type Settings } from "@/lib/settings";
 import { monthKey, monthLabel, SYDNEY, type Month } from "@/lib/time";
@@ -32,14 +31,14 @@ interface Person {
   phone: string;
 }
 
-/** Accounts in use with a number: admin's, or those with one of these roles in a kelompok. Two accounts with one number get one message. */
-export async function recipients(db: Db, who: "admin" | { kelompokId: number; roles: UserRole[] }): Promise<Person[]> {
+/** Accounts in use with a number: admin's, those with one of these roles in a kelompok, or one account. Two accounts with one number get one message. */
+export async function recipients(db: Db, who: "admin" | { kelompokId: number; roles: UserRole[] } | { userId: number }): Promise<Person[]> {
   const rows = await db
     .select({ id: users.id, phone: users.phone })
     .from(users)
     .where(
       and(
-        who === "admin" ? eq(users.level, "admin") : and(eq(users.kelompokId, who.kelompokId), inArray(users.role, who.roles)),
+        who === "admin" ? eq(users.level, "admin") : "userId" in who ? eq(users.id, who.userId) : and(eq(users.kelompokId, who.kelompokId), inArray(users.role, who.roles)),
         eq(users.active, true),
         isNull(users.blockedAt),
         isNotNull(users.phone),
@@ -48,6 +47,10 @@ export async function recipients(db: Db, who: "admin" | { kelompokId: number; ro
     .orderBy(asc(users.id));
   return rows.filter((r, i) => rows.findIndex((other) => other.phone === r.phone) === i) as Person[];
 }
+
+/** Who has to decide about a waiting report: the KI, or the Wakil KI it was passed to. */
+const whoHasIt = (db: Db, report: { kelompokId: number; passedTo: number | null }) =>
+  recipients(db, report.passedTo === null ? { kelompokId: report.kelompokId, roles: ["ki"] } : { userId: report.passedTo });
 
 /** Whether this number already has a PDF of an earlier version of the report, or may have it. */
 async function hasEarlierPdf(db: Db, reportId: number, phone: string) {
@@ -138,7 +141,7 @@ export async function queueReportNotice(tx: Db, event: ReportEvent, { notify = t
   const notice = { about: `event-${event.id}`, sendAfter, reportId: report.id, periodId: period.id };
   const chosen = await getSettings(tx);
   const penerobos = { kelompokId: report.kelompokId, roles: ["penerobos" as const] };
-  const ki = { kelompokId: report.kelompokId, roles: decidingRoles() };
+  const ki = { kelompokId: report.kelompokId, roles: ["ki" as const] };
   const [actor] = await tx.select({ role: users.role }).from(users).where(eq(users.id, event.actorId));
   const by = ROLE_LABEL[actor?.role === "wakil_ki" ? "wakil_ki" : "ki"].id;
   if (event.type === "approved") {
@@ -149,7 +152,7 @@ export async function queueReportNotice(tx: Db, event: ReportEvent, { notify = t
       chosen,
       [
         { name: "approved_penerobos", people: await recipients(tx, penerobos), notice: { ...notice, kind: "approved" }, body: withPdf },
-        { name: "approved_ki", people: await recipients(tx, ki), notice: { ...notice, kind: "approved" }, body: withPdf },
+        { name: "approved_ki", people: [...(await recipients(tx, ki)), ...(report.passedTo === null ? [] : await whoHasIt(tx, report))], notice: { ...notice, kind: "approved" }, body: withPdf },
         {
           name: "approved_admin",
           people: await recipients(tx, "admin"),
@@ -163,11 +166,16 @@ export async function queueReportNotice(tx: Db, event: ReportEvent, { notify = t
   }
   const body = {
     submitted: () => messages.submitted(topic),
+    passed_on: () => messages.passed_on(topic),
     returned: () => messages.returned(topic, event.note ?? "", by),
     reopened: () => messages.reopened(topic, event.note),
   }[event.type];
-  const people = await recipients(tx, event.type === "submitted" ? ki : penerobos);
+  const people = event.type === "submitted" || event.type === "passed_on" ? await whoHasIt(tx, report) : await recipients(tx, penerobos);
   await queueGroups(tx, chosen, [{ name: event.type, people, notice: { ...notice, kind: event.type }, body }], event.createdAt, notify);
+  if (event.type === "returned" && actor?.role === "wakil_ki") {
+    const toKi: Group = { name: "returned_ki", people: await recipients(tx, ki), notice: { ...notice, kind: "returned_ki" }, body: () => messages.returned_ki(topic, event.note ?? "") };
+    await queueGroups(tx, chosen, [toKi], event.createdAt);
+  }
 }
 
 /** Queues every reminder that has fallen due. A reminder missed because the app was down goes out later the same day, not after. The same holds for the system lock: none are made while it is on. */
@@ -208,7 +216,7 @@ async function remindPenerobos(db: Db, chosen: Settings, now: Date) {
         if (days === COPY_KI_DAYS_BEFORE) {
           groups.push({
             name: "remind_ki_copy",
-            people: await recipients(db, { kelompokId: k.id, roles: decidingRoles() }),
+            people: await recipients(db, { kelompokId: k.id, roles: ["ki"] }),
             notice: { ...notice, kind: "remind_ki_copy" },
             body: () => messages.remind_ki_copy(about(k, period), period.deadlineAt),
           });
@@ -233,7 +241,7 @@ async function remindKi(db: Db, chosen: Settings, now: Date) {
       .where(eq(reportEvents.reportId, report.id))
       .orderBy(desc(reportEvents.id))
       .limit(1);
-    if (event?.type !== "submitted") continue;
+    if (event?.type !== "submitted" && event?.type !== "passed_on") continue;
 
     const onDeadline = reminderTime(period.deadlineAt, 0, k.timezone);
     const afterWaiting = nextSendTime(new Date(event.createdAt.getTime() + KI_WAIT_HOURS * 3_600_000), k.timezone);
@@ -251,7 +259,7 @@ async function remindKi(db: Db, chosen: Settings, now: Date) {
         .where(
           and(
             eq(messageOutbox.reportId, report.id),
-            inArray(messageOutbox.kind, ["submitted", "remind_ki_deadline", "remind_ki_waiting"]),
+            inArray(messageOutbox.kind, ["submitted", "passed_on", "remind_ki_deadline", "remind_ki_waiting"]),
             // One that is switched off told the KI nothing.
             or(isNull(messageOutbox.lastError), ne(messageOutbox.lastError, "muted" satisfies OutboxNote)),
           ),
@@ -260,7 +268,7 @@ async function remindKi(db: Db, chosen: Settings, now: Date) {
         (m) => m.key.includes(`:event-${event.id}:`) && dayKey(m.sendAfter, k.timezone) === dayKey(at, k.timezone),
       );
       if (sameDay) continue;
-      const people = await recipients(db, { kelompokId: k.id, roles: decidingRoles() });
+      const people = await whoHasIt(db, report);
       const notice = { kind, about: `event-${event.id}`, sendAfter: at, reportId: report.id, periodId: period.id };
       await queueGroups(db, chosen, [{ name: kind, people, notice, body: () => body }], now);
     }

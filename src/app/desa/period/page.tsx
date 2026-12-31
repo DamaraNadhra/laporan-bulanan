@@ -22,7 +22,7 @@ export default async function DesaPeriodsPage({ searchParams }: PageProps<"/desa
       right={<span className="phone-only">{desa.name}</span>}
       account={await getAccount(getDb(), viewer)}
       title={t("Pilih periode laporan desa", "Choose a period for the desa report")}
-      lead={t("Beberapa bulan dari semua kelompok digabung jadi satu laporan, dari laporan yang sudah disetujui KI.", "Several months of every kelompok together in one report, made from reports the KI has approved.")}
+      lead={t("Beberapa bulan dari semua kelompok digabung jadi satu laporan, dari laporan yang sudah disetujui.", "Several months of every kelompok together in one report, made from approved reports.")}
     >
       {choice.months.length > 0 ? <PeriodChoices choice={choice} /> : <p>{t("Belum ada bulan yang dibuka.", "No month is open yet.")}</p>}
     </AppShell>

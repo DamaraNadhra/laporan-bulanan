@@ -122,7 +122,7 @@ function Reopen({ period, now }: { period: AdminPeriod; now: Date }) {
     <section>
       <h2 className={styles.heading}>{t("Buka lagi untuk semua kelompok", "Reopen for every kelompok")}</h2>
       <p className={styles.intro}>
-        {t("Kelompok yang belum mengirim bisa mengisi lagi. Laporan yang sudah disetujui KI tetap terkunci. Untuk satu kelompok saja, ketuk namanya di daftar.", "Kelompok that have not sent their report can fill it in again. Reports the KI has approved stay locked. For one kelompok only, tap its name in the list.")}
+        {t("Kelompok yang belum mengirim bisa mengisi lagi. Laporan yang sudah disetujui tetap terkunci. Untuk satu kelompok saja, ketuk namanya di daftar.", "Kelompok that have not sent their report can fill it in again. Approved reports stay locked. For one kelompok only, tap its name in the list.")}
       </p>
       <ActionForm
         action={reopenMonthAction.bind(null, period.key)}

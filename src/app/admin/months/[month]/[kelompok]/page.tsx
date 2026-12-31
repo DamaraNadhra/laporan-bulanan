@@ -15,7 +15,7 @@ import { EVENT_TEXT } from "@/lib/data/history";
 import { listAccounts } from "@/lib/data/accounts";
 import { getReport, listReportEvents, type ReportView } from "@/lib/data/reports";
 import { getDb } from "@/lib/db/client";
-import { STATE_LABEL } from "@/lib/labels";
+import { stateLabel } from "@/lib/labels";
 import { routes } from "@/lib/routes";
 import { formatDateTime, parseMonthKey, monthLabel } from "@/lib/time";
 import { whyNotTold } from "@/lib/whatsapp/review-link";
@@ -67,7 +67,7 @@ export default async function AdminReportPage({ params }: PageProps<"/admin/mont
       back={routes.admin.month(report.period.key)}
       account={await getAccount(db, viewer)}
       title={t(`Laporan ${report.kelompok.name}`, `${report.kelompok.name} report`)}
-      lead={`${report.late && report.state !== "closed" ? t("Terlambat. ", "Late. ") : ""}${t(STATE_LABEL[report.state])}.`}
+      lead={`${report.late && report.state !== "closed" ? t("Terlambat. ", "Late. ") : ""}${t(stateLabel(report))}.`}
       hero={<ProgressDots id={`${report.kelompok.slug} ${report.period.key}`} progress={report.progress} />}
     >
       <div className={styles.columns}>

@@ -9,8 +9,8 @@ import type { DesaMonth, DesaRow } from "@/lib/data/desa";
 import { boardGroups, boardStatus } from "@/lib/report/board";
 import { sensusTotal } from "@/lib/report/calc";
 import { formatFigure } from "@/lib/report/compare";
-import { coverage, hasExtra, rowSource, totalSource, type CellSource } from "@/lib/report/desa-cells";
-import { EXTRA_ITEM, type ReportFigures } from "@/lib/report/types";
+import { coverage, hasExtra, hasOwnExtra, rowSource, totalSource, type CellSource } from "@/lib/report/desa-cells";
+import type { ReportFigures } from "@/lib/report/types";
 import { routes } from "@/lib/routes";
 import { EXTRA, FIGURES, HADIR, INFAQ, ITEMS, SENSUS, SENSUS_GROUPS, type FigureLine, type ItemLines, type Line } from "./board-lines";
 import { compareFigures } from "./compare";
@@ -92,12 +92,14 @@ function DetailLine({ line, source, icon }: { line: Line; source: CellSource; ic
 
 /** The rest of the sheet for one kelompok, or for the desa. Also what the board of a desktop opens beside it. `figures` has the points themselves. */
 export function Details({ source, items, figures, status, children }: { source: CellSource; items: ItemLines[]; figures?: ReportFigures; status?: ReactNode; children: ReactNode }) {
+  const t = useT();
   return (
     <div className={styles.details}>
       {status}
       <div className={styles.items}>
         {items.map(({ item, lines }) => {
           const points = item === "absensi" || item === "infaq" || item === "sensus" ? [] : (figures?.[item].points ?? []);
+          const added = figures ? source.added.filter((a) => a.section === item) : [];
           return (
             <div key={item} className={styles.item}>
               <dl>
@@ -105,10 +107,15 @@ export function Details({ source, items, figures, status, children }: { source: 
                   <DetailLine key={line.label.id} line={line} source={source} icon={i === 0 && <Icon name={ITEM_ICON[item]} size={18} />} />
                 ))}
               </dl>
-              {points.length > 0 && (
+              {points.length + added.length > 0 && (
                 <ul className={styles.points}>
                   {points.map((point, i) => (
                     <li key={i}>{point}</li>
+                  ))}
+                  {added.map((a) => (
+                    <li key={`added ${a.id}`}>
+                      {a.text} <strong>({t("tambahan desa", "added by the desa")})</strong>
+                    </li>
                   ))}
                 </ul>
               )}
@@ -162,7 +169,6 @@ export function DesaList({ data, now, report }: { data: DesaMonth; now: Date; re
   const { rows, approved, period } = data;
   const total = totalSource(data, t);
   const items = hasExtra(data) ? [...ITEMS, EXTRA] : ITEMS;
-  const ownItems = (f: ReportFigures) => (f[EXTRA_ITEM].points.length ? items : ITEMS);
   const comparable = approved > 1;
   const most = Math.max(1, ...rows.map((r) => (r.figures && sensusTotal(r.figures)) ?? 0));
   const desa = (
@@ -222,7 +228,7 @@ export function DesaList({ data, now, report }: { data: DesaMonth; now: Date; re
                 ))}
                 <Chevron />
               </summary>
-              <Details source={source} items={ownItems(figures)} figures={figures} status={<p className={styles.note}>{boardStatus(own, now, t).text}</p>}>
+              <Details source={source} items={hasOwnExtra(row) ? items : ITEMS} figures={figures} status={<p className={styles.note}>{boardStatus(own, now, t).text}</p>}>
                 <ButtonLink tone="outline" href={routes.sheet(kelompok.slug, period.key)}>
                   {t(`Buka laporan ${kelompok.name}`, `Open the ${kelompok.name} report`)}
                 </ButtonLink>

@@ -10,7 +10,7 @@ import { LanguageButton } from "@/components/ui/language-button";
 import { Logo } from "@/components/ui/logo";
 import type { MenuMonth, SideMenuData } from "@/lib/data/side-menu";
 import type { Translate } from "@/lib/language";
-import { STATE_LABEL } from "@/lib/labels";
+import { stateLabel } from "@/lib/labels";
 import type { ReportState } from "@/lib/report/state";
 import { routes } from "@/lib/routes";
 import { monthName, parseMonthKey } from "@/lib/time";
@@ -105,12 +105,12 @@ function Months({ menu, months, path }: { menu: Exclude<SideMenuData, { kind: "a
     <nav className={styles.group} aria-label={t("Bulan", "Months")}>
       <h2 className={styles.year}>{year}</h2>
       <ul>
-        {listed.map(({ key, state, arrived }) => (
+        {listed.map(({ key, state, passedTo = null, arrived }) => (
           <li key={key}>
             <Link className={clsx(styles.link, key === shown && styles.here)} href={href(key)} aria-current={key === shown ? "page" : undefined} data-nav={shown && key < shown ? "back" : "forward"}>
               <Icon name={(state && STATE_ICON[state]) ?? (menu.kind === "desa" && arrived === menu.total ? "check" : "calendar")} size={20} />
               <span className={styles.name}>{monthName(parseMonthKey(key)?.month ?? 1, t)}</span>
-              {state && <span className="unseen">{t(STATE_LABEL[state])}</span>}
+              {state && <span className="unseen">{t(stateLabel({ state, passedTo }))}</span>}
               {menu.kind === "desa" && (
                 <span className={styles.end}>
                   {arrived}/{menu.total}

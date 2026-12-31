@@ -167,6 +167,7 @@ export async function seedIfEmpty(db: Db, now = new Date()): Promise<boolean> {
     const ref = { kelompokId: t.id, month };
     await saveReport(db, t.penerobos, ref, report, at);
     const sent = await changeReport(db, t.penerobos, ref, { type: "submit" }, { now: at });
+    if (ki === "wakil approves" && t.wakil) await changeReport(db, t.penerobos, ref, { type: "pass_on", to: t.wakil.id }, { now: at });
     if (ki === "approves" || ki === "wakil approves") await changeReport(db, (ki === "wakil approves" && t.wakil) || t.ki, ref, { type: "approve", revision: sent.revision, signature: exampleSignature(t.id) }, { now: at });
     else if (ki !== "waits") await changeReport(db, t.ki, ref, { type: "return", revision: sent.revision, note: ki.note }, { now: at });
   };

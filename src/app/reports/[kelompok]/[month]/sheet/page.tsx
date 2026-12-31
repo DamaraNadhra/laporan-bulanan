@@ -13,7 +13,7 @@ import { chosenDesa, openDesa } from "@/lib/data/desa-list";
 import { listKelompokReports } from "@/lib/data/reports";
 import type { SheetView } from "@/lib/data/sheet";
 import { getDb } from "@/lib/db/client";
-import { STATE_LABEL } from "@/lib/labels";
+import { stateLabel } from "@/lib/labels";
 import { PDF_FAILED } from "@/lib/pdf-response";
 import { canViewDesa } from "@/lib/permissions";
 import { routes } from "@/lib/routes";
@@ -59,7 +59,7 @@ export default async function SheetPage({ params, searchParams }: PageProps<"/re
       <AppShell
         {...shell}
         title={t(`Laporan ${name} belum bisa dibuka`, `The ${name} report cannot be opened yet`)}
-        lead={`${t(STATE_LABEL[report.state])}. ${t("Isinya bisa dilihat desa setelah KI menyetujui.", "The desa can see it once the KI has approved.")}`}
+        lead={`${t(stateLabel(report))}. ${t("Isinya bisa dilihat desa setelah disetujui.", "The desa can see it once it is approved.")}`}
         footer={<ButtonLink href={board ?? routes.home}>{t("Ke papan desa", "To the desa board")}</ButtonLink>}
       >
         <p>{t(`${report.progress.done} dari ${report.progress.total} bagian sudah diisi.`, `${report.progress.done} of ${report.progress.total} parts are filled in.`)}</p>

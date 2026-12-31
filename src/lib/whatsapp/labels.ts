@@ -7,7 +7,9 @@ import type { SwitchName } from "./switches";
 
 export const KIND_LABEL: Record<NoticeKind, Text> = {
   submitted: both("Laporan menunggu KI", "Report waiting for the KI"),
+  passed_on: both("Laporan diteruskan ke Wakil KI", "Report passed to a Wakil KI"),
   returned: both("Laporan dikembalikan", "Report sent back"),
+  returned_ki: both("Laporan dikembalikan Wakil KI, untuk KI", "Report sent back by a Wakil KI, for the KI"),
   approved: both("Laporan disetujui, dengan PDF", "Report approved, with PDF"),
   approved_admin: both("Laporan disetujui, untuk diperiksa admin", "Report approved, for admin to check"),
   reopened: both("Laporan dibuka lagi", "Report reopened"),
@@ -29,7 +31,9 @@ export const SWITCH_LABEL: Record<SwitchName, Text> = {
   submitted: both("Laporan menunggu disetujui", "Report waiting for approval"),
   remind_ki_waiting: both("Belum diperiksa sehari", "Not checked for a day"),
   remind_ki_deadline: both("Belum diperiksa, hari terakhir", "Not checked, last day"),
+  passed_on: both("Laporan diteruskan ke Wakil KI", "Report passed to a Wakil KI"),
   returned: both("Laporan dikembalikan", "Report sent back"),
+  returned_ki: both("Laporan dikembalikan Wakil KI, untuk KI", "Report sent back by a Wakil KI, for the KI"),
   approved_penerobos: both("Laporan disetujui, untuk penerobos", "Report approved, for the penerobos"),
   approved_ki: both("Laporan disetujui, untuk KI", "Report approved, for the KI"),
   approved_admin: both("Laporan disetujui, untuk admin", "Report approved, for admin"),

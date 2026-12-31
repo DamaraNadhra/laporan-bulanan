@@ -91,9 +91,9 @@ const STARTING: Record<string, { question: string; answer: string }> = {
     answer: "Press the flag button at the top right. It shows the language you are using now: ID for Indonesian, EN for English. What you are typing is not lost.\n\nYour choice is remembered with your account, also on other devices. The report, its PDF and WhatsApp messages stay in Indonesian.",
   },
   // Apa tugas penerobos, KI, Wakil KI, KU, dan PKU?
-  "cad28f5201d6c19a": {
+  "69c0fe44f53e1791": {
     question: "What do the penerobos, KI, Wakil KI, KU and PKU do?",
-    answer: "In a kelompok:\nThe penerobos fills in the report and sends it to the KI.\nThe KU, the PKU and the pengurus help to fill it in, but do not send it.\nThe KI and the Wakil KI check the report, then approve it with a signature or send it back. One of them is enough. Whoever decides first settles it, and that name stands under the signature.\n\nIn a desa, every account sees the same: the desa board, the approved reports and the notulen.",
+    answer: "In a kelompok:\nThe penerobos fills in the report and sends it to the KI.\nThe KU, the PKU and the pengurus help to fill it in, but do not send it.\nThe KI checks the report, then approves it with a signature or sends it back.\nThe Wakil KI does this when the KI is not available, once a penerobos has passed that report to him. The KI can still decide. Whoever decides first settles it, and that name stands under the signature.\n\nIn a desa, every account sees the same: the desa board, the approved reports and the notulen.",
   },
 };
 

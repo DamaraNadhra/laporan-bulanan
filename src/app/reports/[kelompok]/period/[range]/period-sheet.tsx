@@ -50,7 +50,7 @@ export function PeriodSheet({ period }: { period: KelompokPeriod }) {
         <>
           <span>
             <Icon name="stamp" size="1.25em" />
-            {monthCoverage(range, period)} disetujui KI
+            {monthCoverage(range, period)} sudah disetujui
           </span>
           <span>Absensi dan infaq dihitung dari persentase</span>
         </>

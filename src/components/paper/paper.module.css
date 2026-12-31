@@ -201,6 +201,10 @@
   padding-left: 1.15em;
 }
 
+.points strong {
+  color: var(--deep);
+}
+
 .points li::before {
   content: "";
   position: absolute;

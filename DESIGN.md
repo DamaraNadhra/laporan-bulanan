@@ -94,7 +94,7 @@ Below 1100px, on a phone and an upright tablet, the board is `DesaList`: the kel
 
 This takes the place of `KelompokBars` below the board, so no figure stands there twice. Below 360px a name stands above its figures. What a figure is called and how it is written is in `board-lines.ts`, for the sheet and the list alike.
 
-The desa report has two forms. `DesaSheet` is the whole desa on one page: people, kelancaran, and the points of all kelompok in one list, each ending in where it is from. `DesaReport` has a page for every item. Its `DesaTable` puts kelompok below each other with the total in green; without room for the columns, each kelompok becomes a block with a label at every figure. "Laporan lainnya" is on all of these only when an approved report has it.
+The desa report has two forms. `DesaSheet` is the whole desa on one page: people, kelancaran, and the points of all kelompok in one list, each ending in where it is from. `DesaReport` has a page for every item. Its `DesaTable` puts kelompok below each other with the total in green; without room for the columns, each kelompok becomes a block with a label at every figure. "Laporan lainnya" is on all of these only when an approved report has it, or the desa added it. A point the desa added stands after the others, marked "tambahan desa", with a line below that says it is not part of what was approved.
 
 ## Filling in a report
 

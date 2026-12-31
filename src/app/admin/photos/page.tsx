@@ -23,7 +23,7 @@ const REASON = {
 const note = (p: ReviewPhoto, held: boolean, t: Translate) =>
   [
     held && p.reason && `${t(REASON[p.reason])}.`,
-    p.waitsForKi && t("Laporannya sudah disetujui KI tanpa foto ini. Foto baru masuk kalau laporan dibuka lagi dan disetujui lagi.", "The KI already approved the report without this photo. It only joins the report once that is reopened and approved again."),
+    p.waitsForKi && t("Laporannya sudah disetujui tanpa foto ini. Foto baru masuk kalau laporan dibuka lagi dan disetujui lagi.", "The report was approved without this photo. It only joins the report once that is reopened and approved again."),
   ]
     .filter(Boolean)
     .join(" ") || null;

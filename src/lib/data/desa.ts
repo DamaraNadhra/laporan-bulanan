@@ -5,6 +5,7 @@ import { desaTotals, type DesaTotals } from "@/lib/report/calc";
 import type { ReportFigures } from "@/lib/report/types";
 import { getSettings } from "@/lib/settings";
 import { addMonths, compareMonths, monthLabel, monthName, parseMonthKey, type Month } from "@/lib/time";
+import { additionsOf, type Addition } from "./desa-additions";
 import { openDesa } from "./desa-list";
 import { listKelompok } from "./kelompok";
 import { getPeriod, type PeriodInfo } from "./periods";
@@ -22,6 +23,8 @@ export interface DesaRow {
   figures: ReportFigures | null;
   lastMonth: ReportFigures | null;
   lastYear: ReportFigures | null;
+  /** What the desa added after the approval. Not in `figures`, because the kelompok did not write it. */
+  additions: Addition[];
 }
 
 /** An earlier month to compare the desa total with. */
@@ -67,9 +70,11 @@ export async function getDesaMonth(db: Db, viewer: Viewer, month: Month, now = n
   };
   const [before, yearBefore] = [await earlier(1), await earlier(12)];
 
+  const additions = await additionsOf(db, viewer, reports.flatMap((r) => (r.id !== null && approvedFigures(r) ? [r.id] : [])));
+
   const rows = reports.map((report): DesaRow => {
     const same = (list: ReportView[]) => approvedFigures(list.find((r) => r.kelompok.id === report.kelompok.id));
-    return { report, figures: approvedFigures(report), lastMonth: same(before), lastYear: same(yearBefore) };
+    return { report, figures: approvedFigures(report), lastMonth: same(before), lastYear: same(yearBefore), additions: additions.get(report.id ?? 0) ?? [] };
   });
   const counted = rows.filter((r) => r.figures !== null);
   const compare = (key: "lastMonth" | "lastYear", label: string): EarlierTotals | null => {

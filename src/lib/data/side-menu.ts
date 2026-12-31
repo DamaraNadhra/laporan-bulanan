@@ -3,7 +3,7 @@ import { kelompok, periods, reports } from "@/lib/db/schema";
 import type { Db } from "@/lib/db/types";
 import { ROLE_LABEL } from "@/lib/labels";
 import { both, type Text } from "@/lib/language";
-import { decides, kelompokScope, type Viewer } from "@/lib/permissions";
+import { decides, decidesNow, kelompokScope, type Viewer } from "@/lib/permissions";
 import { reportToShow } from "@/lib/report/overview";
 import type { ReportState } from "@/lib/report/state";
 import { monthKey } from "@/lib/time";
@@ -19,6 +19,7 @@ export interface MenuMonth {
   key: string;
   /** Of a kelompok's own report. */
   state?: ReportState;
+  passedTo?: number | null;
   /** How many reports of the desa are approved. */
   arrived?: number;
 }
@@ -48,7 +49,7 @@ export async function getSideMenu(db: Db, viewer: Viewer, now = new Date()): Pro
     const { name, slug } = await getKelompok(db, viewer, { id: viewer.kelompokId });
     const all = await listKelompokReports(db, viewer, viewer.kelompokId, now);
     const isKi = decides(viewer);
-    const waiting = all.filter((r) => r.state === "submitted");
+    const waiting = all.filter((r) => r.state === "submitted" && decidesNow(viewer, r));
     return {
       kind: "kelompok",
       place: name,
@@ -57,7 +58,7 @@ export async function getSideMenu(db: Db, viewer: Viewer, now = new Date()): Pro
       isKi,
       waiting: isKi ? waiting.length : 0,
       current: ((isKi && waiting[0]) || reportToShow(all, now))?.period.key ?? null,
-      months: all.map((r) => ({ key: r.period.key, state: r.state })),
+      months: all.map((r) => ({ key: r.period.key, state: r.state, passedTo: r.passedTo })),
     };
   }
   const current = (await currentPeriod(db, now))?.key ?? null;
