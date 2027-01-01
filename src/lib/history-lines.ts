@@ -21,6 +21,8 @@ export const LINES = {
   "mengubah bulan pertama menjadi {}": "changed the first month to {}",
   "menyalakan pengiriman WhatsApp": "turned on sending by WhatsApp",
   "mematikan pengiriman WhatsApp": "turned off sending by WhatsApp",
+  "menyalakan notifikasi WhatsApp": "turned on WhatsApp notifications",
+  "mematikan notifikasi WhatsApp": "turned off WhatsApp notifications",
   "menyalakan pesan “{}”": "turned on the message “{}”",
   "mematikan pesan “{}”": "turned off the message “{}”",
   "menyalakan bot WhatsApp": "turned on the WhatsApp bot",

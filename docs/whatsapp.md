@@ -8,25 +8,25 @@ Aplikasi mengirim tautan, PDF laporan, dan pengingat dari satu nomor WhatsApp. P
 
 ### Menyambungkan nomor
 
-1. Masuk sebagai admin, buka **/admin/whatsapp**, lalu tekan **Sambungkan nomor**.
+1. Masuk sebagai admin, buka **WhatsApp**, **Nomor**, lalu tekan **Sambungkan nomor**.
 2. Di HP dengan nomor khusus itu, buka WhatsApp, **Perangkat tertaut**, **Tautkan perangkat**.
 3. Pindai kode di layar. Kodenya berganti sendiri. Kalau terlambat, tekan **Sambungkan lagi**.
 4. HP itu harus tetap aktif. Buka WhatsApp di sana paling tidak dua minggu sekali.
 
-### Menyalakan pengiriman
+### Menyalakan notifikasi
 
 1. Isi nomor HP di akun penerobos, KI, Wakil KI, dan admin. Yang belum punya nomor disebut di halaman Notifikasi.
-2. Buka **Pengaturan**, **Atur notifikasi**, lalu nyalakan **Pengiriman WhatsApp**.
-3. Kirim **pesan uji** ke nomor Anda sendiri.
+2. Buka **WhatsApp**, **Notifikasi**, lalu tekan **Nyalakan notifikasi**. Aplikasi menyebut dulu berapa orang yang akan menerima pesan.
+3. Kirim **Pesan uji** ke nomor Anda sendiri. Selama notifikasi mati, pesan uji juga hanya dicatat.
 
-Selama pengiriman mati, pesan hanya dicatat. Pesan yang tercatat sebelum dinyalakan tidak dikirim belakangan.
+Selama notifikasi mati, pesan hanya dicatat. Pesan yang tercatat sebelum dinyalakan tidak dikirim belakangan.
 
 ### Memilih pesan
 
-Di **Pengaturan**, **Atur notifikasi** ada satu sakelar untuk tiap pesan. Semuanya menyala sampai admin mematikannya.
+Di **WhatsApp**, **Notifikasi** ada satu sakelar untuk tiap pesan. Semuanya menyala sampai admin mematikannya.
 
 - Pesan yang dimatikan tetap dicatat, dengan alasannya, dan tidak dikirim belakangan.
-- **Pengiriman WhatsApp** di atas menang dari semuanya. Selama itu mati, tidak ada pesan yang keluar, juga kode kata sandi.
+- **Nyalakan notifikasi** di atas menang dari semuanya. Selama notifikasi mati, tidak ada pesan yang keluar, juga kode kata sandi.
 - Kode kata sandi dan kabarnya tidak punya sakelar sendiri, karena orangnya memintanya atau harus tahu.
 - Di **Buka lagi** (admin) dan **Kembalikan** (KI) ada sakelar **Beri tahu penerobos lewat WhatsApp** untuk satu kali itu saja.
 
@@ -60,15 +60,15 @@ Pengingat keluar pukul 09.00 waktu setempat. Tidak ada pesan antara pukul 20.00 
 
 ### Bot yang menjawab pertanyaan
 
-Bot menjawab lewat nomor yang sama: siapa yang sudah kirim laporan, sampai mana sebuah laporan, dan PDF laporan yang sudah disetujui. Isi laporan tidak pernah dijawab. Bot tidak bergantung pada **Pengiriman WhatsApp**: salah satunya bisa menyala sendiri.
+Bot menjawab lewat nomor yang sama: siapa yang sudah kirim laporan, sampai mana sebuah laporan, dan PDF laporan yang sudah disetujui. Isi laporan tidak pernah dijawab. Bot tidak bergantung pada notifikasi: salah satunya bisa menyala sendiri.
 
 Menyalakannya, sebaiknya dengan satu grup uji dulu:
 
-Nyalakan pertama kali saat HP dengan nomor itu ada di dekat Anda. Kalau setelah itu **/admin/whatsapp** tidak tersambung lagi, pindai kodenya sekali lagi.
+Nyalakan pertama kali saat HP dengan nomor itu ada di dekat Anda. Kalau setelah itu nomornya tidak tersambung lagi di halaman **WhatsApp**, pindai kodenya sekali lagi.
 
 1. Minta pengelola server memasang kunci AI dengan batas biaya (bagian Inggris, **The bot**).
 2. Dari HP, masukkan nomor pengirim ke grup.
-3. Buka **Pengaturan**, bagian **Bot WhatsApp**, lalu nyalakan **Bot WhatsApp**. WhatsApp tersambung ulang, paling lama semenit.
+3. Buka **WhatsApp**, **Bot**, lalu nyalakan **Bot WhatsApp**. WhatsApp tersambung ulang, paling lama semenit.
 4. Nyalakan grupnya. Kalau belum ada di daftar, tekan **Perbarui daftar grup**.
 5. Tandai nomor itu di grup, misalnya: "@nomor siapa yang sudah kirim laporan bulan ini?"
 
@@ -98,11 +98,11 @@ Nyalakan pertama kali saat HP dengan nomor itu ada di dekat Anda. Kalau setelah 
 - Yang tidak mendapat kode: akun tanpa nomor HP, akun yang diblokir atau dikeluarkan, dan akun admin. Buatkan kata sandi baru di **Akun**. Kata sandi admin diatur ulang oleh admin lain atau di server.
 - Batasnya untuk satu nomor: 3 kode per jam dan 6 per hari. Untuk seluruh aplikasi: 20 per jam dan 60 per hari. Kalau batas ini tercapai, layarnya tidak mengatakannya. Tunggu, atau buatkan kata sandi baru.
 - Di catatan pesan tertulis bahwa kode dikirim, tapi kodenya tidak. Kode tidak bisa dikirim lagi dari sana. Orangnya meminta yang baru.
-- Selama pengiriman mati atau nomornya tidak tersambung, halaman itu menyuruh orang minta ke admin.
+- Selama notifikasi mati atau nomornya tidak tersambung, halaman itu menyuruh orang minta ke admin.
 
 ### Kalau sambungan terputus
 
-1. Buka **/admin/whatsapp**. Kalau tertulis **Sambungan terputus** atau **WhatsApp belum tersambung**, tekan tombol sambungkan dan pindai kodenya lagi.
+1. Buka **WhatsApp**, **Nomor**. Kalau tertulis **Nomor terputus** atau **Nomor belum tersambung**, tekan tombol sambungkan dan pindai kodenya lagi.
 2. Kalau tertulis **Server WhatsApp tidak menjawab**, minta pengelola server memeriksa kontainer `waha`.
 3. Pesan menunggu paling lama sehari, lalu ditandai **Gagal**. Buka pesannya dan tekan **Kirim lagi**.
 4. **PDF-nya tidak bisa dibuat** artinya PDF gagal tiga kali. Coba **Unduh PDF** di lembar laporannya. Kalau itu bisa, tekan **Kirim lagi**.
@@ -132,19 +132,19 @@ A rented server already has all of this: see [deploy.md](deploy.md). On your own
 
 ### Link a number and switch on
 
-1. As admin open **/admin/whatsapp** and press **Sambungkan nomor**. On the phone: WhatsApp, Linked devices, Link a device, scan the code.
+1. As admin open **WhatsApp**, **Nomor** and press **Sambungkan nomor**. On the phone: WhatsApp, Linked devices, Link a device, scan the code.
 2. Fill in phone numbers on the penerobos, KI, Wakil KI and admin accounts.
-3. Turn on **Pengiriman WhatsApp** under **Pengaturan**, **Atur notifikasi**, then send a test message to yourself.
+3. Press **Nyalakan notifikasi** under **WhatsApp**, **Notifikasi**. It says first how many people will get messages. Then send a test message to yourself.
 
-While sending is off, messages are only logged. Nothing logged before the switch goes out later.
+While notifications are off, messages are only logged, the test message too. Nothing logged before the switch goes out later.
 
 ### Choose which messages go out
 
-Under **Pengaturan**, **Atur notifikasi** every message has a switch, on until admin turns it off (`/admin/settings/notifications`).
+Under **WhatsApp**, **Notifikasi** every message has a switch, on until admin turns it off (`/admin/whatsapp/notifications`).
 
-- The list is `SWITCHES` in `src/lib/whatsapp/switches.ts`, one for each kind and receiver. They are ordinary settings, `notice_<name>`, so a new one needs no migration. Put it in `STEPS` of the page too.
+- The list is `SWITCHES` in `src/lib/whatsapp/switches.ts`, one for each kind and receiver. They are ordinary settings, `notice_<name>`, so a new one needs no migration. Put it in `STEPS` of the page too, and who gets it in `RECEIVERS`, which the page counts people by.
 - A message that is off is still written down, as `logged` with the reason `muted`, and never goes out later. The switch is read when a message is queued and again when it is sent.
-- The main switch **Pengiriman WhatsApp** wins over all of them, password codes included. Those codes and the notice that follows have no switch of their own.
+- **Nyalakan notifikasi** (`whatsappSending`) wins over all of them, password codes included. Those codes and the notice that follows have no switch of their own.
 - **Buka lagi** (admin) and **Kembalikan** (KI) have a switch for that one time. Turned off, the message is written down as `not_wanted`. Where nobody would get it anyway, the page says why instead.
 - When the KI approves, every admin account in use with a number is asked to look at the report. The approval is final all the same. This message has no PDF.
 
@@ -165,7 +165,7 @@ Sending files needs no paid WAHA. Since version 2026.6.1 everything from WAHA Pl
 
 ### The bot
 
-Answers questions in WhatsApp about who has sent a report, how far one is, and sends approved PDFs. It never answers what is in a report. All its switches are off at first and stand under **Pengaturan**, **Bot WhatsApp**: the bot, private messages, and each group. The steps for admin are in the Indonesian part.
+Answers questions in WhatsApp about who has sent a report, how far one is, and sends approved PDFs. It never answers what is in a report. All its switches are off at first and stand under **WhatsApp**, **Bot**: the bot, private messages, and each group. The steps for admin are in the Indonesian part.
 
 **Key.** It needs a key from the [Anthropic console](https://platform.claude.com/settings/keys). **Set a spending limit on it first**, in the console under the workspace the key belongs to. The app's own limits keep the cost low, but only that one holds if the key ever leaks. On a rented server, without the key ending up in the shell's history:
 
@@ -180,7 +180,7 @@ On your own computer put `ANTHROPIC_API_KEY` in `.env`. Without it the bot answe
 
 **What changes in WAHA.** Turning the bot on gives the session a webhook and lets groups in, and WAHA connects again for that; the number stays linked. WAHA then keeps no messages, and with `WHATSAPP_DOWNLOAD_MEDIA=false` fetches no photos or videos. Turning it off puts the old settings back.
 
-Nobody has tried that change with a linked number yet. So turn the bot on for the first time at a moment when the phone with the number is at hand and the number can be linked again: open **/admin/whatsapp** afterwards, and scan the code if it is no longer connected.
+Nobody has tried that change with a linked number yet. So turn the bot on for the first time at a moment when the phone with the number is at hand and the number can be linked again: open **WhatsApp**, **Nomor** afterwards, and scan the code if it is no longer connected.
 
 - **Incoming messages** arrive at `/api/whatsapp/incoming`, signed with a key made from `WAHA_API_KEY`. Caddy answers 404 there, so only WAHA reaches it. After changing `WAHA_API_KEY`, turn the bot off and on once.
 - **Who is asking** is the account with that number. Without one, blocked, or with two accounts that have different rights, the answer is one polite no, at most twice a day.
@@ -209,7 +209,7 @@ Nobody has tried that change with a linked number yet. So turn the bot on for th
 
 ### When it disconnects
 
-- **Sambungan terputus** or **WhatsApp belum tersambung:** press the button and scan again.
+- **Nomor terputus** or **Nomor belum tersambung:** press the button and scan again.
 - **Server WhatsApp tidak menjawab:** check `docker compose --profile whatsapp logs waha`, or `laporan logs waha` on a rented server.
 - Messages wait up to a day and are then marked **Gagal**. **Kirim lagi** sends one again.
 - **PDF-nya tidak bisa dibuat** means the PDF failed three times. The reason is in the app's log.

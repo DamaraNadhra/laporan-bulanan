@@ -17,7 +17,7 @@ export async function setWhatsappSending(db: Db, viewer: Viewer, on: boolean) {
     // Saving the same again would move the moment it was switched on, and messages from before that moment are never sent.
     if ((await getSettings(tx)).whatsappSending === on) return;
     await setSetting(tx, viewer, "whatsappSending", on);
-    await record(tx, viewer, on ? "menyalakan pengiriman WhatsApp" : "mematikan pengiriman WhatsApp");
+    await record(tx, viewer, on ? "menyalakan notifikasi WhatsApp" : "mematikan notifikasi WhatsApp");
   });
 }
 

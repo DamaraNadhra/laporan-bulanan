@@ -5,8 +5,8 @@ import { useT } from "#use-t";
 import { useState, useTransition } from "react";
 import { Button } from "@/components/ui/button";
 import { Sheet, SheetClose } from "@/components/ui/sheet";
-import { sendAgainAction } from "./actions";
-import styles from "./whatsapp.module.css";
+import { sendAgainAction } from "../actions";
+import styles from "../whatsapp.module.css";
 
 /** Asks first when the message may have arrived already. */
 export function SendAgainButton({ id, uncertain }: { id: number; uncertain: boolean }) {

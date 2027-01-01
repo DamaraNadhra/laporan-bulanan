@@ -1,7 +1,8 @@
 import { asc, eq } from "drizzle-orm";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { startFakeWaha, type FakeWaha } from "../scripts/fake-waha";
-import { STEPS } from "@/app/admin/settings/notifications/steps";
+import { STEPS } from "@/app/admin/whatsapp/notifications/steps";
+import { botTitle, headline, reached } from "@/app/admin/whatsapp/states";
 import { updateAccount } from "@/lib/data/accounts";
 import { reopenReport } from "@/lib/data/admin-home";
 import { listHistory } from "@/lib/data/history";
@@ -10,13 +11,13 @@ import { changeReport, saveReport, type ReportRef } from "@/lib/data/reports";
 import { setNoticeSwitch, setWhatsappSending } from "@/lib/data/settings";
 import { messageOutbox, settings, users } from "@/lib/db/schema";
 import { ForbiddenError, NotFoundError } from "@/lib/errors";
-import { english } from "@/lib/language";
+import { english, indonesian } from "@/lib/language";
 import { dispatch } from "@/lib/whatsapp/dispatch";
 import { sendAgain } from "@/lib/whatsapp/log";
 import { queueReminders } from "@/lib/whatsapp/notices";
 import { askForReport } from "@/lib/whatsapp/own";
 import { whyNotTold } from "@/lib/whatsapp/review-link";
-import { SWITCHES } from "@/lib/whatsapp/switches";
+import { RECEIVERS, SWITCHES, switchOf, type Audience } from "@/lib/whatsapp/switches";
 import { WahaClient } from "@/lib/whatsapp/waha";
 import { addUser, COMPLETE, SIGNATURE, testWorld } from "./helpers";
 
@@ -227,6 +228,56 @@ describe("the switches", () => {
     expect(people.ki).toEqual({ total: 1, without: [{ id: w.ki.id, name: w.ki.name }] });
     expect(people.penerobos).toEqual({ total: 2, without: [{ id: w.penerobosDua.id, name: w.penerobosDua.name }] });
     expect(people.admin).toEqual({ total: 1, without: [] });
+  });
+
+  it("say how many people they reach, by what is on, with one number counted once", async () => {
+    const reach = async () => (await getNoticeSettings(w.db, w.admin)).reach;
+    expect(await reach()).toEqual({ penerobos: 1, ki: 1, wakil_ki: 0, admin: 1 });
+    await off("approved_admin");
+    expect(await reach()).toEqual({ penerobos: 1, ki: 1, wakil_ki: 0, admin: 0 });
+    await setPhone(w.penerobosDua.id, PHONES.penerobos);
+    await setPhone(w.kiDua.id, PHONES.penerobos);
+    expect(await reach()).toEqual({ penerobos: 1, ki: 1, wakil_ki: 0, admin: 0 });
+    await off(...SWITCHES);
+    expect(await reach()).toEqual({ penerobos: 0, ki: 0, wakil_ki: 0, admin: 0 });
+  });
+
+  it("name who gets each message the way the messages themselves are addressed", async () => {
+    await approve();
+    await reopenReport(w.db, w.admin, ref, "Salah ketik", hours(1));
+    const roles = new Map<number | null, Audience>([[w.penerobos.id, "penerobos"], [w.ki.id, "ki"], [w.admin.id, "admin"]]);
+    const queued = await outbox();
+    expect(queued.length).toBeGreaterThan(3);
+    for (const { kind, toUserId } of queued) {
+      const who = roles.get(toUserId);
+      const name = who && switchOf(kind, who === "admin" ? null : who);
+      if (!who || !name) throw new Error(`no switch for ${kind}`);
+      expect(RECEIVERS[name]).toContain(who);
+    }
+  });
+});
+
+describe("what the WhatsApp pages say", () => {
+  const bot = { botOn: true, botPrivate: false, botGroups: ["a@g.us"] };
+  const nowhere = { botOn: false, botPrivate: true, botGroups: ["a@g.us"] };
+
+  it("names what goes out, and never the bot while it is off", () => {
+    expect(headline("working", false, nowhere, indonesian)).toBe("Tidak ada pesan yang keluar");
+    expect(headline("working", false, bot, indonesian)).toBe("Hanya bot yang menjawab, di 1 grup");
+    expect(headline("working", true, nowhere, indonesian)).toBe("Notifikasi menyala");
+    expect(headline("working", true, bot, english)).toBe("Notifications and the bot are on");
+    expect(headline("failed", true, bot, indonesian)).toBe("Nomor terputus");
+  });
+
+  it("says where the bot answers", () => {
+    expect(botTitle({ ...bot, botPrivate: true, botGroups: ["a@g.us", "b@g.us"] }, indonesian)).toBe("Bot menyala di pesan pribadi dan 2 grup");
+    expect(botTitle({ botOn: true, botPrivate: false, botGroups: [] }, english)).toBe("The bot is on, but nowhere yet");
+    expect(botTitle(nowhere, indonesian)).toBe("Bot mati");
+  });
+
+  it("adds up the people, and leaves out who gets nothing", () => {
+    expect(reached({ penerobos: 10, ki: 6, wakil_ki: 4, admin: 0 }, indonesian)).toEqual({ total: 20, people: "20 orang", who: "10 penerobos, 6 KI, dan 4 Wakil KI" });
+    expect(reached({ penerobos: 1, ki: 0, wakil_ki: 0, admin: 0 }, english)).toMatchObject({ total: 1, people: "1 person" });
   });
 });
 

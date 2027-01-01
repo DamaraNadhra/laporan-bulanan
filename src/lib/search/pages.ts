@@ -66,8 +66,12 @@ export function searchPages(viewer: Viewer, places: PagePlaces): SearchPage[] {
   if (canManageAccounts(viewer)) {
     pages.push(
       { href: admin.faq, icon: "circle-question", name: both("Atur tanya jawab (FAQ)", "Edit questions (FAQ)") },
-      { href: admin.whatsapp, icon: "send", name: both("WhatsApp", "WhatsApp"), also: both("nomor pengirim, catatan pesan, pesan uji", "sending number, message log, test message") },
-      { href: admin.notices, icon: "send", name: both("Atur notifikasi", "Set notifications"), also: both("pesan WhatsApp, pengingat", "WhatsApp messages, reminders") },
+      { href: admin.whatsapp, icon: "send", name: both("WhatsApp", "WhatsApp") },
+      { href: admin.whatsappNumber, icon: "link", name: both("Nomor WhatsApp", "WhatsApp number"), also: both("nomor pengirim, sambungkan, kode QR", "sending number, connect, QR code") },
+      { href: admin.notices, icon: "send", name: both("Notifikasi", "Notifications"), also: both("pesan WhatsApp, pengingat", "WhatsApp messages, reminders") },
+      { href: admin.bot, icon: "message-square-text", name: both("Bot WhatsApp", "WhatsApp bot"), also: both("grup, pesan pribadi, menjawab pertanyaan", "groups, private messages, answers questions") },
+      { href: admin.testMessage, icon: "circle-check", name: both("Pesan uji", "Test message"), also: both("coba kirim WhatsApp", "try sending by WhatsApp") },
+      { href: admin.messageLog, icon: "list-checks", name: both("Catatan pesan", "Message log"), also: both("pesan terkirim, gagal, kirim lagi", "sent and failed messages, send again") },
       { href: admin.photos, icon: "image", name: both("Foto", "Photos"), also: both("gambar, foto ditahan, foto ditolak", "pictures, held photos, refused photos") },
       { href: admin.history, icon: "history", name: both("Riwayat", "History"), also: both("siapa melakukan apa", "who did what") },
       { href: admin.settings, icon: "settings", name: both("Pengaturan", "Settings"), also: both("kunci sistem, kata sandi awal", "system lock, first password") },

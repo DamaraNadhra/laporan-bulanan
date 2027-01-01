@@ -1,9 +1,8 @@
 "use client";
 
 import { useT } from "#use-t";
-import clsx from "clsx";
 import Link from "next/link";
-import { useId, useOptimistic, useRef, useState, useTransition } from "react";
+import { useId, useOptimistic, useState, useTransition } from "react";
 import { Icon } from "@/components/ui/icons";
 import { Sheet } from "@/components/ui/sheet";
 import { SwitchControl } from "@/components/ui/switch";
@@ -12,7 +11,7 @@ import type { NoticeSettings } from "@/lib/data/notices";
 import { both, plural, type Text } from "@/lib/language";
 import { routes } from "@/lib/routes";
 import type { SwitchName } from "@/lib/whatsapp/switches";
-import { setNoticeAction } from "../actions";
+import { setNoticeAction } from "./actions";
 import { AUDIENCE, STEPS, type Line } from "./steps";
 import styles from "./notifications.module.css";
 
@@ -21,7 +20,7 @@ const NAMES = 5;
 
 type People = NoticeSettings["people"];
 
-function NoticeLine({ line, on, sending, shown, onShow }: { line: Line; on: boolean; sending: boolean; shown: boolean; onShow: () => void }) {
+function NoticeLine({ line, on, sending, onShow }: { line: Line; on: boolean; sending: boolean; onShow: () => void }) {
   const t = useT();
   const id = useId();
   const [now, setNow] = useOptimistic(on);
@@ -34,7 +33,7 @@ function NoticeLine({ line, on, sending, shown, onShow }: { line: Line; on: bool
       setError(error);
     });
   return (
-    <li className={clsx(styles.line, shown && styles.shown)}>
+    <li className={styles.line}>
       <button type="button" id={`${id}-name`} className={styles.name} onClick={onShow}>
         {t(line.label)}
         <Icon name="chevron-right" size={18} />
@@ -105,21 +104,19 @@ function Details({ line, people, body }: { line: Line; people: People; body: str
 
 const LINES = STEPS.flatMap((step) => step.lines);
 
-/** By the step of the report. What a message says stands beside the list where there is room, and in a sheet where there is not. */
-export function NoticeList({ sending, on, people, examples }: Omit<NoticeSettings, "locked"> & { examples: Record<SwitchName, string> }) {
+/** By the step of the report. Pressing a line opens what the message says. */
+export function NoticeList({ sending, on, people, examples }: Pick<NoticeSettings, "sending" | "on" | "people"> & { examples: Record<SwitchName, string> }) {
   const t = useT();
-  const beside = useRef<HTMLElement>(null);
   const [name, setName] = useState<SwitchName>("submitted");
   const [open, setOpen] = useState(false);
   const line = LINES.find((l) => l.name === name);
   if (!line) return null;
   const show = (next: SwitchName) => {
     setName(next);
-    if (!beside.current?.offsetParent) setOpen(true);
+    setOpen(true);
   };
-  const details = <Details line={line} people={people} body={examples[line.name]} />;
   return (
-    <div className={styles.halves}>
+    <>
       <div className={styles.steps}>
         {STEPS.map((step) => (
           <section key={step.icon} className={styles.step}>
@@ -129,7 +126,7 @@ export function NoticeList({ sending, on, people, examples }: Omit<NoticeSetting
             </h2>
             <ul>
               {step.lines.map((l) => (
-                <NoticeLine key={l.name} line={l} on={on[l.name]} sending={sending} shown={l.name === name} onShow={() => show(l.name)} />
+                <NoticeLine key={l.name} line={l} on={on[l.name]} sending={sending} onShow={() => show(l.name)} />
               ))}
             </ul>
           </section>
@@ -140,7 +137,7 @@ export function NoticeList({ sending, on, people, examples }: Omit<NoticeSetting
             {t("Kata sandi", "Password")}
           </h2>
           <div className={styles.always}>
-            <strong>{t("Kode kata sandi baru, kabar kata sandi diganti", "Code for a new password, notice that it was changed")}</strong>
+            <strong>{t("Kode dan kabar kata sandi", "Password codes and notices")}</strong>
             <span className={styles.lock}>
               <Icon name="lock" size={16} />
               {sending ? t("Selalu menyala", "Always on") : t("Ikut mati", "Off as well")}
@@ -148,14 +145,9 @@ export function NoticeList({ sending, on, people, examples }: Omit<NoticeSetting
           </div>
         </section>
       </div>
-      <aside ref={beside} className={styles.beside} aria-live="polite">
-        <h2 className={styles.about}>{t(line.label)}</h2>
-        <p className={styles.quiet}>{t(line.sent)}</p>
-        {details}
-      </aside>
       <Sheet title={t(line.label)} description={t(line.sent)} open={open} onOpenChange={setOpen} beside>
-        {details}
+        <Details line={line} people={people} body={examples[line.name]} />
       </Sheet>
-    </div>
+    </>
   );
 }
