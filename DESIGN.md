@@ -42,7 +42,7 @@ Atkinson Hyperlegible Next, self-hosted, with tabular figures. Titles are 800 we
 - `Switch` is for something that is on or off at once, without a button to save it. It shows its state by the place of the knob, not only by colour. On a green ground the page gives it its colours (`--switch-on`, `--switch-off`, `--switch-inside`). One that does nothing, because something above it is off, is `idle` and can still be changed.
 - Touch targets are at least 44px.
 - `LanguageButton` stands at the top right of every page, before the account button. It shows the language in use, as a flag and as ID or EN: a flag alone is not clear to everyone. One tap changes it. The button answers at once and the page follows as a whole, in place and without an entrance: what is typed, open or scrolled stays.
-- The bar of a phone holds the place, the month and two buttons, so the month is short there ("Des 2026", `BarMonth`). When it is still too full, the month goes on two lines before the name of the place does.
+- The bar of a phone holds the place, the month and three buttons, so the month is short there ("Des 2026", `BarMonth`). When it is still too full, the month goes on two lines before the name of the place does.
 
 ## Desktop: Meja kerja (`src/app/desk.css`)
 
@@ -77,6 +77,16 @@ Below 972px of window a page becomes one readable column, as on a phone; parts u
 A report the KI has not approved gets the draft mark across the page and in the header. An approved monthly report of a kelompok has the signature of the KI or Wakil KI at the bottom of the right half, above the name, the role and the date. Desa reports and reports over several months have none, and neither does a report approved before there were signatures.
 
 Photos come four to a page, in one row when they are upright and in two when they are wide. The photos of a row are equally high.
+
+## Search (`src/components/search`)
+
+Cmd or Ctrl + K, "Cari" at the top of the menu, and the magnifier in the bar of a phone or tablet open one box over any page: direction A of page "Pencarian" of the Doop canvas. From 640px it is 640px wide, near the top, over a dimmed page. On a phone it is the whole screen, and the logo in the bar makes room for the magnifier.
+
+- It opens and closes at once, without an animation, because whoever uses the keys does so often. It does not open over another panel, where a signature or a choice may be half done.
+- It stays quiet: small heads, one line for a result, green only on the chosen one. A question and a point are sentences, so they have a second line that says where they are from.
+- Before typing it says what this person can search, with examples that do find something. Nothing found has its own text, and so has a lost connection.
+- It shows five of each kind and counts the rest. What someone typed before stays in view until the new results are there. Enter pressed too soon waits for them.
+- With a finger no row is marked and there is no line of keys, but there is a "Tutup" button.
 
 ## Desa pages
 

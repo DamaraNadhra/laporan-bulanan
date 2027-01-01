@@ -25,11 +25,11 @@ const SILENT = /^(\w*Error|onlyIndonesian|console\.\w+|z\.\w+|sql|[\s\S]*\.(incl
 /** Take one of the lines in `history-lines.ts`, which has them in both languages. */
 const HISTORY = /^(record|note|historyNote)$/;
 /** Attributes that are never read out or shown. */
-const SILENT_ATTRIBUTE = /^(className|href|src|type|name|key|id|d|style|sizes|autoComplete|autoCapitalize|autoCorrect|enterKeyHint|inputMode|accept|loading|decoding|role|rel|target|method|viewBox|transform|preserveAspectRatio|data-.*|aria-(live|current|labelledby|describedby|controls|haspopup)|points|stroke.*|fill.*|lang|dateTime|icon|tone|leftIcon|leadIcon)$/;
+const SILENT_ATTRIBUTE = /^(className|href|src|type|name|key|id|d|style|sizes|autoComplete|autoCapitalize|autoCorrect|enterKeyHint|inputMode|accept|loading|decoding|role|rel|target|method|viewBox|transform|preserveAspectRatio|data-.*|aria-(live|keyshortcuts|current|labelledby|describedby|controls|haspopup)|points|stroke.*|fill.*|lang|dateTime|icon|tone|leftIcon|leadIcon)$/;
 /** Attributes that people read or hear, where even one small word counts: `placeholder="isi"`. */
 const READ_ATTRIBUTE = /^(placeholder|label|title|alt|hint|error|submit|pending|\w+Label|aria-(label|description|valuetext|roledescription|placeholder))$/;
-/** The same in both languages, and what stands for a name: `{nama ki}`. */
-const NAMES = /\b(Laporan Bulanan|WhatsApp|WAHA|User ID|Admin|PDF|QR|KI|KU|HP|FAQ|ID|EN|OK|Desa|Kelompok|Sydney \d)\b|\{[^{}]*\}/g;
+/** The same in both languages, such as the keys of a keyboard, and what stands for a name: `{nama ki}`. */
+const NAMES = /\b(Laporan Bulanan|WhatsApp|WAHA|User ID|Admin|PDF|QR|KI|KU|HP|FAQ|ID|EN|OK|Ctrl|Enter|Esc|Desa|Kelompok|Sydney \d)\b|\{[^{}]*\}/g;
 /** Words that only stand in Indonesian. */
 const INDONESIAN = /\b(yang|dan|atau|belum|sudah|tidak|bisa|untuk|dengan|dari|dulu|lagi|ini|itu|akan|bulan|laporan|kirim|isi|lihat|coba|semua|orang|kata sandi|akun|simpan|hapus)\b/i;
 

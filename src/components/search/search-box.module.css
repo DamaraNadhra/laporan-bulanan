@@ -1,0 +1,350 @@
+/* The whole screen on a phone, and a box over the page from 640px. It opens and closes at once: whoever uses the keys does so often. */
+.box {
+  width: 100%;
+  max-width: none;
+  height: 100dvh;
+  max-height: none;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  overflow: hidden;
+  background: var(--paper);
+  color: var(--ink);
+}
+
+.box::backdrop {
+  background: rgb(23 33 29 / 0.45);
+}
+
+.inside {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+}
+
+.head {
+  display: flex;
+  align-items: center;
+  flex: none;
+  gap: 12px;
+  height: calc(68px + env(safe-area-inset-top, 0px));
+  padding: calc(12px + env(safe-area-inset-top, 0px)) 20px 0;
+  border-bottom: 1px solid var(--line);
+  color: var(--muted);
+}
+
+.field {
+  flex: 1;
+  min-width: 0;
+  height: 44px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--ink);
+  font-size: var(--text-row);
+  text-overflow: ellipsis;
+}
+
+.field::placeholder {
+  color: var(--muted);
+  opacity: 1;
+}
+
+/* The line in the field shows where typing goes, and nothing else in the box takes the focus by itself. */
+.field:focus-visible {
+  outline: none;
+}
+
+.close {
+  flex: none;
+  min-height: 44px;
+  margin-right: -12px;
+  padding-inline: 12px;
+  color: var(--deep);
+  font-weight: 700;
+}
+
+.body {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding-bottom: env(safe-area-inset-bottom, 0px);
+}
+
+.group {
+  padding: 0 8px 8px;
+}
+
+.group:first-child {
+  padding-top: 4px;
+}
+
+.kind {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 10px 12px 4px;
+  color: var(--muted);
+  font-size: 0.875rem;
+}
+
+.kind span:first-child {
+  font-weight: 700;
+}
+
+.row {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: center;
+  column-gap: 14px;
+  min-height: 52px;
+  padding: 7px 12px;
+  border-radius: 10px;
+  color: var(--ink);
+  line-height: 1.25;
+  text-decoration: none;
+  /* The name of its kind stays in sight above the first one. */
+  scroll-margin-block: 36px 8px;
+}
+
+.row > svg {
+  grid-row: 1 / span 2;
+  color: var(--deep);
+}
+
+.row:active {
+  background: var(--tint);
+}
+
+.words {
+  display: grid;
+  grid-column: 2;
+}
+
+.words > * {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.words > span,
+.end {
+  color: var(--muted);
+  font-size: var(--text-small);
+}
+
+.long .words > span {
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}
+
+.end {
+  grid-column: 2;
+}
+
+.enter {
+  display: none;
+}
+
+.text {
+  padding: 18px 20px;
+  color: var(--muted);
+}
+
+.none {
+  margin-bottom: 6px;
+  color: var(--ink);
+  font-size: var(--text-row);
+  font-weight: 700;
+  overflow-wrap: anywhere;
+}
+
+.examples {
+  display: grid;
+  gap: 8px;
+  margin-top: 12px;
+}
+
+.examples > div {
+  display: flex;
+  gap: 12px;
+}
+
+.examples dt {
+  flex: none;
+  width: 104px;
+  color: var(--ink);
+  font-weight: 700;
+  overflow-wrap: anywhere;
+}
+
+.keys {
+  display: none;
+}
+
+@media (max-width: 639px) {
+  html:has(.box[open]) {
+    overflow: hidden;
+  }
+}
+
+@media (min-width: 640px) {
+  .box {
+    width: 640px;
+    height: fit-content;
+    max-height: min(584px, calc(100dvh - 96px - 24px));
+    margin: 96px auto 0;
+    border-radius: 16px;
+    box-shadow:
+      0 24px 56px -12px rgb(23 33 29 / 0.45),
+      0 4px 10px -2px rgb(23 33 29 / 0.16);
+  }
+
+  /* A flex column of its own, so the list scrolls inside the height of the box. */
+  .box[open] {
+    display: flex;
+  }
+
+  .inside {
+    flex: 1;
+    min-width: 0;
+    height: auto;
+  }
+
+  .head {
+    height: 56px;
+    padding: 0 16px;
+  }
+
+  .group {
+    padding: 0 8px 6px;
+  }
+
+  .kind {
+    padding: 10px 8px 4px;
+  }
+
+  .row {
+    grid-template-columns: auto minmax(0, 1fr) auto auto;
+    column-gap: 12px;
+    min-height: 40px;
+    padding: 5px 10px;
+  }
+
+  .row > svg {
+    grid-row: auto;
+  }
+
+  /* One line: the name, and behind it what there is room for. */
+  .group:not(.long) .words {
+    display: flex;
+    align-items: baseline;
+    gap: 10px;
+  }
+
+  .group:not(.long) .words > * {
+    overflow: hidden;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+  }
+
+  .group:not(.long) .words > strong {
+    flex: 0 1 auto;
+  }
+
+  .group:not(.long) .words > span {
+    flex: 1 1 0;
+  }
+
+  .long .words > span {
+    -webkit-line-clamp: 1;
+  }
+
+  .end {
+    grid-column: auto;
+    white-space: nowrap;
+  }
+
+  .text {
+    padding: 14px 16px 16px;
+  }
+}
+
+/* A tablet has the box, and fingers. */
+@media (pointer: coarse) and (min-width: 640px) {
+  .row {
+    min-height: 44px;
+  }
+}
+
+/* With a mouse and keys: the chosen row, and what the keys do. A finger points at a row itself. */
+@media (hover: hover) and (pointer: fine) {
+  .row[aria-selected="true"] {
+    background: var(--deep);
+    color: var(--paper);
+  }
+
+  .row[aria-selected="true"] > svg {
+    color: inherit;
+  }
+
+  .row[aria-selected="true"] :is(.words > span, .end) {
+    color: var(--on-deep);
+  }
+}
+
+@media (hover: hover) and (pointer: fine) and (min-width: 640px) {
+  .close {
+    display: none;
+  }
+
+  .row[aria-selected="true"] .enter {
+    display: flex;
+  }
+
+  .row[aria-selected="true"] .end + .enter {
+    display: none;
+  }
+
+  .keys {
+    display: flex;
+    align-items: center;
+    flex: none;
+    gap: 20px;
+    min-height: 42px;
+    padding-inline: 16px;
+    border-top: 1px solid var(--line);
+    background: var(--desk);
+    color: var(--muted);
+    font-size: 0.875rem;
+  }
+
+  .keys kbd {
+    display: inline-block;
+    min-width: 22px;
+    margin-right: 2px;
+    padding: 1px 6px;
+    border: 1px solid var(--mid);
+    border-radius: 6px;
+    background: var(--paper);
+    font: inherit;
+    font-size: 0.8125rem;
+    font-weight: 600;
+    text-align: center;
+  }
+}
+
+/* A chosen row answers by its colour. Its icon stays still, because the choice moves with every arrow key. */
+.row [data-icon] {
+  translate: none !important;
+  scale: none !important;
+  transition: none !important;
+}
+
+@media print {
+  .box {
+    display: none;
+  }
+}

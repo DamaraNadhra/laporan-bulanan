@@ -15,9 +15,9 @@ import styles from "./faq.module.css";
 
 export const generateMetadata = titled(both("Tanya jawab", "Questions"));
 
-function Item({ question, children }: { question: string; children: ReactNode }) {
+function Item({ id, open, question, children }: { id?: string; open?: boolean; question: string; children: ReactNode }) {
   return (
-    <details className={styles.item}>
+    <details id={id} open={open} className={styles.item}>
       <summary data-wash>
         <h2>{question}</h2>
         <span className={styles.chevron}>
@@ -29,8 +29,9 @@ function Item({ question, children }: { question: string; children: ReactNode })
   );
 }
 
-/** Questions and answers about using the app, for everyone who is signed in. */
-export default async function FaqPage() {
+/** Questions and answers about using the app, for everyone who is signed in. `?question=3` opens that one. */
+export default async function FaqPage({ searchParams }: PageProps<"/faq">) {
+  const { question } = await searchParams;
   const t = await getT();
   const viewer = await requireViewer({ returnTo: routes.faq });
   const db = getDb();
@@ -66,7 +67,7 @@ export default async function FaqPage() {
             </Item>
           )}
           {all.map((f) => (
-            <Item key={f.id} question={f.question}>
+            <Item key={f.id} id={`question-${f.id}`} open={question === String(f.id)} question={f.question}>
               <p className={styles.answer}>{f.answer}</p>
             </Item>
           ))}
