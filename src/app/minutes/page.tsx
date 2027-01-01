@@ -1,3 +1,4 @@
+import clsx from "clsx";
 import { getT, titled } from "@/lib/language/server";
 import { both } from "@/lib/language";
 import { AppShell } from "@/components/ui/app-shell";
@@ -5,6 +6,8 @@ import { ButtonLink } from "@/components/ui/button";
 import { Icon } from "@/components/ui/icons";
 import { IconLink } from "@/components/ui/icon-button";
 import { Rows } from "@/components/ui/rows";
+import { StillList } from "@/components/ui/still-list";
+import still from "@/components/ui/still-list.module.css";
 import { requireViewer } from "@/lib/auth/current";
 import { getAccount } from "@/lib/data/account";
 import { listDesa } from "@/lib/data/desa-list";
@@ -49,6 +52,7 @@ export default async function NotulenPage({ searchParams }: PageProps<"/minutes"
       account={account}
       title={items.length ? t(`${items.length} notulen${period && ` ${period}`}`, `${items.length} notulen${period && ` for ${period}`}`) : t(`Belum ada notulen${period && ` ${period}`}`, `No notulen${period && ` for ${period}`} yet`)}
       lead={seesDesa ? t("Notulen bertanda Hanya desa tidak terlihat oleh kelompok.", "Notulen marked Desa only cannot be seen by the kelompok.") : t("Hasil musyawarah pleno desa-kelompok.", "Minutes of the desa-kelompok plenary.")}
+      still
       footer={
         canUpload && (
           <ButtonLink href={routes.notulenUpload} icon="upload">
@@ -61,45 +65,47 @@ export default async function NotulenPage({ searchParams }: PageProps<"/minutes"
         {years.length > 0 && (
           <NotulenFilter years={years} month={month} year={year} type={type} withType={seesDesa} />
         )}
-        {[...months].map(([label, list]) => (
-          <section key={label}>
-            <h2 className={styles.heading}>{label}</h2>
-            <Rows>
-              {list.map((n) => (
-                <li key={n.id} className={row.row}>
-                  <a data-wash className={row.open} href={routes.notulenFile(n.id)} target="_blank" rel="noopener">
-                    <Icon name="file-text" />
-                    <span className={row.text}>
-                      <strong className={row.title}>{n.title}</strong>
-                      <span className={row.detail}>
-                        {several && `${n.desa}, `}
-                        {t(NOTULEN_LABEL[n.type])}, {formatBytes(n.sizeBytes, t)}
-                      </span>
-                      {n.visibility === "desa" && (
+        <StillList label={t("Notulen", "Notulen")} from={`${month} ${year} ${type}`} data-enter="each" className={styles.groups}>
+          {[...months].map(([label, list]) => (
+            <section key={label}>
+              <h2 className={clsx(styles.heading, still.head)}>{label}</h2>
+              <Rows>
+                {list.map((n) => (
+                  <li key={n.id} className={row.row}>
+                    <a data-wash className={row.open} href={routes.notulenFile(n.id)} target="_blank" rel="noopener">
+                      <Icon name="file-text" />
+                      <span className={row.text}>
+                        <strong className={row.title}>{n.title}</strong>
                         <span className={row.detail}>
-                          <span className={styles.only}>
-                            <Icon name="lock" size={15} /> {t("Hanya desa", "Desa only")}
-                          </span>
+                          {several && `${n.desa}, `}
+                          {t(NOTULEN_LABEL[n.type])}, {formatBytes(n.sizeBytes, t)}
                         </span>
-                      )}
-                    </span>
-                  </a>
-                  <IconLink icon="download" label={t(`Unduh ${n.title}`, `Download ${n.title}`)} href={routes.notulenFile(n.id, true)} />
-                  {n.canDelete && !account.lock && <DeleteNotulen id={n.id} title={n.title} />}
-                </li>
-              ))}
-            </Rows>
-          </section>
-        ))}
-        {items.length === 0 && (
-          <p className={styles.empty}>
-            {years.length
-              ? t("Coba pilih bulan atau tahun lain.", "Try another month or year.")
-              : canUpload
-                ? t("Unggah PDF yang pertama. Notulen pleno desa-kelompok langsung bisa dibaca semua kelompok.", "Upload the first PDF. Every kelompok can read the notulen of the desa-kelompok plenary at once.")
-                : t("Notulen akan muncul di sini setelah diunggah desa.", "Notulen appear here once the desa has uploaded them.")}
-          </p>
-        )}
+                        {n.visibility === "desa" && (
+                          <span className={row.detail}>
+                            <span className={styles.only}>
+                              <Icon name="lock" size={15} /> {t("Hanya desa", "Desa only")}
+                            </span>
+                          </span>
+                        )}
+                      </span>
+                    </a>
+                    <IconLink icon="download" label={t(`Unduh ${n.title}`, `Download ${n.title}`)} href={routes.notulenFile(n.id, true)} />
+                    {n.canDelete && !account.lock && <DeleteNotulen id={n.id} title={n.title} />}
+                  </li>
+                ))}
+              </Rows>
+            </section>
+          ))}
+          {items.length === 0 && (
+            <p className={styles.empty}>
+              {years.length
+                ? t("Coba pilih bulan atau tahun lain.", "Try another month or year.")
+                : canUpload
+                  ? t("Unggah PDF yang pertama. Notulen pleno desa-kelompok langsung bisa dibaca semua kelompok.", "Upload the first PDF. Every kelompok can read the notulen of the desa-kelompok plenary at once.")
+                  : t("Notulen akan muncul di sini setelah diunggah desa.", "Notulen appear here once the desa has uploaded them.")}
+            </p>
+          )}
+        </StillList>
       </div>
     </AppShell>
   );

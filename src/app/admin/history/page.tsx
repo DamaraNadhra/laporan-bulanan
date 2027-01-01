@@ -1,8 +1,11 @@
+import clsx from "clsx";
 import { getT, titled } from "@/lib/language/server";
 import { both } from "@/lib/language";
 import styles from "@/components/admin/admin.module.css";
 import { AppShell } from "@/components/ui/app-shell";
 import { ButtonLink } from "@/components/ui/button";
+import { StillList } from "@/components/ui/still-list";
+import still from "@/components/ui/still-list.module.css";
 import { getAccount } from "@/lib/data/account";
 import { listHistory, type HistoryEntry } from "@/lib/data/history";
 import { getDb } from "@/lib/db/client";
@@ -33,11 +36,12 @@ export default async function HistoryPage({ searchParams }: PageProps<"/admin/hi
       title={t("Siapa melakukan apa", "Who did what")}
       lead={t("Semua yang dikirim, disetujui, dibuka lagi, dan diatur. Jamnya waktu Sydney.", "Everything that was sent, approved, reopened and set. Times are in Sydney time.")}
       leadIcon="history"
+      still
     >
-      <div data-enter="each" className={styles.groups}>
+      <StillList label={t("Riwayat", "History")} from={String(page)} data-enter="each" className={styles.groups}>
         {[...days].map(([day, list]) => (
           <section key={day}>
-            <h2 className={styles.heading}>{day}</h2>
+            <h2 className={clsx(styles.heading, still.head)}>{day}</h2>
             <ol className={styles.entries}>
               {list.map((e) => (
                 <li key={e.key} className={styles.entry}>
@@ -64,7 +68,7 @@ export default async function HistoryPage({ searchParams }: PageProps<"/admin/hi
             </ButtonLink>
           )}
         </div>
-      </div>
+      </StillList>
     </AppShell>
   );
 }

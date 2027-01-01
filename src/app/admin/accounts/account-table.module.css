@@ -4,26 +4,8 @@
   gap: 8px;
 }
 
-/* Desktop only. On a page that stands still only the rows scroll, up to the edges of their part of it. */
-.rows:focus-visible {
-  outline-offset: -3px;
-}
-
+/* Desktop only. As wide as the search above it: a scrollbar stands beside the table and takes nothing from it. */
 @media screen and (min-width: 1200px) and (min-height: 520px) {
-  .rows {
-    position: relative;
-    flex: 1 1 0;
-    min-height: 220px;
-    margin-inline: calc(-1 * var(--gutter));
-    padding: 0 0 24px var(--gutter);
-    overflow-y: auto;
-    scrollbar-gutter: stable;
-    scrollbar-width: thin;
-    scrollbar-color: var(--line) transparent;
-    scroll-padding-block: 57px 12px;
-  }
-
-  /* As wide as the search above it: a scrollbar stands beside the table and takes nothing from it. */
   .rows > .table {
     width: 100cqi;
   }

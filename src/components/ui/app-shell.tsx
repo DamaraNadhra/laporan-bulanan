@@ -86,7 +86,7 @@ export function AppShell({
   actions?: ReactNode;
   /** Desktop only: `list` gets the room, and what is open stands in a panel at its right. */
   listFirst?: boolean;
-  /** Desktop only: the page does not scroll. Its long list takes the height that is left, and scrolls by itself (`flex: 1`, `overflow-y: auto`). */
+  /** Desktop only: the page does not scroll. Its `StillList` takes the height that is left, and scrolls by itself. */
   still?: boolean;
   children: ReactNode;
 }) {
