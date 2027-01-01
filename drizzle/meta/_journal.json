@@ -85,6 +85,13 @@
       "when": 1798751678264,
       "tag": "0011_wakil_ki_dan_tambahan_desa",
       "breakpoints": true
+    },
+    {
+      "idx": 12,
+      "version": "7",
+      "when": 1798769595737,
+      "tag": "0012_bot_questions",
+      "breakpoints": true
     }
   ]
 }

@@ -24,6 +24,12 @@ const schema = {
   defaultPasswordPattern: z.string().min(1).max(100).nullable().default(null),
   /** The one switch for real WhatsApp messages. While off, due messages are only logged. */
   whatsappSending: z.boolean().default(false),
+  /** Answering questions in WhatsApp, see lib/bot. Apart from `whatsappSending`: neither turns the other on. */
+  botOn: z.boolean().default(false),
+  /** Below `botOn`: answering in private chats. */
+  botPrivate: z.boolean().default(false),
+  /** Below `botOn`: the groups it answers in, by WhatsApp's id. */
+  botGroups: z.array(z.string().max(100)).max(200).default([]),
   /** While on, only admin can change anything. Viewing and PDFs keep working. */
   systemLocked: z.boolean().default(false),
   /** Shown to everyone with the notice, when admin gave one. */

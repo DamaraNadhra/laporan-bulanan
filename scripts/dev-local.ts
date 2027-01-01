@@ -93,7 +93,14 @@ const { startFakeWaha } = await import("./fake-waha");
 const waha = await startFakeWaha({ port: await freePort(Number(process.env.FAKE_WAHA_PORT ?? 3180)) });
 process.env.WAHA_URL = waha.url;
 process.env.WAHA_API_KEY = waha.apiKey;
+process.env.WAHA_HOOK_URL = `http://127.0.0.1:${appPort}/api/whatsapp/incoming`;
 process.env.APP_URL = `http://${address}:${appPort}`;
+// Understands simple questions by their words, for nothing. With a key in the shell it is the real AI.
+if (!process.env.ANTHROPIC_API_KEY) {
+  const { startFakeAi } = await import("./fake-ai");
+  process.env.ANTHROPIC_URL = (await startFakeAi()).url;
+  process.env.ANTHROPIC_API_KEY = "fake";
+}
 
 console.log(`\nApp:      ${process.env.APP_URL}`);
 console.log(`WhatsApp: ${waha.url}/fake shows what the fake would have sent`);

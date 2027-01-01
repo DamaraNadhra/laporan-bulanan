@@ -30,6 +30,9 @@ services:
       WAHA_URL: ${WAHA_URL:-http://waha:3000}
       # Empty means no WhatsApp: messages are only logged.
       WAHA_API_KEY: ${WAHA_API_KEY:-}
+      # For the bot, see docs/whatsapp.md.
+      WAHA_HOOK_URL: http://app:3000/api/whatsapp/incoming
+      ANTHROPIC_API_KEY: ${ANTHROPIC_API_KEY:-}
     depends_on:
       postgres:
         condition: service_healthy
@@ -58,6 +61,7 @@ services:
       # After a restart the linked number connects again by itself.
       WHATSAPP_RESTART_ALL_SESSIONS: "true"
       WAHA_PRINT_QR: "false"
+      WHATSAPP_DOWNLOAD_MEDIA: "false"
     volumes:
       - waha-sessions:/app/.sessions
     ports:
