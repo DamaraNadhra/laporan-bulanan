@@ -74,7 +74,22 @@ export async function getPeriod(db: Db, month: Month, now = new Date(), known?: 
   return toInfo(row, await findRow(db, addMonths(month, 1)), s);
 }
 
-function toInfo(row: Period, nextRow: Period | undefined, s: Settings): PeriodInfo {
+/** A month someone asks about. `id` is null while it is not in the database yet. */
+export type SeenPeriod = Omit<PeriodInfo, "id"> & { id: number | null };
+
+/** Like `getPeriod`, but never creates the month. For a question, which changes nothing. */
+export async function readPeriod(db: Db, month: Month, now = new Date(), known?: Settings): Promise<SeenPeriod> {
+  const s = known ?? (await getSettings(db));
+  const first = parseMonthKey(s.firstMonth);
+  if ((first && compareMonths(month, first) < 0) || compareMonths(month, currentMonth(now)) > 0) {
+    throw new NotFoundError(both("Bulan tidak ditemukan.", "Month not found."));
+  }
+  const row = await findRow(db, month);
+  const like = row ?? { ...month, id: 0, deadlineAt: defaultDeadline(month, s), closedAt: null, openUntil: null };
+  return { ...toInfo(like, await findRow(db, addMonths(month, 1)), s), id: row?.id ?? null };
+}
+
+function toInfo(row: Pick<Period, "id" | "year" | "month" | "deadlineAt" | "closedAt" | "openUntil">, nextRow: Period | undefined, s: Settings): PeriodInfo {
   const nextDeadline = nextRow?.deadlineAt ?? defaultDeadline(addMonths(row, 1), s);
   const { year, month: number } = row;
   return {
@@ -116,10 +131,12 @@ export async function listPeriods(db: Db, now = new Date()): Promise<PeriodInfo[
  * Months that can be filled now, oldest first: usually last month until its successor's deadline, and this month.
  * Also any older month admin reopened.
  */
-export async function listOpenPeriods(db: Db, now = new Date()): Promise<PeriodInfo[]> {
+export const listOpenPeriods = (db: Db, now = new Date()): Promise<PeriodInfo[]> => openPeriods(db, now, getPeriod);
+
+async function openPeriods<P extends SeenPeriod>(db: Db, now: Date, get: (db: Db, month: Month, now: Date, s: Settings) => Promise<P>): Promise<P[]> {
   const s = await getSettings(db);
   const first = parseMonthKey(s.firstMonth);
-  const open: PeriodInfo[] = [];
+  const open: P[] = [];
   const recent = [2, 1, 0].map((back) => addMonths(currentMonth(now), -back));
   const reopened = await db
     .select({ year: periods.year, month: periods.month })
@@ -129,7 +146,7 @@ export async function listOpenPeriods(db: Db, now = new Date()): Promise<PeriodI
   const older = reopened.filter((m) => recent[0] && compareMonths(m, recent[0]) < 0);
   for (const month of [...older, ...recent]) {
     if (first && compareMonths(month, first) < 0) continue;
-    const period = await getPeriod(db, month, now, s);
+    const period = await get(db, month, now, s);
     if (now < period.closesAt) open.push(period);
   }
   return open;
@@ -137,9 +154,13 @@ export async function listOpenPeriods(db: Db, now = new Date()): Promise<PeriodI
 
 /** The month whose deadline comes next. This is what desa and admin open on. */
 export async function currentPeriod(db: Db, now = new Date()): Promise<PeriodInfo | null> {
-  const open = await listOpenPeriods(db, now);
-  return open.find((p) => now < p.deadlineAt) ?? open.at(-1) ?? null;
+  return nextDue(await listOpenPeriods(db, now), now);
 }
+
+/** The same without creating a month. */
+export const readCurrentPeriod = async (db: Db, now = new Date()): Promise<SeenPeriod | null> => nextDue(await openPeriods(db, now, readPeriod), now);
+
+const nextDue = <P extends SeenPeriod>(open: P[], now: Date) => open.find((p) => now < p.deadlineAt) ?? open.at(-1) ?? null;
 
 /** While no month has started yet: `Januari 2027 bisa diisi mulai Jumat 1 Januari, 00.00 waktu Sydney.` */
 export async function firstMonthText(db: Db, now = new Date(), t: Translate = indonesian): Promise<string | null> {

@@ -51,6 +51,14 @@ export function canViewKelompok(v: Viewer, kelompok: KelompokPlace) {
   return v.level === "admin" || ownDesa(v, kelompok.desaId) || ownKelompok(v, kelompok.id);
 }
 
+/**
+ * How far a report is, and nothing else of it, when asked through the WhatsApp bot. There a kelompok also hears this about the
+ * other kelompok of its own desa; in the app it only sees itself. For lists: `desaScope` on the kelompok's desa.
+ */
+export function canAskStatus(v: Viewer, kelompok: KelompokPlace) {
+  return v.level === "admin" || (v.desaId !== null && v.desaId === kelompok.desaId);
+}
+
 /** Figures, bullets, remarks and photos. Desa sees them only while the report is approved. */
 export function canSeeFigures(v: Viewer, report: { kelompokId: number; desaId: number; status: ReportStatus }) {
   return v.level === "admin" || ownKelompok(v, report.kelompokId) || (ownDesa(v, report.desaId) && report.status === "approved");

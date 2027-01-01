@@ -214,6 +214,13 @@ if grep -Eq '^200 413| 413$' "$out/large.log"; then fail "The proxy refused larg
 report=reports sheet=sheet photos=photos
 [ "$(web -o /dev/null -w '%{http_code} %{redirect_url}' "$site/laporan/uji-1/$month?x=1")" = "308 $site/reports/uji-1/$month?x=1" ] || fail "An old link does not lead to the new address"
 ok "old links lead to the new addresses, and the proxy never refused a large photo"
+# 404 is the proxy. The app itself refuses an unsigned message with 401, and WAHA has to get that far.
+incoming=api/whatsapp/incoming
+for path in "$incoming" "${incoming/whatsapp/WhatsApp}" "${incoming/whatsapp/%77hatsapp}" "/$incoming"; do
+  [ "$(web -o /dev/null -w '%{http_code}' --data '{}' "$site/$path")" = 404 ] || fail "/$path can be reached from the internet"
+done
+[ "$(on "docker exec laporan-waha-1 node -e \"fetch('http://app:3000/$incoming', {method: 'POST', body: '{}'}).then((r) => console.log(r.status))\"")" = 401 ] || fail "WAHA does not reach the app"
+ok "messages for the bot come from WAHA only"
 
 step "An update that does not start"
 change "$new" "$versions/broken"

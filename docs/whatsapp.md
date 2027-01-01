@@ -58,6 +58,36 @@ Pengingat keluar pukul 09.00 waktu setempat. Tidak ada pesan antara pukul 20.00 
 - PDF tidak disimpan di server dan tidak punya alamat. Setelah sampai di WhatsApp, penerima bisa meneruskannya ke siapa saja.
 - Yang tidak punya nomor HP di akun tidak dapat PDF. Laporannya tetap bisa dibuka dan diunduh di aplikasi.
 
+### Bot yang menjawab pertanyaan
+
+Bot menjawab lewat nomor yang sama: siapa yang sudah kirim laporan, sampai mana sebuah laporan, dan PDF laporan yang sudah disetujui. Isi laporan tidak pernah dijawab. Bot tidak bergantung pada **Pengiriman WhatsApp**: salah satunya bisa menyala sendiri.
+
+Menyalakannya, sebaiknya dengan satu grup uji dulu:
+
+Nyalakan pertama kali saat HP dengan nomor itu ada di dekat Anda. Kalau setelah itu **/admin/whatsapp** tidak tersambung lagi, pindai kodenya sekali lagi.
+
+1. Minta pengelola server memasang kunci AI dengan batas biaya (bagian Inggris, **The bot**).
+2. Dari HP, masukkan nomor pengirim ke grup.
+3. Buka **Pengaturan**, bagian **Bot WhatsApp**, lalu nyalakan **Bot WhatsApp**. WhatsApp tersambung ulang, paling lama semenit.
+4. Nyalakan grupnya. Kalau belum ada di daftar, tekan **Perbarui daftar grup**.
+5. Tandai nomor itu di grup, misalnya: "@nomor siapa yang sudah kirim laporan bulan ini?"
+
+**Pesan pribadi** punya sakelar sendiri. Mematikan **Bot WhatsApp** langsung menghentikan semuanya, dan pilihan grupnya tetap tersimpan.
+
+| Yang bertanya | Status | PDF |
+| --- | --- | --- |
+| Pengurus kelompok | Kelompoknya sendiri, dan status singkat kelompok lain di desanya | Kelompoknya sendiri |
+| Pengurus desa | Semua kelompok di desanya | Semua kelompok di desanya |
+| Admin | Semua | Semua |
+| Nomor yang tidak terdaftar, diblokir, atau dipakai dua akun dengan hak berbeda | Tidak ada | Tidak ada |
+
+- Di grup, bot hanya menjawab kalau ditandai atau pesannya dibalas. Pesan lain tidak dibaca lebih jauh dan tidak disimpan.
+- PDF dikirim ke tempat orang memintanya. **Di grup, semua anggota melihatnya.** Pengurus desa dan admin sebaiknya meminta PDF lewat pesan pribadi.
+- Ucapan seperti "siap" atau "makasih" tidak dijawab. Salam dijawab dengan contoh pertanyaan.
+- Tiap pertanyaan berdiri sendiri. "Kalau bulan lalu?" tidak dipahami tanpa pertanyaan sebelumnya.
+- Batasnya 15 pertanyaan per jam dan 40 per hari untuk satu orang, dan 8 PDF per jam.
+- Pesan yang lebih tua dari lima menit tidak dijawab, misalnya setelah server mati.
+
 ### Lupa kata sandi
 
 1. Di halaman masuk, orangnya menekan **Lupa kata sandi?** dan menulis user ID atau nomor HP.
@@ -133,6 +163,32 @@ The KI. A Wakil KI gets a message, and may decide, only once a penerobos has pas
 
 Sending files needs no paid WAHA. Since version 2026.6.1 everything from WAHA Plus is in the free version ([WAHA Plus](https://waha.devlike.pro/docs/how-to/waha-plus/)), and `sendFile` works with the GOWS engine ([list of features](https://waha.devlike.pro/docs/how-to/send-messages/#features)). We use 2026.11.1. CI checks both with the real container.
 
+### The bot
+
+Answers questions in WhatsApp about who has sent a report, how far one is, and sends approved PDFs. It never answers what is in a report. All its switches are off at first and stand under **Pengaturan**, **Bot WhatsApp**: the bot, private messages, and each group. The steps for admin are in the Indonesian part.
+
+**Key.** It needs a key from the [Anthropic console](https://platform.claude.com/settings/keys). **Set a spending limit on it first**, in the console under the workspace the key belongs to. The app's own limits keep the cost low, but only that one holds if the key ever leaks. On a rented server, without the key ending up in the shell's history:
+
+```bash
+ssh deploy@<ip> laporan env-set   # type ANTHROPIC_API_KEY=... , Enter, then Ctrl+D
+ssh deploy@<ip> laporan restart   # applies it
+```
+
+On your own computer put `ANTHROPIC_API_KEY` in `.env`. Without it the bot answers every question with an apology, and everything else works.
+
+**What the AI does.** It only turns a message into one of five requests, with a kelompok and months (`src/lib/bot/understand.ts`). It gets the message, the date and the names of the kelompok this person may ask about, and never anything from a report. What it says is checked against those same values. The app then decides who may have what (`src/lib/permissions.ts`), and answers with fixed texts (`src/lib/bot/texts.ts`). So a message that tricks the AI gets the sender nothing they could not ask for plainly. `scripts/bot-questions.ts` tries it with questions as people write them.
+
+**What changes in WAHA.** Turning the bot on gives the session a webhook and lets groups in, and WAHA connects again for that; the number stays linked. WAHA then keeps no messages, and with `WHATSAPP_DOWNLOAD_MEDIA=false` fetches no photos or videos. Turning it off puts the old settings back.
+
+Nobody has tried that change with a linked number yet. So turn the bot on for the first time at a moment when the phone with the number is at hand and the number can be linked again: open **/admin/whatsapp** afterwards, and scan the code if it is no longer connected.
+
+- **Incoming messages** arrive at `/api/whatsapp/incoming`, signed with a key made from `WAHA_API_KEY`. Caddy answers 404 there, so only WAHA reaches it. After changing `WAHA_API_KEY`, turn the bot off and on once.
+- **Who is asking** is the account with that number. Without one, blocked, or with two accounts that have different rights, the answer is one polite no, at most twice a day.
+- **Limits** are in `src/lib/bot/log.ts`: 15 an hour and 40 a day for one person, 100 and 300 for all accounts together, 8 PDFs an hour for one person. Numbers without an account count apart: 20 answers a day for all of them.
+- **Without the AI:** plain thanks and confirmations get no answer, and a bare greeting gets the examples (`src/lib/bot/smalltalk.ts`).
+- **What is kept:** the table `bot_questions` has who asked, the kind of request and how it ended, for 90 days. Never the text, a number or a group: a sender is a hash with a key made from `WAHA_API_KEY`.
+- **When the AI fails** there is one apology in ten minutes, and nothing is tried again. The reason is in `laporan logs app`, on lines that start with `Bot:`.
+
 ### Forgotten passwords
 
 **Lupa kata sandi?** on the login page sends a six-digit code to the number on the account. With the right code the person chooses a new password and is signed in; every other session of that account ends, and a message tells the owner. The rules are in `src/lib/auth/reset.ts`.
@@ -161,7 +217,7 @@ Sending files needs no paid WAHA. Since version 2026.6.1 everything from WAHA Pl
 
 ## For developers
 
-`pnpm dev:local` always uses a fake WAHA (`scripts/fake-waha.ts`), so nothing can reach a real number. `GET /fake` on its address shows what would have been sent, `GET /fake/file/1` opens the file of the first message, and `POST /fake {"status":"WORKING"}` pretends a number was linked. `src/lib/whatsapp/types.ts` is the interface another provider would implement.
+`pnpm dev:local` always uses a fake WAHA (`scripts/fake-waha.ts`), so nothing can reach a real number. `GET /fake` on its address shows what would have been sent, `GET /fake/file/1` opens the file of the first message, and `POST /fake {"status":"WORKING"}` pretends a number was linked. `POST /fake/ask {"from": "61491570156", "text": "..."}` writes to the bot, with `"group"` and `"tag": true` for a group, and a simple stand-in (`scripts/fake-ai.ts`) takes the place of the AI. `src/lib/whatsapp/types.ts` is the interface another provider would implement.
 
 How a PDF is made without a login: `printPageFor` in `src/lib/pdf.ts` opens the report's own page in our Chromium, on 127.0.0.1, with a pass for that one page and that one receiver (`src/lib/auth/print-pass.ts`). The pass is random, lives in the memory of the process for as long as the PDF is made (two minutes at most), and is not a login: only pages with `requireViewer({ printable: true })` accept it, and no action does. The page then applies the receiver's own rights. The bytes go to WAHA inside the request, so there is no address to fetch them from and no copy on disk. `src/lib/whatsapp/attachment.ts` decides whether a PDF may go out, before and after it is made.
 

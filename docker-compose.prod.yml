@@ -32,6 +32,10 @@ services:
       APP_URL: https://${DOMAIN:?}
       WAHA_URL: http://waha:3000
       WAHA_API_KEY: ${WAHA_API_KEY:?}
+      # Where WAHA brings questions for the bot. The proxy below keeps this address off the internet.
+      WAHA_HOOK_URL: http://app:3000/api/whatsapp/incoming
+      # For the bot to understand questions. Without it everything else works.
+      ANTHROPIC_API_KEY: ${ANTHROPIC_API_KEY:-}
     volumes:
       - files:/data/files
     networks: [web, database, whatsapp]
@@ -59,6 +63,8 @@ services:
       WHATSAPP_DEFAULT_ENGINE: GOWS
       WHATSAPP_RESTART_ALL_SESSIONS: "true"
       WAHA_PRINT_QR: "false"
+      # With the bot on, photos and videos from its groups would otherwise fill the disk. Nobody here looks at them.
+      WHATSAPP_DOWNLOAD_MEDIA: "false"
     volumes:
       - waha_sessions:/app/.sessions
     networks: [whatsapp]
@@ -106,6 +112,9 @@ configs:
           X-Robots-Tag "noindex, nofollow"
           -Server
         }
+        # Only WAHA has business there, and it does not come through here.
+        @inside path /api/whatsapp/*
+        respond @inside 404
         reverse_proxy app:3000 {
           # While a new version starts, requests wait instead of failing.
           lb_try_duration 30s

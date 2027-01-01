@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Checks our own WAHA container from docker compose without making a session or linking a number. Used by CI.
+# Checks our own WAHA container from docker compose without linking a number. Used by CI.
 set -euo pipefail
 cd "$(dirname "$0")/.."
 
@@ -45,5 +45,14 @@ answer=$(curl -sS -H "Cookie: $(cookie_for admin)" "$app/admin/whatsapp/connecti
 echo "$answer"
 grep -q '"state":"stopped"' <<<"$answer" || fail "The app does not reach WAHA"
 [ "$(curl -s -H "X-Api-Key: $WAHA_API_KEY" "$waha/api/sessions?all=true")" = "[]" ] || fail "A session was made"
+# It takes the settings for the bot as `config` in src/lib/whatsapp/waha.ts writes them. The session never starts.
+session() { curl -s -X "$1" -H "X-Api-Key: $WAHA_API_KEY" -H 'content-type: application/json' "$waha/api/sessions$2" ${3:+--data "$3"}; }
+quiet='{"ignore":{"status":true,"groups":true,"channels":true,"broadcast":true}}'
+bot='{"ignore":{"status":true,"groups":false,"channels":true,"broadcast":true},"gows":{"storage":{"messages":false}},"webhooks":[{"url":"http://app:3000/api/whatsapp/incoming","events":["message"],"hmac":{"key":"test"},"retries":{"policy":"constant","delaySeconds":5,"attempts":24}}]}'
+session POST "" "{\"name\":\"default\",\"start\":false,\"config\":$quiet}" >/dev/null
+session PUT /default "{\"name\":\"default\",\"config\":$bot}" >/dev/null
+kept=$(session GET /default)
+session DELETE /default >/dev/null
+jq -e --argjson bot "$bot" '.status == "STOPPED" and (.config | contains($bot))' <<<"$kept" >/dev/null || fail "WAHA does not take the settings for the bot: $kept"
 echo "ok  WAHA runs, is private, and the app reaches it"
 docker stats --no-stream --format '{{.Name}} {{.MemUsage}}'

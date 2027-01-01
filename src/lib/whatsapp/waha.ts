@@ -1,9 +1,13 @@
-import { NotSentError, type Connection, type ConnectionState, type OutgoingFile, type WhatsApp } from "./types";
+import { z } from "zod";
+import { hookKey } from "./hook";
+import { NotSentError, type Connection, type ConnectionState, type Group, type OutgoingFile, type WhatsApp } from "./types";
 
 export interface WahaOptions {
   url: string;
   apiKey: string;
   session?: string;
+  /** Where WAHA brings incoming messages, as WAHA itself reaches the app. Without it there is no bot. */
+  hookUrl?: string;
   /** For sending. WAHA answers only after WhatsApp has taken the message. */
   sendTimeoutMs?: number;
 }
@@ -22,6 +26,11 @@ const STATES: Record<string, ConnectionState> = {
 const NOT_CONNECTED = new Set(["ECONNREFUSED", "ENOTFOUND", "EAI_AGAIN", "EHOSTUNREACH", "ENETUNREACH", "UND_ERR_CONNECT_TIMEOUT"]);
 
 const QUICK_MS = 5_000;
+/** A change of settings stops the session and starts it again before WAHA answers. */
+const RESTART_MS = 45_000;
+
+/** As GOWS gives them, with the people in it left out. */
+const groupList = z.array(z.object({ JID: z.string(), Name: z.string().nullish() }));
 
 class WahaError extends Error {
   name = "WahaError";
@@ -52,7 +61,7 @@ export class WahaClient implements WhatsApp {
     }
   }
 
-  async connect() {
+  async connect(listening = false) {
     const { state } = await this.connection();
     if (state === "working" || state === "starting" || state === "scan" || state === "passkey") return;
     if (state === "failed") {
@@ -63,8 +72,7 @@ export class WahaClient implements WhatsApp {
       await this.request("POST", this.sessionPath("/start"));
     } catch (error) {
       if (!(error instanceof WahaError && error.status === 404)) throw error;
-      const config = { ignore: { status: true, groups: true, channels: true, broadcast: true } };
-      await this.request("POST", "/api/sessions", { body: { name: this.session, start: true, config } });
+      await this.request("POST", "/api/sessions", { body: { name: this.session, start: true, config: this.config(listening) } });
     }
   }
 
@@ -94,12 +102,68 @@ export class WahaClient implements WhatsApp {
     return this.send("/api/sendFile", { chatId, caption: text, file: { mimetype: type, filename: name, data } });
   }
 
-  private async send(path: string, message: Record<string, unknown>) {
+  async listen(on: boolean) {
+    const config = this.config(on);
+    let now: { config?: { ignore?: { groups?: boolean }; webhooks?: { url?: string; hmac?: { key?: string } | null }[] | null } };
+    try {
+      now = await (await this.request("GET", this.sessionPath())).json();
+    } catch (error) {
+      if (error instanceof WahaError && error.status === 404) return;
+      throw error;
+    }
+    const [hook] = now.config?.webhooks ?? [];
+    const [wanted] = config.webhooks ?? [];
+    if (hook?.url === wanted?.url && hook?.hmac?.key === wanted?.hmac.key && now.config?.ignore?.groups === config.ignore.groups) return;
+    await this.request("PUT", this.sessionPath(), { body: { name: this.session, config }, timeoutMs: RESTART_MS });
+  }
+
+  /** With the bot off WAHA leaves groups alone. With it on, it passes messages to us and keeps none of them itself. */
+  private config(listening: boolean) {
+    const ignore = { status: true, groups: !listening, channels: true, broadcast: true };
+    if (!listening) return { ignore };
+    const { hookUrl, apiKey } = this.options;
+    if (!hookUrl) throw new Error("WAHA_HOOK_URL is not set");
+    // Two minutes of trying again cover a deploy. The app answers each message once, and nothing that is older.
+    const retries = { policy: "constant", delaySeconds: 5, attempts: 24 };
+    return { ignore, gows: { storage: { messages: false } }, webhooks: [{ url: hookUrl, events: ["message"], hmac: { key: hookKey(apiKey) }, retries }] };
+  }
+
+  async groups(): Promise<Group[]> {
+    const res = await this.request("GET", this.chatPath("/groups?exclude=participants&sortBy=subject&sortOrder=asc"));
+    return groupList.parse(await res.json()).map((g) => ({ id: g.JID, name: g.Name || g.JID }));
+  }
+
+  async refreshGroups() {
+    await this.request("POST", this.chatPath("/groups/refresh"), { timeoutMs: 20_000 });
+  }
+
+  async numberOf(lid: string) {
+    const res = await this.request("GET", this.chatPath(`/lids/${encodeURIComponent(lid)}`), { called: "hidden-id" });
+    const { pn } = (await res.json()) as { pn?: string | null };
+    return /^(\d+)@c\.us$/.exec(pn ?? "")?.[1] ?? null;
+  }
+
+  async reply(chatId: string, text: string, file?: OutgoingFile) {
+    if (!file) return void (await this.send("/api/sendText", { chatId, text, linkPreview: false }, "answer"));
+    const data = Buffer.from(file.bytes).toString("base64");
+    await this.send("/api/sendFile", { chatId, caption: text, file: { mimetype: file.type, filename: file.name, data } }, "answer-with-file");
+  }
+
+  async seen(chatId: string, { id, sender }: { id: string; sender: string | null }) {
+    await this.request("POST", "/api/sendSeen", { body: { session: this.session, chatId, messageIds: [id], ...(sender && { participant: sender }) } });
+  }
+
+  async typing(chatId: string, on: boolean) {
+    await this.request("POST", on ? "/api/startTyping" : "/api/stopTyping", { body: { session: this.session, chatId } });
+  }
+
+  private async send(path: string, message: Record<string, unknown>, called?: string) {
     let res: Response;
     try {
       res = await this.request("POST", path, {
         body: { session: this.session, ...message },
         timeoutMs: this.options.sendTimeoutMs ?? 60_000,
+        called,
       });
     } catch (error) {
       throw certainlyNotSent(error) ?? error;
@@ -125,10 +189,15 @@ export class WahaClient implements WhatsApp {
     return `/api/sessions/${encodeURIComponent(this.session)}${action}`;
   }
 
+  private chatPath(path: string) {
+    return `/api/${encodeURIComponent(this.session)}${path}`;
+  }
+
   private async request(
-    method: "GET" | "POST",
+    method: "GET" | "POST" | "PUT",
     path: string,
-    { body, accept = "application/json", timeoutMs = QUICK_MS }: { body?: unknown; accept?: string; timeoutMs?: number } = {},
+    // `called` stands in an error for the address and what WAHA said, when those would tell who it is about.
+    { body, accept = "application/json", timeoutMs = QUICK_MS, called }: { body?: unknown; accept?: string; timeoutMs?: number; called?: string } = {},
   ) {
     const res = await fetch(`${this.options.url.replace(/\/$/, "")}${path}`, {
       method,
@@ -136,6 +205,7 @@ export class WahaClient implements WhatsApp {
       body: body === undefined ? undefined : JSON.stringify(body),
       signal: AbortSignal.timeout(timeoutMs),
     });
+    if (!res.ok && called) throw new WahaError(res.status, `WAHA ${called} answered ${res.status}`);
     if (!res.ok) throw new WahaError(res.status, `WAHA ${method} ${path.split("?")[0]} answered ${res.status}: ${(await res.text()).slice(0, 300)}`);
     return res;
   }
