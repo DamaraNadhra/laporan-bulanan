@@ -81,6 +81,7 @@ Indonesian is the default. The flag button (`LanguageButton`) stores the choice 
 | Notulen | `src/app/minutes/`, data in `src/lib/data/notulen.ts` |
 | Questions and answers (FAQ) | `src/app/faq/` to read, `src/app/admin/faq/` to change, data in `src/lib/data/faq.ts`. The first ones come from a migration; admin's changes are never overwritten |
 | Accounts, desa and kelompok, deadlines, unlocking, settings, system lock | `src/app/admin/` |
+| Search (Cmd/Ctrl + K) | `src/components/search/`, the address `src/app/api/search/`, what it finds in `src/lib/data/search.ts`. It reads through the same functions as the pages and has no access rules of its own. A new page of the menu also goes into `src/lib/search/pages.ts`: a test says which one is missing |
 | Languages | `src/lib/language/`, the button in `src/components/ui/language-button.tsx`, its action in `src/app/language/` |
 | Photos | `src/lib/photos/`, `src/lib/data/photos.ts`, `src/components/photos/`. Limits and results in docs/foto.md |
 | Server, deploys, backups | `deploy/`, `docker-compose.prod.yml` and `src/start.ts`. Explained in docs/deploy.md, tested by `deploy/test/run.sh`. A new place for files or data must be added to `backup` and `restore` in `deploy/laporan` |

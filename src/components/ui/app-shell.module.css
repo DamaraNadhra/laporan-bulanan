@@ -209,6 +209,13 @@ html:has(.pinned) {
   }
 }
 
+/* The logo makes room for the search. */
+@media (max-width: 479px) {
+  .left:has(~ [data-opens-search]) > img {
+    display: none;
+  }
+}
+
 /* Room for the language beside the place, the month and the account. */
 @media (max-width: 399px) {
   .bar {
