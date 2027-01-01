@@ -22,6 +22,7 @@ import {
   canEditReport,
   canSeeFigures,
   decidesNow,
+  kelompokScope,
   type Viewer,
 } from "@/lib/permissions";
 import { mergeEdit, type Bases, type Edit, type Field } from "@/lib/report/edit";
@@ -170,6 +171,37 @@ export async function listKelompokReports(db: Db, viewer: Viewer, kelompokId: nu
     const row = rows.find((r) => r.periodId === period.id);
     return toView(viewer, k, period, row, bullets.filter((b) => b.reportId === row?.id), now);
   });
+}
+
+/** How every report of every month so far stands, newest month first, for the kelompok this person may see. It reads no figures. */
+export async function listReportStates(db: Db, viewer: Viewer, now = new Date()) {
+  const [all, months, rows] = await Promise.all([
+    listKelompok(db, viewer),
+    listPeriods(db, now),
+    db
+      .select({
+        id: reports.id,
+        kelompokId: reports.kelompokId,
+        periodId: reports.periodId,
+        status: reports.status,
+        revision: reports.revision,
+        submittedAt: reports.submittedAt,
+        approvedAt: reports.approvedAt,
+        openedAt: reports.openedAt,
+        reopenedAt: reports.reopenedAt,
+        passedTo: reports.passedTo,
+      })
+      .from(reports)
+      .where(kelompokScope(viewer, reports.kelompokId)),
+  ]);
+  const known = new Map(rows.map((r) => [`${r.kelompokId}-${r.periodId}`, r]));
+  return months.toReversed().flatMap((period) =>
+    all.map((k) => {
+      const row = known.get(`${k.id}-${period.id}`);
+      const state = reportState(row ?? NEW_REPORT, period, now);
+      return { id: row?.id ?? null, kelompok: k, period, state, passedTo: state === "submitted" && viewer.level !== "desa" ? (row?.passedTo ?? null) : null };
+    }),
+  );
 }
 
 /** The same kelompok's report `back` months earlier, for "v bulan lalu" (1) and "v tahun lalu" (12). Null before the first month. */

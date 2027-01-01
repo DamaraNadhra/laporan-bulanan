@@ -2,6 +2,7 @@ import { useT } from "#use-t";
 import clsx from "clsx";
 import Link from "next/link";
 import type { ReactNode } from "react";
+import { SearchButton } from "@/components/search/search-button";
 import { AccountMenu, type Account } from "./account-menu";
 import { Icon, type IconName } from "./icons";
 import { LanguageButton } from "./language-button";
@@ -119,6 +120,7 @@ export function AppShell({
           )}
         </div>
         {right && <span className={styles.right}>{right}</span>}
+        {account && <SearchButton />}
         <LanguageButton className={account && styles.beside} />
         {account && <AccountMenu account={account} />}
       </header>

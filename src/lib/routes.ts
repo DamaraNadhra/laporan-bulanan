@@ -40,6 +40,9 @@ export const routes = {
   photo: (id: number, small = false) => `/photos/${id}${small ? "?small=1" : ""}`,
   notulen: "/minutes",
   faq: "/faq",
+  /** The questions with this one open. */
+  faqQuestion: (id: number) => `/faq?question=${id}#question-${id}`,
+  search: "/api/search",
   notulenUpload: "/minutes/upload",
   notulenFile: (id: number, download = false) => `/minutes/${id}/file${download ? "?download=1" : ""}`,
   admin: {
