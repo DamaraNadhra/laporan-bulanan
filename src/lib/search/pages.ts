@@ -66,7 +66,7 @@ export function searchPages(viewer: Viewer, places: PagePlaces): SearchPage[] {
   if (canManageAccounts(viewer)) {
     pages.push(
       { href: admin.faq, icon: "circle-question", name: both("Atur tanya jawab (FAQ)", "Edit questions (FAQ)") },
-      { href: admin.whatsapp, icon: "send", name: both("WhatsApp", "WhatsApp"), also: both("nomor, notifikasi, bot", "number, notifications, bot") },
+      { href: admin.whatsapp, icon: "send", name: both("WhatsApp", "WhatsApp") },
       { href: admin.whatsappNumber, icon: "link", name: both("Nomor WhatsApp", "WhatsApp number"), also: both("nomor pengirim, sambungkan, kode QR", "sending number, connect, QR code") },
       { href: admin.notices, icon: "send", name: both("Notifikasi", "Notifications"), also: both("pesan WhatsApp, pengingat", "WhatsApp messages, reminders") },
       { href: admin.bot, icon: "message-square-text", name: both("Bot WhatsApp", "WhatsApp bot"), also: both("grup, pesan pribadi, menjawab pertanyaan", "groups, private messages, answers questions") },
