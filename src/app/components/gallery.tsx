@@ -64,6 +64,7 @@ export function Gallery() {
           <Tag tone="cek">{t("Perlu dicek", "Please check")}</Tag>
           <Tag tone="tunggu">{t("Menunggu KI", "Waiting for the KI")}</Tag>
           <Tag tone="ok">{t("Disetujui", "Approved")}</Tag>
+          <Tag tone="mati">{t("Mati", "Off")}</Tag>
         </div>
         <label style={{ display: "flex", alignItems: "center", justifyContent: "space-between" }}>
           <strong>{t("Total jamaah", "Total members")}</strong>

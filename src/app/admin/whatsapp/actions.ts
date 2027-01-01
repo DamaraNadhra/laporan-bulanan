@@ -12,8 +12,6 @@ import { dispatch } from "@/lib/whatsapp/dispatch";
 import { MESSAGE_STATE, NOTE_TEXT } from "@/lib/whatsapp/labels";
 import { messageState, queueTest, sendAgain } from "@/lib/whatsapp/log";
 
-const PAGE = "/admin/whatsapp";
-
 async function admin() {
   const viewer = await requireViewer();
   assertAllowed(canManageWhatsApp(viewer));
@@ -34,11 +32,11 @@ export async function testAction(_: TestState, form: FormData): Promise<TestStat
     // Other messages may be waiting too, each with a pause. Do not keep admin waiting for all of them.
     await Promise.race([dispatch(getDb(), getWhatsApp()), new Promise((done) => setTimeout(done, 15_000))]);
     const sent = await messageState(getDb(), viewer, key);
-    revalidatePath(PAGE);
+    revalidatePath("/", "layout");
     if (!sent) return { phone, error: both("Coba lagi.", "Try again."), result: null };
     const text = {
-      sent: both("Cek HP tujuan. Kalau tidak masuk dalam semenit, lihat catatan pesan di bawah.", "Check the phone it was sent to. If it does not arrive within a minute, look at the message log below."),
-      logged: both("Pengiriman sedang mati, jadi pesan ini hanya dicatat dan tidak dikirim.", "Sending is off, so this message is only recorded and not sent."),
+      sent: both("Cek HP tujuan. Kalau tidak masuk dalam semenit, lihat Catatan pesan.", "Check the phone it was sent to. If it does not arrive within a minute, look at the message log."),
+      logged: both("Notifikasi sedang mati, jadi pesan ini hanya dicatat dan tidak dikirim.", "Notifications are off, so this message is only recorded and not sent."),
       waiting: both("WhatsApp belum tersambung. Pesan ini dikirim begitu tersambung, paling lama dalam sehari.", "WhatsApp is not connected yet. This message goes out once it is connected, within a day at most."),
     }[sent.state as string];
     return {
@@ -55,7 +53,7 @@ export async function sendAgainAction(id: number): Promise<Text | null> {
   try {
     await sendAgain(getDb(), await admin(), id);
     // The scheduler sends it within seconds.
-    revalidatePath(PAGE);
+    revalidatePath("/", "layout");
     return null;
   } catch (error) {
     return messageFor(error);
@@ -71,7 +69,7 @@ export async function connectAction(): Promise<Text | null> {
     console.error("WhatsApp could not be started:", error);
     return both("Server WhatsApp tidak menjawab. Tunggu sebentar, lalu coba lagi.", "The WhatsApp server does not answer. Wait a moment, then try again.");
   }
-  revalidatePath(PAGE);
+  revalidatePath("/", "layout");
   return null;
 }
 
@@ -83,6 +81,6 @@ export async function disconnectAction(): Promise<Text | null> {
     console.error("WhatsApp could not be disconnected:", error);
     return both("Belum bisa diputus. Coba lagi, atau hapus perangkat tertaut dari HP.", "It could not be disconnected. Try again, or remove the linked device on the phone.");
   }
-  revalidatePath(PAGE);
+  revalidatePath("/", "layout");
   return null;
 }

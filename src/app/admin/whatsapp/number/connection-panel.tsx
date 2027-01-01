@@ -8,8 +8,9 @@ import { Button } from "@/components/ui/button";
 import { Sheet, SheetClose } from "@/components/ui/sheet";
 import { Warning } from "@/components/ui/warning";
 import type { Connection } from "@/lib/whatsapp/types";
-import { connectAction, disconnectAction } from "./actions";
-import styles from "./whatsapp.module.css";
+import { formatPhone } from "@/lib/accounts/phone";
+import { connectAction, disconnectAction } from "../actions";
+import styles from "../whatsapp.module.css";
 
 const busy = (state: Connection["state"]) => state === "starting" || state === "scan";
 
@@ -62,10 +63,10 @@ export function ConnectionPanel({ initial }: { initial: Connection }) {
     <div className={styles.stack}>
       {state === "working" && (
         <>
-          <p className={styles.number}>{connection.phone ? `+${connection.phone}` : t("Tersambung", "Connected")}</p>
+          <p className={styles.number}>{connection.phone ? formatPhone(connection.phone) : t("Tersambung", "Connected")}</p>
           <Sheet
             title={t("Putuskan nomor ini?", "Disconnect this number?")}
-            description={t("Pesan tidak bisa dikirim sampai ada nomor yang disambungkan lagi.", "No messages can be sent until a number is connected again.")}
+            description={t("Notifikasi dan bot berhenti sampai ada nomor yang disambungkan lagi.", "Notifications and the bot stop until a number is connected again.")}
             open={asking}
             onOpenChange={setAsking}
             trigger={<Button tone="outline">{t("Putuskan", "Disconnect")}</Button>}
@@ -98,7 +99,7 @@ export function ConnectionPanel({ initial }: { initial: Connection }) {
       {state === "starting" && <p className={styles.intro}>{t("Sedang menyiapkan. Kodenya muncul di sini sebentar lagi.", "Getting ready. The code appears here in a moment.")}</p>}
       {state === "stopped" && (
         <>
-          <p className={styles.intro}>{t("Belum ada nomor yang tersambung. Pakai nomor khusus, bukan nomor pribadi.", "No number is connected yet. Use a separate number, not a personal one.")}</p>
+          <p className={styles.intro}>{t("Pakai nomor khusus, bukan nomor pribadi.", "Use a separate number, not a personal one.")}</p>
           {connect}
         </>
       )}

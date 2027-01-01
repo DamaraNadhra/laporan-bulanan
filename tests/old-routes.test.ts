@@ -53,6 +53,7 @@ const MOVED: [old: string, now: string][] = [
   ["/admin/riwayat", routes.admin.history],
   ["/admin/riwayat?halaman=2", `${routes.admin.history}?page=2`],
   ["/admin/pengaturan", routes.admin.settings],
+  ["/admin/settings/notifications", routes.admin.notices],
   ["/admin/whatsapp?pesan=bermasalah&sebelum=40", `${routes.admin.whatsapp}?messages=problems&before=40`],
   ["/admin/whatsapp/sambungan", "/admin/whatsapp/connection"],
   ["/admin/foto", routes.admin.photos],

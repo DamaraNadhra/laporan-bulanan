@@ -40,6 +40,9 @@ export const routes = {
   photo: (id: number, small = false) => `/photos/${id}${small ? "?small=1" : ""}`,
   notulen: "/minutes",
   faq: "/faq",
+  /** The questions with this one open. */
+  faqQuestion: (id: number) => `/faq?question=${id}#question-${id}`,
+  search: "/api/search",
   notulenUpload: "/minutes/upload",
   notulenFile: (id: number, download = false) => `/minutes/${id}/file${download ? "?download=1" : ""}`,
   admin: {
@@ -59,9 +62,14 @@ export const routes = {
     report: (kelompokSlug: string, month: string) => `/admin/months/${month}/${kelompokSlug}`,
     history: "/admin/history",
     settings: "/admin/settings",
-    /** Which WhatsApp messages go out, and to whom. */
-    notices: "/admin/settings/notifications",
     whatsapp: "/admin/whatsapp",
+    /** The linked number. */
+    whatsappNumber: "/admin/whatsapp/number",
+    /** Which WhatsApp messages go out, and to whom. */
+    notices: "/admin/whatsapp/notifications",
+    bot: "/admin/whatsapp/bot",
+    testMessage: "/admin/whatsapp/test",
+    messageLog: "/admin/whatsapp/log",
     photos: "/admin/photos",
     faq: "/admin/faq",
     newFaq: "/admin/faq/new",

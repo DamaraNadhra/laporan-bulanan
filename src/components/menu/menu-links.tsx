@@ -4,6 +4,7 @@ import { useT } from "#use-t";
 import clsx from "clsx";
 import Link from "next/link";
 import { usePathname, useSearchParams } from "next/navigation";
+import { MenuSearch } from "@/components/search/search-button";
 import { AccountMenu, type Account } from "@/components/ui/account-menu";
 import { Icon, type IconName } from "@/components/ui/icons";
 import { LanguageButton } from "@/components/ui/language-button";
@@ -124,7 +125,8 @@ function Months({ menu, months, path }: { menu: Exclude<SideMenuData, { kind: "a
   );
 }
 
-export function MenuLinks({ menu, account }: { menu: SideMenuData; account: Account }) {
+/** `mac`: the keys are named as on a Mac. */
+export function MenuLinks({ menu, account, mac }: { menu: SideMenuData; account: Account; mac: boolean }) {
   const t = useT();
   const path = usePathname();
   const desa = useSearchParams().get("desa") ?? (menu.kind === "admin" ? (menu.desas[0]?.slug ?? null) : null);
@@ -137,6 +139,7 @@ export function MenuLinks({ menu, account }: { menu: SideMenuData; account: Acco
         <strong>{menu.place}</strong>
         {menu.role && t(menu.role)}
       </p>
+      <MenuSearch mac={mac} />
       <div className={styles.scroll}>
         <nav className={styles.group} aria-label={t("Menu utama", "Main menu")}>
           <ul>

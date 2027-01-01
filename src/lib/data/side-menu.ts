@@ -27,8 +27,8 @@ export interface MenuMonth {
 /** What the menu of a desktop needs to know. The links themselves are in components/menu. */
 export type SideMenuData = { place: string; role: Text | null } & (
   | { kind: "kelompok"; slug: string; /** Approves reports: the KI or Wakil KI. */ isKi: boolean; waiting: number; current: string | null; months: MenuMonth[] }
-  | { kind: "desa"; current: string | null; total: number; months: MenuMonth[] }
-  | { kind: "admin"; current: string | null; accounts: number; kelompok: number; desas: { slug: string; name: string }[] }
+  | { kind: "desa"; current: string | null; firstKelompok: string | null; total: number; months: MenuMonth[] }
+  | { kind: "admin"; current: string | null; firstKelompok: string | null; accounts: number; kelompok: number; desas: { slug: string; name: string }[] }
 );
 
 /** Approved reports by month, of the kelompok this person may see. */
@@ -70,18 +70,21 @@ export async function getSideMenu(db: Db, viewer: Viewer, now = new Date()): Pro
       place: desa.name,
       role,
       current,
+      firstKelompok: desa.kelompok[0]?.name ?? null,
       total: desa.kelompok.length,
       months: (await listPeriods(db, now)).map(({ key }) => ({ key, arrived: approved.get(key) ?? 0 })),
     };
   }
   const desas = await listDesa(db, viewer);
+  const all = await listKelompok(db, viewer);
   return {
     kind: "admin",
     place: "Admin",
     role: desas.length === 1 && desas[0] ? both(desas[0].name, desas[0].name) : null,
     current,
     accounts: await countAccounts(db, viewer),
-    kelompok: (await listKelompok(db, viewer)).length,
+    firstKelompok: all[0]?.name ?? null,
+    kelompok: all.length,
     desas: desas.map(({ slug, name }) => ({ slug, name })),
   };
 }

@@ -209,6 +209,13 @@ html:has(.pinned) {
   }
 }
 
+/* The logo makes room for the search. */
+@media (max-width: 479px) {
+  .left:has(~ [data-opens-search]) > img {
+    display: none;
+  }
+}
+
 /* Room for the language beside the place, the month and the account. */
 @media (max-width: 399px) {
   .bar {
@@ -541,6 +548,12 @@ html:has(.pinned) {
 
     & .detail .hero > :first-child:not(.head) {
       grid-area: 4 / 2 / auto / -1;
+    }
+
+    & .detail .title:not(.question) {
+      color: var(--deep);
+      font-size: var(--text-question);
+      line-height: 1.2;
     }
 
     & .detail .titles {
