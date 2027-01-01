@@ -8,6 +8,7 @@ import { assertAllowed, canManageSettings, type Viewer } from "@/lib/permissions
 import { getSettings, setSetting } from "@/lib/settings";
 import { SWITCH_LABEL } from "@/lib/whatsapp/labels";
 import { switchKey, type SwitchName } from "@/lib/whatsapp/switches";
+import type { Group, WhatsApp } from "@/lib/whatsapp/types";
 import { record } from "./history";
 
 export async function setWhatsappSending(db: Db, viewer: Viewer, on: boolean) {
@@ -17,6 +18,46 @@ export async function setWhatsappSending(db: Db, viewer: Viewer, on: boolean) {
     if ((await getSettings(tx)).whatsappSending === on) return;
     await setSetting(tx, viewer, "whatsappSending", on);
     await record(tx, viewer, on ? "menyalakan pengiriman WhatsApp" : "mematikan pengiriman WhatsApp");
+  });
+}
+
+/**
+ * The bot as a whole, see lib/bot. It sends nothing by itself, and has nothing to do with `whatsappSending`. WhatsApp is asked
+ * first when it goes on, so it never looks on while no question can come in.
+ */
+export async function setBotOn(db: Db, viewer: Viewer, on: boolean, whatsapp: Pick<WhatsApp, "listen">) {
+  assertAllowed(canManageSettings(viewer));
+  if (on) {
+    await whatsapp.listen(true).catch((error) => {
+      console.error("The bot could not be turned on:", String(error));
+      throw new RuleError("no_whatsapp", both("Server WhatsApp tidak menjawab, jadi bot belum menyala. Tunggu sebentar, lalu coba lagi.", "The WhatsApp server does not answer, so the bot is not on yet. Wait a moment, then try again."));
+    });
+  }
+  await db.transaction(async (tx) => {
+    if ((await getSettings(tx)).botOn === on) return;
+    await setSetting(tx, viewer, "botOn", on);
+    await record(tx, viewer, on ? "menyalakan bot WhatsApp" : "mematikan bot WhatsApp");
+  });
+  // From here on nothing is answered, also when WhatsApp goes on bringing messages.
+  if (!on) await whatsapp.listen(false).catch((error) => console.error("WhatsApp still brings messages for the bot, which is off:", String(error)));
+}
+
+export async function setBotPrivate(db: Db, viewer: Viewer, on: boolean) {
+  assertAllowed(canManageSettings(viewer));
+  await db.transaction(async (tx) => {
+    if ((await getSettings(tx)).botPrivate === on) return;
+    await setSetting(tx, viewer, "botPrivate", on);
+    await record(tx, viewer, on ? "menyalakan bot untuk pesan pribadi" : "mematikan bot untuk pesan pribadi");
+  });
+}
+
+export async function setBotGroup(db: Db, viewer: Viewer, group: Group, on: boolean) {
+  assertAllowed(canManageSettings(viewer));
+  await db.transaction(async (tx) => {
+    const { botGroups } = await getSettings(tx);
+    if (botGroups.includes(group.id) === on) return;
+    await setSetting(tx, viewer, "botGroups", on ? [...botGroups, group.id] : botGroups.filter((id) => id !== group.id));
+    await record(tx, viewer, on ? "menyalakan bot di grup “{}”" : "mematikan bot di grup “{}”", [group.name]);
   });
 }
 

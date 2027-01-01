@@ -143,7 +143,7 @@ jobs:
           docker compose images app
       - name: Photos are checked in the production image
         run: bash scripts/check-photo.sh pdf
-      - name: Our WhatsApp server starts, asks for its key, and the app can reach it. No number is linked and no session made.
+      - name: Our WhatsApp server starts, asks for its key, and the app can reach it. No number is linked.
         run: |
           export WAHA_API_KEY=$(openssl rand -hex 24)
           docker compose --profile whatsapp up -d --no-build

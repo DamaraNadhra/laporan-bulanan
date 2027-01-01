@@ -455,6 +455,30 @@ export const messageOutbox = pgTable(
   ],
 );
 
+/**
+ * Questions the WhatsApp bot took up, see lib/bot. One row for each message, so none is answered twice, and for counting how
+ * many someone asks. Never what was written, nor a number or the id of a group. Rows go after 90 days.
+ */
+export const botQuestions = pgTable(
+  "bot_questions",
+  {
+    id: serial("id").primaryKey(),
+    /** Keyed hash of WhatsApp's id for the message, which has the sender in it: `anonymous` in lib/whatsapp/hook.ts. */
+    messageHash: text("message_hash").notNull().unique(),
+    /** The same of who wrote it, as WhatsApp names them. */
+    senderHash: text("sender_hash").notNull(),
+    /** Null when the number belongs to no account that may ask. */
+    userId: integer("user_id").references(() => users.id, { onDelete: "set null" }),
+    inGroup: boolean("in_group").notNull(),
+    /** What it was about: `REQUESTS` in lib/bot/understand.ts. Null when that was never asked. */
+    request: text("request"),
+    /** `Outcome` in lib/bot/log.ts. */
+    outcome: text("outcome").notNull(),
+    createdAt: at("created_at").notNull().defaultNow(),
+  },
+  (t) => [index("bot_questions_sender_idx").on(t.senderHash, t.createdAt), index("bot_questions_time_idx").on(t.createdAt)],
+);
+
 /** What admin and desa did outside a report: accounts, kelompok, months, settings, notulen. Rows are only ever added. */
 export const adminEvents = pgTable(
   "admin_events",

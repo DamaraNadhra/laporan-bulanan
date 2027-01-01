@@ -22,6 +22,9 @@ export interface Attachment {
   version: string;
 }
 
+/** What decides about a PDF: a stored message, or a question to the bot, which is never stored. */
+export type PdfOrder = Pick<OutboxRow, "kind" | "key" | "toUserId" | "toPhone" | "reportId" | "periodId">;
+
 /** A report that changes this often while its PDF is made is left for the next try. */
 const PRINTS = 3;
 
@@ -29,7 +32,7 @@ const PRINTS = 3;
  * The PDF that belongs to this message, or null when it may not go out now: the report is not approved, it is about an
  * earlier approval, or the receiver may not open it.
  */
-export async function attachmentOf(db: Db, row: OutboxRow): Promise<Attachment | null> {
+export async function attachmentOf(db: Db, row: PdfOrder): Promise<Attachment | null> {
   const viewer = row.toUserId === null ? null : await readAccount(db, row.toUserId);
   if (!viewer) return null;
   if (row.kind === "own_desa") return desaPdf(db, viewer, row);
@@ -38,7 +41,7 @@ export async function attachmentOf(db: Db, row: OutboxRow): Promise<Attachment |
   return reportPdf(db, viewer, row);
 }
 
-async function reportPdf(db: Db, viewer: Viewer, row: OutboxRow): Promise<Attachment | null> {
+async function reportPdf(db: Db, viewer: Viewer, row: PdfOrder): Promise<Attachment | null> {
   if (row.reportId === null) return null;
   const [found] = await db
     .select({ event: reportEvents.id, type: reportEvents.type, report: reports, slug: kelompok.slug, desaId: kelompok.desaId, period: periods })
@@ -56,7 +59,7 @@ async function reportPdf(db: Db, viewer: Viewer, row: OutboxRow): Promise<Attach
 }
 
 /** The desa a message is about, while this person may open it. One made before there were several desa does not name it: that is the first. */
-async function desaOf(db: Db, viewer: Viewer, row: OutboxRow) {
+async function desaOf(db: Db, viewer: Viewer, row: PdfOrder) {
   if (!canViewDesa(viewer)) return null;
   const id = Number(/:desa-(\d+):/.exec(row.key)?.[1]);
   return openDesa(db, viewer, id ? { id } : null).catch((error) => {
@@ -65,7 +68,7 @@ async function desaOf(db: Db, viewer: Viewer, row: OutboxRow) {
   });
 }
 
-async function desaPdf(db: Db, viewer: Viewer, row: OutboxRow): Promise<Attachment | null> {
+async function desaPdf(db: Db, viewer: Viewer, row: PdfOrder): Promise<Attachment | null> {
   const desa = await desaOf(db, viewer, row);
   if (row.periodId === null || !desa) return null;
   const [period] = await db.select().from(periods).where(eq(periods.id, row.periodId));
@@ -89,7 +92,7 @@ async function desaPdf(db: Db, viewer: Viewer, row: OutboxRow): Promise<Attachme
   };
 }
 
-async function periodPdf(db: Db, viewer: Viewer, row: OutboxRow): Promise<Attachment | null> {
+async function periodPdf(db: Db, viewer: Viewer, row: PdfOrder): Promise<Attachment | null> {
   const id = Number(/:kelompok-(\d+):/.exec(row.key)?.[1]);
   const range = rangeOf(row);
   if (!id || !range) return null;
@@ -100,7 +103,7 @@ async function periodPdf(db: Db, viewer: Viewer, row: OutboxRow): Promise<Attach
   return { path: routes.period(found.slug, rangeKey(range)), name: `laporan-${found.slug}-${rangeFile(range)}.pdf`, version };
 }
 
-async function desaPeriodPdf(db: Db, viewer: Viewer, row: OutboxRow): Promise<Attachment | null> {
+async function desaPeriodPdf(db: Db, viewer: Viewer, row: PdfOrder): Promise<Attachment | null> {
   const range = rangeOf(row);
   const desa = await desaOf(db, viewer, row);
   if (!range || !desa) return null;
@@ -110,7 +113,7 @@ async function desaPeriodPdf(db: Db, viewer: Viewer, row: OutboxRow): Promise<At
 }
 
 /** The months a message over several months is about. They are only in its key. */
-const rangeOf = (row: OutboxRow) => parseSeveral(/:range-([\d_-]+):/.exec(row.key)?.[1] ?? "");
+const rangeOf = (row: PdfOrder) => parseSeveral(/:range-([\d_-]+):/.exec(row.key)?.[1] ?? "");
 
 /**
  * Which approvals stand behind a report over `range`, as its version. The month before counts too, because sensus is
@@ -133,7 +136,7 @@ const versionOf = (approved: { id: number; revision: number; at: Date | null }[]
   approved.map((r) => `${r.id}-${r.revision}-${r.at?.getTime()}`).join(",");
 
 /** Null as well once admin has given the account another number. */
-async function sendable(db: Db, row: OutboxRow) {
+async function sendable(db: Db, row: PdfOrder) {
   const [user] = row.toUserId === null ? [] : await db.select({ phone: users.phone }).from(users).where(eq(users.id, row.toUserId));
   return user?.phone === row.toPhone ? attachmentOf(db, row) : null;
 }
@@ -142,7 +145,7 @@ async function sendable(db: Db, row: OutboxRow) {
  * Makes the PDF, and asks again afterwards whether it may still go out: making it takes seconds, and in that time the
  * report can be taken back, the receiver blocked, or the system locked. The file stays in memory and is never stored.
  */
-export async function makePdf(db: Db, row: OutboxRow, print: Print): Promise<OutgoingFile> {
+export async function makePdf(db: Db, row: PdfOrder, print: Print): Promise<OutgoingFile> {
   let before = await sendable(db, row);
   for (let i = 0; before && i < PRINTS; i++) {
     const { path, name, version } = before;

@@ -6,6 +6,7 @@ import { requireViewer } from "@/lib/auth/current";
 import { getDb } from "@/lib/db/client";
 import { messageFor } from "@/lib/errors";
 import { assertAllowed, canManageWhatsApp } from "@/lib/permissions";
+import { getSettings } from "@/lib/settings";
 import { getWhatsApp } from "@/lib/whatsapp/client";
 import { dispatch } from "@/lib/whatsapp/dispatch";
 import { MESSAGE_STATE, NOTE_TEXT } from "@/lib/whatsapp/labels";
@@ -65,7 +66,7 @@ export async function sendAgainAction(id: number): Promise<Text | null> {
 export async function connectAction(): Promise<Text | null> {
   await admin();
   try {
-    await getWhatsApp().connect();
+    await getWhatsApp().connect((await getSettings(getDb())).botOn);
   } catch (error) {
     console.error("WhatsApp could not be started:", error);
     return both("Server WhatsApp tidak menjawab. Tunggu sebentar, lalu coba lagi.", "The WhatsApp server does not answer. Wait a moment, then try again.");
