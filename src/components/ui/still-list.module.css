@@ -1,0 +1,34 @@
+.list:focus-visible {
+  outline-offset: -3px;
+}
+
+/* On a page that stands still only the list scrolls, up to the edges of its part of the page. The same height is in app-shell.module.css. */
+@media screen and (min-width: 1200px) and (min-height: 520px) {
+  .list {
+    position: relative;
+    flex: 1 1 0;
+    min-height: 220px;
+    margin-inline: calc(-1 * var(--gutter));
+    padding: 0 0 24px var(--gutter);
+    overflow-y: auto;
+    scrollbar-gutter: stable;
+    scrollbar-width: thin;
+    scrollbar-color: var(--line) transparent;
+    scroll-padding-block: 57px 12px;
+  }
+
+  /* The head of a part, such as a day: it stays until the next one comes, and the line below it stays with it. */
+  .list .head {
+    position: sticky;
+    top: 0;
+    z-index: 1;
+    margin-bottom: 0;
+    padding-bottom: var(--below, 10px);
+    border-bottom: 1px solid var(--line);
+    background: var(--paper);
+  }
+
+  .list .head + * {
+    border-top: 0;
+  }
+}

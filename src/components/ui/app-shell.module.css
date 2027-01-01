@@ -638,11 +638,21 @@ html:has(.pinned) {
 
     /* A container, so the list can be as wide as this whatever its scrollbar takes (`100cqi`). */
     & .list > *,
-    &.page .content > * {
+    &.page .content > :not([data-still-list]) {
       display: flex;
       flex: 1;
       flex-direction: column;
       container-type: inline-size;
+    }
+
+    /* The list reaches the edge of the window, and what is on it keeps the width of the page. */
+    &.page .content > * {
+      max-width: none;
+    }
+
+    &.page .content [data-still-list] > *,
+    &.page .content > * > :not([data-still-list]) {
+      max-width: var(--content);
     }
 
     &.listFirst > main {

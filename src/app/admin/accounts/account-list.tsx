@@ -7,11 +7,11 @@ import { useState } from "react";
 import { TextField } from "@/components/ui/field";
 import { Icon } from "@/components/ui/icons";
 import { Row, Rows } from "@/components/ui/rows";
+import { leaveRow, StillList } from "@/components/ui/still-list";
 import { Tag } from "@/components/ui/tag";
 import styles from "@/components/admin/admin.module.css";
 import { routes } from "@/lib/routes";
 import table from "./account-table.module.css";
-import { useRowsPlace } from "./rows-place";
 
 export interface ListedAccount {
   id: number;
@@ -53,7 +53,6 @@ export function AccountList({ accounts, start, selected }: { accounts: ListedAcc
   const [search, setSearch] = useState(start.search ?? "");
   const [needsPhone, setNeedsPhone] = useState(start.phone === "missing");
   const [sort, setSort] = useState(() => sortFrom(start.sort));
-  const { rows, keep, leave, toTop } = useRowsPlace(selected);
   const words = search.toLowerCase().split(/\s+/).filter(Boolean);
   const found = accounts.filter((a) => {
     if (needsPhone && !(a.needsPhone && a.last !== "admin")) return false;
@@ -78,68 +77,50 @@ export function AccountList({ accounts, start, selected }: { accounts: ListedAcc
         type="search"
         placeholder={t("Nama, kelompok, atau nomor HP", "Name, kelompok or phone number")}
         value={search}
-        onChange={(e) => {
-          setSearch(e.target.value);
-          toTop();
-        }}
+        onChange={(e) => setSearch(e.target.value)}
         enterKeyHint="search"
       />
       {needsPhone && (
         <p className={styles.chips}>
-          <button
-            type="button"
-            className={clsx(styles.chip, table.filter)}
-            onClick={() => {
-              setNeedsPhone(false);
-              toTop();
-            }}
-          >
+          <button type="button" className={clsx(styles.chip, table.filter)} onClick={() => setNeedsPhone(false)}>
             {t(`Hanya yang belum punya nomor HP: ${found.length}`, `Only without a phone number: ${found.length}`)}
             <Icon name="x" size={18} />
             <span className="unseen">{t("Tampilkan semua akun", "Show all accounts")}</span>
           </button>
         </p>
       )}
-      {found.length > 0 && (
-        <div ref={rows} role="region" aria-label={t("Daftar akun", "List of accounts")} tabIndex={-1} className={clsx("desk-only", table.rows)} onScroll={keep}>
-          <table className={table.table}>
-            <thead>
-              <tr>
-                {SORTS.map((by) => (
-                  <th key={by} scope="col" aria-sort={sort?.by === by ? (sort.down ? "descending" : "ascending") : undefined}>
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setSort({ by, down: sort?.by === by && !sort.down });
-                        toTop();
-                      }}
-                    >
-                      {columns[by]}
-                      <Icon name={sort?.by === by && sort.down ? "arrow-down" : "arrow-up"} size={15} />
-                    </button>
-                  </th>
-                ))}
-              </tr>
-            </thead>
-            <tbody>
-              {sorted.map((a) => (
-                <tr key={a.id} data-row={a.id} className={clsx(a.id === selected && table.here, a.last === "removed" && table.removed)}>
-                  <th scope="row">
-                    <Link href={{ pathname: routes.admin.account(a.id), query: { ...now } }} scroll={false} prefetch={false} onNavigate={() => leave(a.id)} aria-current={a.id === selected ? "true" : undefined}>
-                      {a.name}
-                    </Link>
-                  </th>
-                  <td>{a.role}</td>
-                  <td>{a.group}</td>
-                  <td>
-                    {a.blocked ? <Tag tone="belum">{t("Diblokir", "Blocked")}</Tag> : (a.phone ?? <span className={clsx(a.needsPhone ? table.needs : table.none)}>{a.needsPhone ? t("Belum ada nomor HP", "No phone number yet") : t("Tanpa nomor HP", "No phone number")}</span>)}
-                  </td>
-                </tr>
+      <StillList hidden={found.length === 0} label={t("Daftar akun", "List of accounts")} selected={selected} from={JSON.stringify(now)} className={clsx("desk-only", table.rows)}>
+        <table className={table.table}>
+          <thead>
+            <tr>
+              {SORTS.map((by) => (
+                <th key={by} scope="col" aria-sort={sort?.by === by ? (sort.down ? "descending" : "ascending") : undefined}>
+                  <button type="button" onClick={() => setSort({ by, down: sort?.by === by && !sort.down })}>
+                    {columns[by]}
+                    <Icon name={sort?.by === by && sort.down ? "arrow-down" : "arrow-up"} size={15} />
+                  </button>
+                </th>
               ))}
-            </tbody>
-          </table>
-        </div>
-      )}
+            </tr>
+          </thead>
+          <tbody>
+            {sorted.map((a) => (
+              <tr key={a.id} data-row={a.id} className={clsx(a.id === selected && table.here, a.last === "removed" && table.removed)}>
+                <th scope="row">
+                  <Link href={{ pathname: routes.admin.account(a.id), query: { ...now } }} scroll={false} prefetch={false} onNavigate={() => leaveRow(a.id)} aria-current={a.id === selected ? "true" : undefined}>
+                    {a.name}
+                  </Link>
+                </th>
+                <td>{a.role}</td>
+                <td>{a.group}</td>
+                <td>
+                  {a.blocked ? <Tag tone="belum">{t("Diblokir", "Blocked")}</Tag> : (a.phone ?? <span className={clsx(a.needsPhone ? table.needs : table.none)}>{a.needsPhone ? t("Belum ada nomor HP", "No phone number yet") : t("Tanpa nomor HP", "No phone number")}</span>)}
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </StillList>
       {groups.map((group) => (
         <section key={group} className="phone-only">
           <h2 className={styles.heading}>{group}</h2>
