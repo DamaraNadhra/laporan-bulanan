@@ -1,10 +1,10 @@
-import { and, asc, desc, eq, inArray } from "drizzle-orm";
-import { desa, kelompok, reportEvents, reports, users, type Kelompok, type UserRole } from "@/lib/db/schema";
+import { and, asc, desc, eq, inArray, sql } from "drizzle-orm";
+import { desa, kelompok, periods, reportEvents, reports, users, type Kelompok, type UserRole } from "@/lib/db/schema";
 import type { Db } from "@/lib/db/types";
-import { canAskStatus, canViewKelompok, desaScope, type Viewer } from "@/lib/permissions";
+import { assertAllowed, canAskStatus, canViewKelompok, desaScope, type Viewer } from "@/lib/permissions";
 import { isLate, reportState, type ReportState } from "@/lib/report/state";
 import type { Month } from "@/lib/time";
-import { getPeriod, type PeriodInfo } from "./periods";
+import { readPeriod, type SeenPeriod } from "./periods";
 
 interface Decision {
   at: Date;
@@ -38,16 +38,16 @@ export async function listAskable(db: Db, viewer: Viewer) {
   return rows.filter((k) => canAskStatus(viewer, k));
 }
 
-/** One month for the bot. Throws NotFoundError for a month before the first one. */
-export async function listProgress(db: Db, viewer: Viewer, month: Month, now = new Date()): Promise<{ period: PeriodInfo; rows: ReportProgress[] }> {
-  const period = await getPeriod(db, month, now);
+/** One month for the bot, which creates nothing. Throws NotFoundError before the first month and for one that has not begun. */
+export async function listProgress(db: Db, viewer: Viewer, month: Month, now = new Date()): Promise<{ period: SeenPeriod; rows: ReportProgress[] }> {
+  const period = await readPeriod(db, month, now);
   const all = await listAskable(db, viewer);
   const ids = all.map((k) => k.id);
   const found = await db
     .select({ id: reports.id, kelompokId: reports.kelompokId, status: reports.status, revision: reports.revision, submittedAt: reports.submittedAt, approvedAt: reports.approvedAt, openedAt: reports.openedAt, reopenedAt: reports.reopenedAt, passedTo: users.name })
     .from(reports)
     .leftJoin(users, eq(users.id, reports.passedTo))
-    .where(and(eq(reports.periodId, period.id), inArray(reports.kelompokId, ids)));
+    .where(and(period.id === null ? sql`false` : eq(reports.periodId, period.id), inArray(reports.kelompokId, ids)));
   const decisions = await db
     .select({ reportId: reportEvents.reportId, type: reportEvents.type, at: reportEvents.createdAt, role: users.role, name: users.name })
     .from(reportEvents)
@@ -76,4 +76,21 @@ export async function listProgress(db: Db, viewer: Viewer, month: Month, now = n
     };
   });
   return { period, rows };
+}
+
+/** Every approved month of a kelompok, oldest first, for the PDFs. Only for someone who may open them. */
+export async function listApproved(db: Db, viewer: Viewer, k: Pick<Kelompok, "id" | "desaId">) {
+  assertAllowed(canViewKelompok(viewer, k));
+  return db
+    .select({ reportId: reports.id, year: periods.year, month: periods.month })
+    .from(reports)
+    .innerJoin(periods, eq(periods.id, reports.periodId))
+    .where(and(eq(reports.kelompokId, k.id), eq(reports.status, "approved")))
+    .orderBy(asc(periods.year), asc(periods.month));
+}
+
+/** The number of the last thing that happened to a report, which the PDF of an approval belongs to. */
+export async function lastEvent(db: Db, reportId: number) {
+  const [last] = await db.select({ id: reportEvents.id }).from(reportEvents).where(eq(reportEvents.reportId, reportId)).orderBy(desc(reportEvents.id)).limit(1);
+  return last?.id ?? null;
 }

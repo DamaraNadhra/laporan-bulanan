@@ -1,5 +1,5 @@
 import { after } from "next/server";
-import { answerMessage } from "@/lib/bot/answer";
+import { answerMessage, withoutNames } from "@/lib/bot/answer";
 import { readIncoming } from "@/lib/bot/incoming";
 import { understand } from "@/lib/bot/understand";
 import { getDb } from "@/lib/db/client";
@@ -21,7 +21,7 @@ export async function POST(request: Request) {
   if (!isSigned(body, request.headers.get("x-webhook-hmac"), apiKey)) return new Response(null, { status: 401 });
   const message = readIncoming(JSON.parse(body));
   if (message?.forBot) {
-    after(() => answerMessage(getDb(), message, { whatsapp: getWhatsApp(), understand, print: printPageFor }).catch((error) => console.error("Bot:", String(error))));
+    after(() => answerMessage(getDb(), message, { whatsapp: getWhatsApp(), understand, print: printPageFor }).catch((error) => console.error("Bot:", withoutNames(error))));
   }
   return Response.json({ ok: true });
 }

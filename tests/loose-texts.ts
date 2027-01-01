@@ -18,7 +18,7 @@ const INDONESIAN_ONLY = [
   "src/lib/report/sheet-text.ts",
 ];
 /** Hold both languages in tables of their own, or no text of the app at all. */
-const TABLES = ["src/lib/history-lines.ts", "src/lib/bot/understand.ts", "src/lib/faq-english.ts", "src/lib/words.ts", "src/lib/time.ts", "src/lib/timezones.ts", "src/lib/routes.ts", "src/lib/seed.ts", "src/lib/db/schema.ts", "src/lib/notulen/pdf.ts", "src/components/ui/language-button.tsx"];
+const TABLES = ["src/lib/history-lines.ts", "src/lib/bot/understand.ts", "src/lib/bot/smalltalk.ts", "src/lib/faq-english.ts", "src/lib/words.ts", "src/lib/time.ts", "src/lib/timezones.ts", "src/lib/routes.ts", "src/lib/seed.ts", "src/lib/db/schema.ts", "src/lib/notulen/pdf.ts", "src/components/ui/language-button.tsx"];
 
 /** Functions whose strings are read by nobody, or by developers only. */
 const SILENT = /^(\w*Error|onlyIndonesian|console\.\w+|z\.\w+|sql|[\s\S]*\.(includes|startsWith|endsWith|test|replace|replaceAll|split|querySelector|closest|has|get|set|append|setAttribute|addEventListener|matches|join|indexOf|refine))$/;

@@ -56,7 +56,8 @@ export function readIncoming(raw: unknown): Incoming | null {
   const inGroup = chatId.endsWith("@g.us");
   if (p.fromMe || (!inGroup && !/^\d+@(lid|c\.us)$/.test(chatId))) return null;
   const sender = inGroup ? p.participant && plain(p.participant) : chatId;
-  if (!sender || (!p.body && !p.hasMedia)) return null;
+  // A sticker says thanks or hello, and asks nothing.
+  if (!sender || (!p.body && !p.hasMedia) || p._data?.Message?.stickerMessage) return null;
 
   const body = p.body ?? "";
   const mine = [me.id, me.lid].flatMap((id) => (id ? [plain(id)] : []));

@@ -64,7 +64,9 @@ Bot menjawab lewat nomor yang sama: siapa yang sudah kirim laporan, sampai mana 
 
 Menyalakannya, sebaiknya dengan satu grup uji dulu:
 
-1. Minta pengelola server memasang kunci AI (bagian Inggris, **The bot**).
+Nyalakan pertama kali saat HP dengan nomor itu ada di dekat Anda. Kalau setelah itu **/admin/whatsapp** tidak tersambung lagi, pindai kodenya sekali lagi.
+
+1. Minta pengelola server memasang kunci AI dengan batas biaya (bagian Inggris, **The bot**).
 2. Dari HP, masukkan nomor pengirim ke grup.
 3. Buka **Pengaturan**, bagian **Bot WhatsApp**, lalu nyalakan **Bot WhatsApp**. WhatsApp tersambung ulang, paling lama semenit.
 4. Nyalakan grupnya. Kalau belum ada di daftar, tekan **Perbarui daftar grup**.
@@ -81,6 +83,7 @@ Menyalakannya, sebaiknya dengan satu grup uji dulu:
 
 - Di grup, bot hanya menjawab kalau ditandai atau pesannya dibalas. Pesan lain tidak dibaca lebih jauh dan tidak disimpan.
 - PDF dikirim ke tempat orang memintanya. **Di grup, semua anggota melihatnya.** Pengurus desa dan admin sebaiknya meminta PDF lewat pesan pribadi.
+- Ucapan seperti "siap" atau "makasih" tidak dijawab. Salam dijawab dengan contoh pertanyaan.
 - Tiap pertanyaan berdiri sendiri. "Kalau bulan lalu?" tidak dipahami tanpa pertanyaan sebelumnya.
 - Batasnya 15 pertanyaan per jam dan 40 per hari untuk satu orang, dan 8 PDF per jam.
 - Pesan yang lebih tua dari lima menit tidak dijawab, misalnya setelah server mati.
@@ -164,7 +167,7 @@ Sending files needs no paid WAHA. Since version 2026.6.1 everything from WAHA Pl
 
 Answers questions in WhatsApp about who has sent a report, how far one is, and sends approved PDFs. It never answers what is in a report. All its switches are off at first and stand under **Pengaturan**, **Bot WhatsApp**: the bot, private messages, and each group. The steps for admin are in the Indonesian part.
 
-**Key.** It needs a key from the [Anthropic console](https://platform.claude.com/settings/keys). Set a monthly limit there too. On a rented server, without the key ending up in the shell's history:
+**Key.** It needs a key from the [Anthropic console](https://platform.claude.com/settings/keys). **Set a spending limit on it first**, in the console under the workspace the key belongs to. The app's own limits keep the cost low, but only that one holds if the key ever leaks. On a rented server, without the key ending up in the shell's history:
 
 ```bash
 ssh deploy@<ip> laporan env-set   # type ANTHROPIC_API_KEY=... , Enter, then Ctrl+D
@@ -177,10 +180,13 @@ On your own computer put `ANTHROPIC_API_KEY` in `.env`. Without it the bot answe
 
 **What changes in WAHA.** Turning the bot on gives the session a webhook and lets groups in, and WAHA connects again for that; the number stays linked. WAHA then keeps no messages, and with `WHATSAPP_DOWNLOAD_MEDIA=false` fetches no photos or videos. Turning it off puts the old settings back.
 
+Nobody has tried that change with a linked number yet. So turn the bot on for the first time at a moment when the phone with the number is at hand and the number can be linked again: open **/admin/whatsapp** afterwards, and scan the code if it is no longer connected.
+
 - **Incoming messages** arrive at `/api/whatsapp/incoming`, signed with a key made from `WAHA_API_KEY`. Caddy answers 404 there, so only WAHA reaches it. After changing `WAHA_API_KEY`, turn the bot off and on once.
 - **Who is asking** is the account with that number. Without one, blocked, or with two accounts that have different rights, the answer is one polite no, at most twice a day.
-- **Limits** are in `src/lib/bot/log.ts`: 15 an hour and 40 a day for one person, 100 and 300 for the whole app, 8 PDFs an hour for one person.
-- **What is kept:** the table `bot_questions` has who asked, the kind of request and how it ended, for 90 days. Never the text, a number or a group.
+- **Limits** are in `src/lib/bot/log.ts`: 15 an hour and 40 a day for one person, 100 and 300 for all accounts together, 8 PDFs an hour for one person. Numbers without an account count apart: 20 answers a day for all of them.
+- **Without the AI:** plain thanks and confirmations get no answer, and a bare greeting gets the examples (`src/lib/bot/smalltalk.ts`).
+- **What is kept:** the table `bot_questions` has who asked, the kind of request and how it ended, for 90 days. Never the text, a number or a group: a sender is a hash with a key made from `WAHA_API_KEY`.
 - **When the AI fails** there is one apology in ten minutes, and nothing is tried again. The reason is in `laporan logs app`, on lines that start with `Bot:`.
 
 ### Forgotten passwords

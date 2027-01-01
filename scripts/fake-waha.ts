@@ -42,6 +42,8 @@ export interface FakeWaha {
   mode: FakeMode;
   /** Numbers without WhatsApp. */
   unknownNumbers: Set<string>;
+  /** Gives an error, with the id in it, when asked for the number behind a hidden id. */
+  failLookups: boolean;
   /** As the app asked for it, when it made or changed the session. */
   config: FakeConfig | null;
   /** How often the session started again for a change of settings. */
@@ -105,7 +107,7 @@ export async function startFakeWaha({ port = 0, host = "127.0.0.1", status = nul
     { id: "120363000000000001@g.us", name: "Pengurus Sydney 1" },
     { id: "120363000000000002@g.us", name: "Uji bot" },
   ];
-  const fake: Omit<FakeWaha, "url" | "close"> = { apiKey: API_KEY, sent: [], status, mode: "ok", unknownNumbers: new Set(), config: null, restarts: 0, groups, signs: [], ask };
+  const fake: Omit<FakeWaha, "url" | "close"> = { apiKey: API_KEY, sent: [], status, mode: "ok", unknownNumbers: new Set(), failLookups: false, config: null, restarts: 0, groups, signs: [], ask };
 
   const server = http.createServer(async (req, res) => {
     const url = new URL(req.url ?? "/", "http://fake");
@@ -160,6 +162,7 @@ export async function startFakeWaha({ port = 0, host = "127.0.0.1", status = nul
     if (route === "POST /api/default/groups/refresh") return json(201, { success: true });
     if (route.startsWith("GET /api/default/lids/")) {
       const lid = decodeURIComponent(url.pathname.split("/")[4] ?? "");
+      if (fake.failLookups) return json(500, { message: `Could not find ${lid}` });
       const number = lid.replace("@lid", "").slice(1).replace(/^0+/, "");
       return json(200, { lid, pn: fake.unknownNumbers.has(number) ? null : `${number}@c.us` });
     }

@@ -1,22 +1,21 @@
 import { and, eq } from "drizzle-orm";
 import { readAccount } from "@/lib/auth/session";
-import { currentPeriod } from "@/lib/data/periods";
-import { listKelompokReports } from "@/lib/data/reports";
-import { listAskable, listProgress } from "@/lib/data/statuses";
+import { readCurrentPeriod } from "@/lib/data/periods";
+import { lastEvent, listApproved, listAskable, listProgress } from "@/lib/data/statuses";
 import { users } from "@/lib/db/schema";
 import type { Db } from "@/lib/db/types";
 import { canViewKelompok, type Viewer } from "@/lib/permissions";
-import { MAX_MONTHS, monthCount, monthsOf, type MonthRange } from "@/lib/report/range";
+import { MAX_MONTHS, monthCount, monthsOf, rangeKey, type MonthRange } from "@/lib/report/range";
 import { routes } from "@/lib/routes";
 import { getSettings } from "@/lib/settings";
 import { addMonths, compareMonths, currentMonth, monthLabel, parseMonthKey, type Month } from "@/lib/time";
-import { makePdf, type Print } from "@/lib/whatsapp/attachment";
+import { makePdf, type PdfOrder, type Print } from "@/lib/whatsapp/attachment";
 import { appUrl } from "@/lib/whatsapp/notices";
-import { periodWish, reportWish } from "@/lib/whatsapp/own";
 import { NotSentError, type OutgoingFile, type WhatsApp } from "@/lib/whatsapp/types";
 import type { Incoming } from "./incoming";
 import { mayApologise, mayGetPdf, mayTellStranger, settle, take, type Outcome, type Taken } from "./log";
 import { monthsMeant } from "./months";
+import { smallTalk } from "./smalltalk";
 import { missingMonths, monthsAsked, texts } from "./texts";
 import type { RequestKind, Understand, Understood } from "./understand";
 
@@ -50,17 +49,22 @@ export async function answerMessage(db: Db, message: Incoming, tools: BotTools) 
   const chosen = await getSettings(db);
   const on = chosen.botOn && (message.inGroup ? chosen.botGroups.includes(message.chatId) : chosen.botPrivate);
   if (!on || !message.forBot || now().getTime() - message.at.getTime() > TOO_OLD_MS) return;
+  const small = message.text ? smallTalk(message.text) : "greeting";
+  if (small === "quiet") return;
   const taken = await take(db, message, now());
   if (!taken) return;
   try {
-    const answer = await decide(db, message, taken, chosen.systemLocked, tools);
+    const answer = await decide(db, message, taken, { locked: chosen.systemLocked, greeting: small === "greeting" }, tools);
     if (answer) await send(whatsapp, message, answer, tools);
     if (answer) await settle(db, taken.id, { outcome: answer.outcome, request: answer.request });
   } catch (error) {
     await settle(db, taken.id, { outcome: error instanceof NotSentError ? "not_sent" : "failed" });
-    console.error(`Bot: question ${taken.id} has no answer.`, String(error));
+    console.error(`Bot: question ${taken.id} has no answer.`, withoutNames(error));
   }
 }
+
+/** An error of the database has the values it was asked with in it, such as a number. */
+export const withoutNames = (error: unknown) => String(error).split("\nparams:")[0];
 
 /** Like a person: reads, types for a moment, and only then sends. WAHA advises it against blocking. */
 async function send(whatsapp: WhatsApp, { chatId }: Incoming, { text, file }: Answer, { sleep = (ms) => new Promise((r) => setTimeout(r, ms)) }: BotTools) {
@@ -73,7 +77,7 @@ async function send(whatsapp: WhatsApp, { chatId }: Incoming, { text, file }: An
 /** For what only looks better. An answer does not fail over it. */
 const quietly = (work: Promise<void>) => work.catch(() => {});
 
-async function decide(db: Db, message: Incoming, taken: Taken, locked: boolean, tools: BotTools): Promise<Answer | null> {
+async function decide(db: Db, message: Incoming, taken: Taken, { locked, greeting }: { locked: boolean; greeting: boolean }, tools: BotTools): Promise<Answer | null> {
   const { whatsapp, understand, now = () => new Date() } = tools;
   const viewer = taken.limit === "silent" ? null : await whoAsks(db, whatsapp, message);
   if (taken.limit === "silent") return null;
@@ -86,7 +90,7 @@ async function decide(db: Db, message: Incoming, taken: Taken, locked: boolean, 
   await quietly(whatsapp.seen(message.chatId, { id: message.id, sender: message.inGroup ? message.sender : null }));
   if (taken.limit === "say") return { text: texts.tooMany(), outcome: "too_many" };
   if (locked) return { text: texts.locked(), outcome: "locked" };
-  if (!message.text) return { text: texts.help(), outcome: "answered", request: "other" };
+  if (greeting) return { text: texts.help(), outcome: "answered", request: "other" };
 
   await quietly(whatsapp.typing(message.chatId, true));
   const askable = await listAskable(db, viewer);
@@ -127,20 +131,27 @@ export async function whoAsks(db: Db, whatsapp: WhatsApp, { sender, senderNumber
 async function progress(db: Db, viewer: Viewer, { request, kelompok, period }: Understood, now: Date): Promise<Answer> {
   const own = request === "status" && !kelompok.length && viewer.kelompokId;
   const few = kelompok.length > 0 || Boolean(own);
-  const firstMonth = parseMonthKey((await getSettings(db)).firstMonth);
-  const open = await currentPeriod(db, now);
+  const today = currentMonth(now);
+  const first = parseMonthKey((await getSettings(db)).firstMonth) ?? today;
+  const open = await readCurrentPeriod(db, now);
   const meant = monthsMeant(period, now);
+  const say = (text: string): Answer => ({ text, outcome: "answered", request });
+  if (meant && compareMonths(meant.from, today) > 0) return say(texts.notBegun(meant));
+  const begun = meant && { from: meant.from, to: earlier(meant.to, today) };
   // Early in a month people also say "bulan ini" about the report that is due now, which is last month's.
-  const months: Month[] = !meant ? (open ? [open] : []) : [...(period.type === "this" && open && compareMonths(open, meant.from) < 0 ? [open] : []), ...newest(meant, few ? MONTHS_OF_ONE : MONTHS_OF_ALL)];
-  const known = months.filter((m) => (!firstMonth || compareMonths(m, firstMonth) >= 0) && compareMonths(m, currentMonth(now)) <= 12);
-  if (!known.length) return { text: texts.noMonth(firstMonth ? monthLabel(firstMonth) : monthLabel(currentMonth(now))), outcome: "answered", request };
+  const months: Month[] = !begun ? (open ? [open] : []) : [...(period.type === "this" && open && compareMonths(open, begun.from) < 0 ? [open] : []), ...newest(begun, few ? MONTHS_OF_ONE : MONTHS_OF_ALL)];
+  const known = months.filter((m) => compareMonths(m, first) >= 0);
+  if (!known.length) return say(compareMonths(first, today) > 0 ? texts.notBegun({ from: first, to: first }) : texts.noMonth(monthLabel(first)));
+  const later = meant && compareMonths(meant.to, today) > 0 ? `\n\n${texts.notBegun({ from: addMonths(today, 1), to: meant.to })}` : "";
 
   const found = [];
   for (const month of known) found.push(await listProgress(db, viewer, month, now));
-  if (!few) return { text: found.map((f) => texts.submitted(f.period, f.rows, now)).join("\n\n"), outcome: "answered", request };
+  if (!few) return say(found.map((f) => texts.submitted(f.period, f.rows, now)).join("\n\n") + later);
   const wanted = found.map(({ period: p, rows }) => ({ period: p, rows: rows.filter((r) => (own ? r.kelompok.id === own : kelompok.includes(r.kelompok.slug))) }));
-  return { text: texts.status(wanted, now), outcome: "answered", request };
+  return say(texts.status(wanted, now) + later);
 }
+
+const earlier = (a: Month, b: Month) => (compareMonths(a, b) < 0 ? a : b);
 
 const newest = (range: MonthRange, count: number) => monthsOf({ from: monthCount(range) > count ? addMonths(range.to, 1 - count) : range.from, to: range.to });
 
@@ -156,28 +167,32 @@ async function pdf(db: Db, viewer: Viewer, { kelompok, period }: Understood, ask
   if (!k) return say(texts.whichKelompok(askable.map((a) => a.name)));
 
   const at = now();
-  const reports = await listKelompokReports(db, viewer, k.id, at);
-  const approved = reports.filter((r) => r.status === "approved").map((r) => r.period);
-  const latest = approved.at(-1) ?? (await currentPeriod(db, at));
+  const today = currentMonth(at);
+  const first = parseMonthKey((await getSettings(db)).firstMonth) ?? today;
+  const approved = (await listApproved(db, viewer, k)).filter((m) => compareMonths(m, first) >= 0);
+  const latest = approved.at(-1) ?? (await readCurrentPeriod(db, at));
   const meant = monthsMeant(period, at, approved) ?? (latest && { from: latest, to: latest });
-  const firstMonth = reports[0]?.period ?? latest;
-  if (!meant || (firstMonth && compareMonths(meant.to, firstMonth) < 0)) return say(texts.noMonth(monthLabel(firstMonth ?? currentMonth(at))));
+  if (meant && compareMonths(meant.from, today) > 0) return say(texts.notBegun(meant));
+  if (!meant || compareMonths(meant.to, first) < 0) return say(texts.noMonth(monthLabel(first)));
   const asked = monthCount(meant) > MAX_MONTHS ? { from: addMonths(meant.to, 1 - MAX_MONTHS), to: meant.to } : meant;
 
-  const reportOf = (m: Month) => reports.find((r) => compareMonths(r.period, m) === 0);
-  const isApproved = (m: Month) => reportOf(m)?.status === "approved";
-  const has = monthsOf(asked).filter(isApproved);
-  const missing = monthsOf(asked)
-    .filter((m) => !isApproved(m))
-    .map((month) => ({ month, why: reportOf(month)?.state ?? (compareMonths(month, currentMonth(at)) > 0 ? ("upcoming" as const) : ("unknown" as const)) }));
+  const reportOf = (m: Month) => approved.find((r) => compareMonths(r, m) === 0);
+  const has = monthsOf(asked).filter(reportOf);
+  const missing = [];
+  for (const month of monthsOf(asked).filter((m) => !reportOf(m))) {
+    if (compareMonths(month, first) < 0) missing.push({ month, why: "unknown" as const });
+    else if (compareMonths(month, today) > 0) missing.push({ month, why: "upcoming" as const });
+    else missing.push({ month, why: (await listProgress(db, viewer, month, at)).rows.find((r) => r.kelompok.id === k.id)?.state ?? ("unknown" as const) });
+  }
   const [from, to] = [has[0], has.at(-1)];
   if (!from || !to) return say(texts.noPdf(k.name, monthsAsked(asked), missingMonths(asked, missing)));
   if (!(await mayGetPdf(db, taken, at))) return say(texts.tooManyPdfs(), "too_many");
 
   const range = { from, to };
-  const wish = await (has.length === 1 ? reportWish(db, viewer, { kelompokId: k.id, month: from }, at) : periodWish(db, viewer, { kelompokId: k.id, range }, at));
+  const reportId = has.length === 1 ? (reportOf(from)?.reportId ?? null) : null;
+  const about = reportId ? `own_report:event-${await lastEvent(db, reportId)}` : `own_period:kelompok-${k.id}:range-${rangeKey(range)}`;
   const [account] = await db.select({ phone: users.phone }).from(users).where(eq(users.id, viewer.id));
-  const order = { kind: wish.kind, key: `${wish.kind}:${wish.about}:user-${viewer.id}:bot`, toUserId: viewer.id, toPhone: account?.phone ?? "", reportId: wish.reportId ?? null, periodId: wish.periodId ?? null };
+  const order: PdfOrder = { kind: reportId ? "own_report" : "own_period", key: `${about}:user-${viewer.id}:bot`, toUserId: viewer.id, toPhone: account?.phone ?? "", reportId, periodId: null };
   try {
     const file = await makePdf(db, order, print);
     return { text: texts.pdf(k.name, range, missingMonths(asked, missing)), file, outcome: "pdf", request };

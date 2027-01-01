@@ -21,7 +21,7 @@ import { about, appUrl } from "./notices";
 /** Asking again within this time is a second tap, not a second wish. */
 export const ASK_AGAIN_AFTER_MS = 10 * 60_000;
 
-export interface Wish {
+interface Wish {
   kind: "own_report" | "own_desa" | "own_period" | "own_desa_period";
   about: string;
   body: string;
@@ -62,10 +62,6 @@ async function ask(db: Db, viewer: Viewer, wish: Wish, now: Date): Promise<numbe
 
 /** One kelompok's report, for anyone who may open it. Only once the KI has approved it. */
 export async function askForReport(db: Db, viewer: Viewer, ref: ReportRef, now = new Date()): Promise<number> {
-  return ask(db, viewer, await reportWish(db, viewer, ref, now), now);
-}
-
-export async function reportWish(db: Db, viewer: Viewer, ref: ReportRef, now = new Date()): Promise<Wish> {
   const report = await getReport(db, viewer, ref, now);
   if (!report.figures || report.status !== "approved" || report.id === null) {
     throw new RuleError("not_approved", both("Laporan ini belum disetujui KI, jadi belum bisa dikirim.", "The KI has not approved this report yet, so it cannot be sent."));
@@ -76,7 +72,8 @@ export async function reportWish(db: Db, viewer: Viewer, ref: ReportRef, now = n
     .where(eq(reportEvents.reportId, report.id))
     .orderBy(desc(reportEvents.id))
     .limit(1);
-  return { kind: "own_report", about: `event-${latest?.id}`, body: messages.own_report(about(report.kelompok, ref.month)), reportId: report.id, periodId: report.period.id };
+  const wish = { kind: "own_report", about: `event-${latest?.id}`, body: messages.own_report(about(report.kelompok, ref.month)), reportId: report.id, periodId: report.period.id } as const;
+  return ask(db, viewer, wish, now);
 }
 
 /** The desa report, for desa and admin. `slug` is the desa admin chose. */
@@ -92,15 +89,11 @@ const NO_MONTHS = both("Belum ada bulan yang disetujui KI dalam periode ini, jad
 
 /** One kelompok over several months, for anyone who may open it. */
 export async function askForPeriod(db: Db, viewer: Viewer, ref: { kelompokId: number; range: MonthRange }, now = new Date()): Promise<number> {
-  return ask(db, viewer, await periodWish(db, viewer, ref, now), now);
-}
-
-export async function periodWish(db: Db, viewer: Viewer, ref: { kelompokId: number; range: MonthRange }, now = new Date()): Promise<Wish> {
   const { kelompok: k, months } = await getKelompokPeriod(db, viewer, ref, now);
   if (!months.length) throw new RuleError("not_approved", NO_MONTHS);
   const key = rangeKey(ref.range);
   const body = messages.own_period({ kelompok: k.name, period: rangeLabel(ref.range), link: appUrl() + routes.period(k.slug, key) });
-  return { kind: "own_period", about: `kelompok-${k.id}:range-${key}`, body };
+  return ask(db, viewer, { kind: "own_period", about: `kelompok-${k.id}:range-${key}`, body }, now);
 }
 
 /** The desa over several months, for desa and admin. `slug` is the desa admin chose. */

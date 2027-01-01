@@ -463,9 +463,9 @@ export const botQuestions = pgTable(
   "bot_questions",
   {
     id: serial("id").primaryKey(),
-    /** SHA-256 of WhatsApp's id for the message, because that has the sender in it. */
+    /** Keyed hash of WhatsApp's id for the message, which has the sender in it: `anonymous` in lib/whatsapp/hook.ts. */
     messageHash: text("message_hash").notNull().unique(),
-    /** SHA-256 of who wrote it, as WhatsApp names them. */
+    /** The same of who wrote it, as WhatsApp names them. */
     senderHash: text("sender_hash").notNull(),
     /** Null when the number belongs to no account that may ask. */
     userId: integer("user_id").references(() => users.id, { onDelete: "set null" }),

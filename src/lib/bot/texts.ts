@@ -1,5 +1,5 @@
 import type { ReportProgress } from "@/lib/data/statuses";
-import type { PeriodInfo } from "@/lib/data/periods";
+import type { SeenPeriod } from "@/lib/data/periods";
 import type { ReportState } from "@/lib/report/state";
 import { monthList, rangeLabel, type MonthRange } from "@/lib/report/range";
 import { formatDateTime, formatMoment, monthLabel, SYDNEY, type Month } from "@/lib/time";
@@ -38,7 +38,7 @@ function stateOf(r: ReportProgress, now: Date) {
   return SHORT[r.state] + (r.late && r.state === "draft" ? ", sudah lewat batas kirim" : "");
 }
 
-const deadline = (p: PeriodInfo, now: Date) => `Batas kirim${now >= p.deadlineAt ? " sudah lewat" : ""}: ${formatDateTime(p.deadlineAt, SYDNEY)} waktu Sydney.`;
+const deadline = (p: SeenPeriod, now: Date) => `Batas kirim${now >= p.deadlineAt ? " sudah lewat" : ""}: ${formatDateTime(p.deadlineAt, SYDNEY)} waktu Sydney.`;
 
 export const texts = {
   /** The same for no account, a blocked one, and a number on accounts with different rights. */
@@ -50,8 +50,9 @@ export const texts = {
   content: (link: string) => paragraphs("Maaf, saya hanya menjawab soal administrasi laporan, bukan isinya.", `Isi laporan ada di aplikasi:\n${link}`),
   unlisted: (names: string[]) => paragraphs("Kelompok itu tidak saya temukan. Yang bisa ditanyakan:", list(names)),
   noMonth: (first: string) => `Belum ada laporan untuk bulan itu. Laporan di aplikasi dimulai dari ${first}.`,
+  notBegun: (range: MonthRange) => `${monthsAsked(range)} belum mulai, jadi belum ada laporannya.`,
 
-  submitted: (period: PeriodInfo, rows: ReportProgress[], now: Date) => {
+  submitted: (period: SeenPeriod, rows: ReportProgress[], now: Date) => {
     const places = [...new Set(rows.map((r) => r.desa))];
     const part = (some: ReportProgress[]) => {
       const sent = some.filter(isIn);
@@ -67,7 +68,7 @@ export const texts = {
   },
 
   /** One or a few reports. Oldest month first. */
-  status: (months: { period: PeriodInfo; rows: ReportProgress[] }[], now: Date) => {
+  status: (months: { period: SeenPeriod; rows: ReportProgress[] }[], now: Date) => {
     const lines = months.flatMap(({ period, rows }) => rows.map((r) => ({ r, period })));
     const [only] = lines;
     if (only && lines.length === 1) {

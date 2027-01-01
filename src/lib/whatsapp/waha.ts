@@ -138,15 +138,15 @@ export class WahaClient implements WhatsApp {
   }
 
   async numberOf(lid: string) {
-    const res = await this.request("GET", this.chatPath(`/lids/${encodeURIComponent(lid)}`));
+    const res = await this.request("GET", this.chatPath(`/lids/${encodeURIComponent(lid)}`), { called: "hidden-id" });
     const { pn } = (await res.json()) as { pn?: string | null };
     return /^(\d+)@c\.us$/.exec(pn ?? "")?.[1] ?? null;
   }
 
   async reply(chatId: string, text: string, file?: OutgoingFile) {
-    if (!file) return void (await this.send("/api/sendText", { chatId, text, linkPreview: false }));
+    if (!file) return void (await this.send("/api/sendText", { chatId, text, linkPreview: false }, "answer"));
     const data = Buffer.from(file.bytes).toString("base64");
-    await this.send("/api/sendFile", { chatId, caption: text, file: { mimetype: file.type, filename: file.name, data } });
+    await this.send("/api/sendFile", { chatId, caption: text, file: { mimetype: file.type, filename: file.name, data } }, "answer-with-file");
   }
 
   async seen(chatId: string, { id, sender }: { id: string; sender: string | null }) {
@@ -157,12 +157,13 @@ export class WahaClient implements WhatsApp {
     await this.request("POST", on ? "/api/startTyping" : "/api/stopTyping", { body: { session: this.session, chatId } });
   }
 
-  private async send(path: string, message: Record<string, unknown>) {
+  private async send(path: string, message: Record<string, unknown>, called?: string) {
     let res: Response;
     try {
       res = await this.request("POST", path, {
         body: { session: this.session, ...message },
         timeoutMs: this.options.sendTimeoutMs ?? 60_000,
+        called,
       });
     } catch (error) {
       throw certainlyNotSent(error) ?? error;
@@ -195,7 +196,8 @@ export class WahaClient implements WhatsApp {
   private async request(
     method: "GET" | "POST" | "PUT",
     path: string,
-    { body, accept = "application/json", timeoutMs = QUICK_MS }: { body?: unknown; accept?: string; timeoutMs?: number } = {},
+    // `called` stands in an error for the address and what WAHA said, when those would tell who it is about.
+    { body, accept = "application/json", timeoutMs = QUICK_MS, called }: { body?: unknown; accept?: string; timeoutMs?: number; called?: string } = {},
   ) {
     const res = await fetch(`${this.options.url.replace(/\/$/, "")}${path}`, {
       method,
@@ -203,6 +205,7 @@ export class WahaClient implements WhatsApp {
       body: body === undefined ? undefined : JSON.stringify(body),
       signal: AbortSignal.timeout(timeoutMs),
     });
+    if (!res.ok && called) throw new WahaError(res.status, `WAHA ${called} answered ${res.status}`);
     if (!res.ok) throw new WahaError(res.status, `WAHA ${method} ${path.split("?")[0]} answered ${res.status}: ${(await res.text()).slice(0, 300)}`);
     return res;
   }

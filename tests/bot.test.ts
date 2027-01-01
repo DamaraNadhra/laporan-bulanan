@@ -5,15 +5,16 @@ import { messageEvent, startFakeWaha, type FakeQuestion, type FakeWaha } from ".
 import { POST } from "@/app/api/whatsapp/incoming/route";
 import { answerMessage } from "@/lib/bot/answer";
 import { readIncoming } from "@/lib/bot/incoming";
-import { PDFS_PER_PERSON, PER_APP, PER_PERSON } from "@/lib/bot/log";
+import { PDFS_PER_PERSON, PER_APP, PER_PERSON, STRANGERS_PER_APP } from "@/lib/bot/log";
 import { monthsMeant } from "@/lib/bot/months";
+import { smallTalk } from "@/lib/bot/smalltalk";
 import { understand, type Understand, type Understood } from "@/lib/bot/understand";
 import { setAccountBlocked } from "@/lib/data/accounts";
 import { createDesa } from "@/lib/data/desa-list";
 import { createKelompok } from "@/lib/data/kelompok";
 import { changeReport, saveReport, type ReportRef } from "@/lib/data/reports";
 import { setBotGroup, setBotOn, setBotPrivate, setSystemLocked } from "@/lib/data/settings";
-import { adminEvents, botQuestions, messageOutbox, users } from "@/lib/db/schema";
+import { adminEvents, botQuestions, messageOutbox, periods, users } from "@/lib/db/schema";
 import { ForbiddenError } from "@/lib/errors";
 import type { Viewer } from "@/lib/permissions";
 import { getSettings } from "@/lib/settings";
@@ -91,6 +92,7 @@ const turnOn = async () => {
 
 beforeEach(async () => {
   vi.stubEnv("APP_URL", "https://laporan.example/");
+  vi.stubEnv("WAHA_API_KEY", "fake-key");
   vi.spyOn(console, "error").mockImplementation(() => {});
   w = await testWorld();
   usedDb.db = w.db;
@@ -237,6 +239,68 @@ describe("the state of a report", () => {
   });
 });
 
+describe("a question never creates a month", () => {
+  const range = (from: string, to = from) => ({ type: "range", from, to }) as const;
+  const months = () => w.db.select({ year: periods.year, month: periods.month }).from(periods);
+  beforeEach(turnOn);
+
+  it("says that one has not begun, for every kind of question", async () => {
+    for (const request of ["submitted", "status", "pdf"] as const) {
+      expect(await text(PHONES.ki, { request, period: range("2027-05") })).toBe("Mei 2027 belum mulai, jadi belum ada laporannya.");
+      expect(await text(PHONES.ki, { request, period: range("2031-05", "2031-08") })).toMatch(/^Mei–Agustus 2031 belum mulai/);
+    }
+    expect(await months()).toEqual([]);
+  });
+
+  it("answers for the part that has begun", async () => {
+    const answer = await text(PHONES.ki, { request: "status", period: range("2027-03", "2027-06") });
+    expect(answer).toMatch(/Laporan Maret 2027[\s\S]*Laporan April 2027[\s\S]*\n\nMei–Juni 2027 belum mulai/);
+    expect(answer).not.toMatch(/Laporan Mei/);
+    expect(await months()).toEqual([]);
+  });
+
+  it("nor one that has begun and nobody has opened yet", async () => {
+    for (const request of ["submitted", "status", "pdf"] as const) {
+      for (const period of [{ type: "none" }, { type: "this" }, { type: "last" }, { type: "recent", count: 3 }] as const) await ask(PHONES.ki, { request, period });
+    }
+    expect(waha.sent).toHaveLength(12);
+    expect(waha.sent[0]?.text).toMatch(/Batas kirim: Rabu 7 April, 23\.59/);
+    expect(await months()).toEqual([]);
+  });
+});
+
+describe("small talk", () => {
+  beforeEach(turnOn);
+
+  it.each(["siap", "Siaaap pak 🙏", "ok", "Okee, makasih ya", "makasih", "Terima kasih banyak infonya pak", "🙏", "👍👍", "iya", "ya pak", "sudah", "Sudah pak", "noted", "thank you!", "Alhamdulillah jazakumullahu khoiro", "Wa'alaikumsalam, siap", "assalamualaikum, makasih pak"])(
+    "stays quiet on: %s",
+    async (words) => {
+      expect(await ask(PHONES.ki, {}, { text: words })).toEqual([]);
+      expect(await ask(PHONES.ki, {}, { text: words, group: GROUP, answers: true })).toEqual([]);
+      expect(asked).toEqual([]);
+      expect(waha.signs).toEqual([]);
+      expect(await log()).toEqual([]);
+    },
+  );
+
+  it.each(["assalamualaikum", "Assalamu'alaikum wr. wb.", "halo", "Halo min?", "selamat pagi pak"])("answers with what it can do, without the AI: %s", async (words) => {
+    expect(await text(PHONES.ki, {}, { text: words })).toMatch(/Contoh:/);
+    expect(asked).toEqual([]);
+    expect(await text(STRANGER, {}, { text: words })).toMatch(/tidak terdaftar/);
+  });
+
+  it("leaves everything with a question in it to the AI", () => {
+    for (const words of ["sudah?", "ok?", "sudah ok", "sudah ok blm", "siap, minta pdf maret", "makasih, kalau hobart gimana", "assalamualaikum pak laporan kami udah acc", "udah semua", "siap pak, sudah saya kirim", "hobart", "شكرا كم", "?", "3"]) expect([words, smallTalk(words)]).toEqual([words, null]);
+  });
+
+  it("does not answer a sticker", () => {
+    const event = messageEvent({ from: PHONES.ki, text: "" });
+    event.payload.hasMedia = true;
+    expect(readIncoming(event)).not.toBeNull();
+    expect(readIncoming({ ...event, payload: { ...event.payload, _data: { Message: { stickerMessage: {} } } } })).toBeNull();
+  });
+});
+
 describe("a PDF", () => {
   const months = (count: number): Partial<Understood> => ({ request: "pdf", period: { type: "recent", count } });
   beforeEach(turnOn);
@@ -331,7 +395,7 @@ describe("when it says nothing", () => {
   it("answers each message once, also when it comes three times at once", async () => {
     await turnOn();
     meaning = {};
-    const again = { from: PHONES.ki, text: "halo", id: "same" };
+    const again = { from: PHONES.ki, text: "pertanyaan", id: "same" };
     await Promise.all([answerAt(now, again), answerAt(now, again), answerAt(now, again)]);
     await answerAt(minutes(1), { ...again, at: now });
     expect(waha.sent).toHaveLength(1);
@@ -368,7 +432,7 @@ describe("limits", () => {
 
   it("stop the whole app without a word", async () => {
     const times = PER_APP[0]?.times ?? 0;
-    await w.db.insert(botQuestions).values(Array.from({ length: times }, (_, i) => ({ messageHash: `old-${i}`, senderHash: `someone-${i}`, inGroup: false, outcome: "answered", createdAt: minutes(-5) })));
+    await w.db.insert(botQuestions).values(Array.from({ length: times }, (_, i) => ({ messageHash: `old-${i}`, senderHash: `someone-${i}`, userId: w.penerobosDua.id, inGroup: false, outcome: "answered", createdAt: minutes(-5) })));
     expect(await ask(PHONES.ki, {})).toEqual([]);
     expect(asked).toEqual([]);
   });
@@ -376,6 +440,22 @@ describe("limits", () => {
   it("answer a stranger twice a day", async () => {
     for (let i = 0; i < 5; i++) await ask(STRANGER, {});
     expect(waha.sent).toHaveLength(2);
+  });
+
+  it("never let strangers use up what the accounts may ask", async () => {
+    const times = PER_APP[1]?.times ?? 0;
+    await w.db.insert(botQuestions).values(
+      Array.from({ length: times * 2 }, (_, i) => ({ messageHash: `old-${i}`, senderHash: `stranger-${i % 10}`, inGroup: false, outcome: i % 2 ? "declined" : "failed", createdAt: minutes(-5) })),
+    );
+    expect(await ask(PHONES.ki, {})).toHaveLength(1);
+    expect(await ask(STRANGER, {})).toHaveLength(1);
+  });
+
+  it("answer so many strangers a day, and accounts after that", async () => {
+    const times = STRANGERS_PER_APP[0]?.times ?? 0;
+    for (let i = 0; i < times + 5; i++) await ask(`6149157${1000 + i}`, {});
+    expect(waha.sent).toHaveLength(times);
+    expect(await ask(PHONES.ki, {})).toHaveLength(1);
   });
 });
 
@@ -409,6 +489,28 @@ describe("when something is wrong", () => {
     const [row] = await log();
     expect(row).toMatchObject({ userId: w.ki.id, request: "content", outcome: "declined", inGroup: true });
     expect(JSON.stringify(row)).not.toMatch(/infaq|6149|1203630/);
+  });
+
+  it("keeps a sender in a way nobody can find by trying numbers, without the key of the server", async () => {
+    await ask(PHONES.ki, {});
+    vi.stubEnv("WAHA_API_KEY", "another-key");
+    await ask(PHONES.ki, {});
+    const [one, two] = await log();
+    const { createHash } = await import("node:crypto");
+    expect(one?.senderHash).not.toBe(createHash("sha256").update(`${PHONES.ki}@c.us`).digest("hex"));
+    expect(one?.senderHash).not.toBe(two?.senderHash);
+  });
+
+  it("leaves a hidden id, a number and the answer out of the server's log", async () => {
+    const logged = () => vi.mocked(console.error).mock.calls.flat().map(String).join("\n");
+    waha.failLookups = true;
+    expect(await ask(PHONES.ki, {}, { hidden: "unknown" })).toEqual([]);
+    expect(logged()).toMatch(/WAHA hidden-id answered 500/);
+    waha.failLookups = false;
+    waha.mode = "error";
+    await ask(PHONES.ki, {});
+    expect(logged()).toMatch(/WAHA answer answered 500/);
+    expect(logged()).not.toMatch(/6149|@lid|@c\.us|Contoh/);
   });
 });
 
