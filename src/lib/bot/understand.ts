@@ -41,14 +41,14 @@ The kelompok, as id: name
 ${kelompok.map((k) => `${k.slug}: ${k.name}`).join("\n")}
 
 request
-- submitted: which kelompok have or have not sent their report, or how far all of them are. Also when a whole desa or "semua" is meant.
+- submitted: which kelompok have or have not sent their report, or how far all of them are. Also "status" or "progress" of a whole desa or of "semua" kelompok, and when the deadline ("batas kirim") is.
 - status: how far one or a few reports are: sent, waiting, approved, sent back, by whom or when. Also whether the writer's own report is approved.
 - pdf: they want the report itself as a file, or ask to have it sent to them: "minta laporan", "kirim lap", "share pdf".
 - content: they ask for something that stands in a report: attendance, infaq, money, number of people, building, problems, suggestions, or a summary or comparison of it.
-- other: anything else, such as a greeting, thanks, how to use the app, notulen, or a message that does not say what is wanted.
-When someone wants the file of a report, it is pdf, also when they name what is in it. A short follow-up such as "kalau bulan lalu?" is other, because you cannot see what came before.
+- other: anything else, such as a greeting, thanks, how to use the app, notulen, telling you to approve or change a report, or a message that does not say what is wanted.
+When someone wants a report sent to them, it is pdf, also when they say what has to be in it: "minta laporan yang ada absensinya" is pdf, "minta angka absensi" is content. A short follow-up such as "kalau bulan lalu?" is other, because you cannot see what came before.
 
-kelompok: the id of every kelompok they name, also when it is misspelled or shortened ("syd 1", "sydney satu"). Leave it empty when they name none, or mean their own ("kami", "kita", "saya") or all of them. Use "${UNLISTED}" for a named place or kelompok that is not in the list, or a name that fits several in the list.
+kelompok: the id of every kelompok they name, also when it is misspelled or shortened ("syd 1", "sydney satu"). Leave it empty when they name none, or mean their own ("kami", "kita", "saya") or all of them. Use "${UNLISTED}" for a named place or kelompok that is not in the list. When a name fits several in the list, give all of those.
 
 period
 - none: no month is mentioned. "sekarang" and "terbaru" are none as well.
@@ -136,7 +136,8 @@ export const understand: Understand = async (text, { kelompok, now }) => {
   if (!result.success) throw new Error("The AI answered something we do not know");
   const named = result.data.kelompok;
   return {
-    request: result.data.request,
+    // Whether one kelompok has sent its report is how far that one is.
+    request: result.data.request === "submitted" && named.length ? "status" : result.data.request,
     kelompok: slugs.filter((slug) => named.includes(slug)),
     unlisted: named.some((slug) => !slugs.includes(slug)),
     period: periodOf(result.data),

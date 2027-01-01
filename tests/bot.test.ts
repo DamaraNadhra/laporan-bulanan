@@ -612,6 +612,10 @@ describe("the AI", () => {
   it("can only answer in our words", async () => {
     say({ request: "PDF", kelompok: ["Satu", "hobart"], period: "months", from: "2027-03", to: "2027-01" });
     expect(await go()).toMatchObject({ request: "pdf", kelompok: ["satu"], unlisted: true, period: { type: "range", from: "2027-01", to: "2027-03" } });
+    say({ request: "submitted", kelompok: ["dua"] });
+    expect((await go()).request).toBe("status");
+    say({ request: "submitted" });
+    expect((await go()).request).toBe("submitted");
     say({ period: "last_months", count: 900 });
     expect((await go()).period).toEqual({ type: "recent", count: 24 });
     say({ period: "months", from: "drop table", to: "" });
