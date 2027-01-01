@@ -37,6 +37,7 @@ export default async function AccountPage({ params, searchParams }: PageProps<"/
   const shell = {
     // A desktop keeps the list in sight, with this account beside it.
     listFirst: true,
+    still: true,
     above: (
       <PageHead title={t(`${active} akun terdaftar`, `${plural(active, "account")} in use`)} lead={t("Satu akun untuk satu orang. Pilih namanya untuk mengubah, memblokir, atau mengeluarkan.", "One account for one person. Choose a name to change, block or remove it.")}>
         <NewAccountButtons />

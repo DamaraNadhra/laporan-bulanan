@@ -40,6 +40,7 @@ export function AppShell({
   side,
   actions,
   listFirst = false,
+  still = false,
   children,
 }: {
   /** Where you are: a kelompok, "Desa", or the item being filled in. */
@@ -86,6 +87,8 @@ export function AppShell({
   actions?: ReactNode;
   /** Desktop only: `list` gets the room, and what is open stands in a panel at its right. */
   listFirst?: boolean;
+  /** Desktop only: the page does not scroll. Its long list takes the height that is left, and scrolls by itself (`flex: 1`, `overflow-y: auto`). */
+  still?: boolean;
   children: ReactNode;
 }) {
   const t = useT();
@@ -97,7 +100,7 @@ export function AppShell({
     </>
   );
   return (
-    <div className={clsx(styles.shell, wide && styles.wide, papers && styles.papers, pinned && styles.pinned, step && styles.form, above ? styles.detail : styles.page, side && styles.sided, listFirst && styles.listFirst)}>
+    <div className={clsx(styles.shell, wide && styles.wide, papers && styles.papers, pinned && styles.pinned, step && styles.form, above ? styles.detail : styles.page, side && styles.sided, listFirst && styles.listFirst, still && styles.still)}>
       {above && <div className={styles.above}>{above}</div>}
       {list && <div className={styles.list}>{list}</div>}
       {side && <div className={styles.side}>{side}</div>}

@@ -615,6 +615,55 @@ html:has(.pinned) {
   }
 }
 
+/*
+ * The page stands still, and its list and its panel scroll by themselves. The list keeps a height of its own, so a page
+ * with too much above it grows and scrolls after all. With less height than this it is an ordinary page.
+ */
+@media screen and (min-width: 1200px) and (min-height: 520px) {
+  :global(body:has(> [data-menu])) .still {
+    height: 100dvh;
+
+    & .list,
+    &.page .content {
+      display: flex;
+      flex-direction: column;
+      padding-bottom: 0;
+    }
+
+    /* A container, so the list can be as wide as this whatever its scrollbar takes (`100cqi`). */
+    & .list > *,
+    &.page .content > * {
+      display: flex;
+      flex: 1;
+      flex-direction: column;
+      container-type: inline-size;
+    }
+
+    &.listFirst > main {
+      position: static;
+      display: flex !important;
+      flex-direction: column;
+      align-self: stretch;
+      min-height: 0;
+      max-height: none;
+      padding-bottom: 0;
+      overflow: hidden;
+    }
+
+    /* Who is open stays in sight above the form. */
+    &.listFirst .panel {
+      flex: 1;
+      min-height: 0;
+      padding-bottom: 24px;
+      overflow-y: auto;
+      scrollbar-gutter: stable;
+      scroll-padding-block: 24px;
+      scrollbar-width: thin;
+      scrollbar-color: var(--line) transparent;
+    }
+  }
+}
+
 /* The list says the same as the dots, and the title needs the room more. */
 @media screen and (min-width: 1200px) and (max-width: 1359px) {
   :global(body:has(> [data-menu])) .page:has(> .list) .extra {

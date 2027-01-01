@@ -218,11 +218,11 @@
       --content: 100%;
     }
 
-    & .groups:has(> table) {
+    & .groups:has(> * > table) {
       gap: 14px;
     }
 
-    & .groups:has(> table) input {
+    & .groups:has(> * > table) input {
       max-width: 380px;
     }
 
