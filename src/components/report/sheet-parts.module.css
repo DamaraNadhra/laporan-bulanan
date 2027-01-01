@@ -1,0 +1,63 @@
+/* Over the sheet, a little larger than the section, by its own text size: on a full sheet the next one is close. Green, because red, amber and blue mean something. */
+.lit {
+  position: absolute;
+  opacity: 0;
+  pointer-events: none;
+}
+
+.lit::before {
+  content: "";
+  position: absolute;
+  inset: -0.5em -0.75em;
+  border: 3px solid var(--deep);
+  border-radius: 14px;
+  background: color-mix(in srgb, var(--mid) 22%, transparent);
+}
+
+/* Gone three seconds after the press. Each press is a new layer, so it starts again by itself. */
+@media screen {
+  .lit {
+    animation: blink 3s ease-in-out;
+  }
+}
+
+/* Lit at once, then four soft blinks, one in 750ms. */
+@keyframes blink {
+  0%,
+  25%,
+  50%,
+  75% {
+    opacity: 1;
+  }
+
+  12.5%,
+  37.5%,
+  62.5% {
+    opacity: 0.15;
+  }
+
+  87.5% {
+    opacity: 1;
+  }
+
+  100% {
+    opacity: 0;
+  }
+}
+
+@media screen and (prefers-reduced-motion: reduce) {
+  .lit {
+    animation-name: steady;
+  }
+}
+
+@keyframes steady {
+  0%,
+  94% {
+    opacity: 1;
+  }
+
+  100% {
+    opacity: 0;
+  }
+}

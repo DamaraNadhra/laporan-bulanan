@@ -15,6 +15,11 @@
   zoom: 0.54;
 }
 
+/* What the list scrolls to does not end up against the edge of the window. */
+.sheet :is([data-part], [data-paper]) {
+  scroll-margin: 32px;
+}
+
 @media (min-width: 1280px) {
   .sheet {
     zoom: 0.61;

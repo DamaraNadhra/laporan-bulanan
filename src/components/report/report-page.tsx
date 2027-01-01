@@ -39,6 +39,7 @@ import { ReviewChecks } from "./review";
 import { ReportList } from "./report-list";
 import { ReportTable } from "./report-table";
 import { SheetBeside } from "./sheet-beside";
+import { SheetParts } from "./sheet-parts";
 import { UnsavedChanges } from "./unsaved";
 import styles from "./report.module.css";
 
@@ -143,82 +144,84 @@ export async function ReportPage({
 
   return (
     <PageBehind>
-      <AppShell
-        left={isHome ? kelompok.name : t("Beranda", "Home")}
-        back={isHome ? undefined : routes.home}
-        right={<MonthPicker current={period.key} months={monthChoices(all)} />}
-        account={account}
-        title={review?.title ?? reportTitle(report, viewer, t)}
-        lead={review?.lead ?? (passed ? t(`Diteruskan ${passedAt} waktu setempat, oleh ${passed.actorName}.`, `Passed on ${passedAt} local time, by ${passed.actorName}.`) : reportLead(report, now, t))}
-        leadIcon={isEditable(report.state) ? "calendar-clock" : report.state === "approved" ? "lock" : undefined}
-        hero={
-          isEditable(report.state) ? (
-            <ProgressDots id={`${kelompok.slug} ${period.key}`} progress={report.progress} />
-          ) : undefined
-        }
-        footer={footer}
-        list={viewer.level === "kelompok" && figures && !can.review && <ReportList name={name} figures={figures} previous={previous} warned={can.fill ? checks.map((c) => c.item) : []} draft={report.status !== "approved"} fill={can.fill} />}
-        side={can.review && figures && checks.length > 0 && <ReviewChecks checks={checks} figures={figures} previous={previous} monthName={thisMonth} />}
-      >
-        <div data-enter="each" className={styles.groups}>
-          {can.fill && figures && <UnsavedChanges name={name} report={{ figures, revision: report.revision, state: report.state }} />}
-          {reopened && (
-            <Warning title={reopened.title}>
-              <p>{reopened.text}</p>
-              {reopened.reason && <p>{t(`Alasan admin: ${reopened.reason}`, `Reason from admin: ${reopened.reason}`)}</p>}
-            </Warning>
-          )}
-          {report.returnNote && <Warning title={returnedBy === "wakil_ki" ? t("Catatan Wakil KI", "Note from the Wakil KI") : t("Catatan KI", "Note from the KI")}>{report.returnNote}</Warning>}
-          {showsLine && (
-            <ApprovalSteps line={line} since={passedAt ?? null}>
-              {can.passOn && line.next && (
-                <PassOnButton
-                  name={name}
-                  about={about}
-                  next={line.next}
-                  holder={line.current ? `${line.current.name} (${t(ROLE_LABEL.wakil_ki)})` : kiName && `${kiName} (${t(ROLE_LABEL.ki)})`}
-                  ki={kiName}
-                  notTold={await whyNotTold(getDb(), viewer, kelompok.id, "passed_on", line.next.id)}
-                />
-              )}
-            </ApprovalSteps>
-          )}
-          {otherMonth && (
-            <SummaryLine
-              icon="calendar-clock"
-              name={t(`${monthLabel(otherMonth.period, t)} sudah bisa diisi`, `${monthLabel(otherMonth.period, t)} can already be filled in`)}
-              value={`${otherMonth.progress.done}/${otherMonth.progress.total}`}
-              href={routes.report(kelompok.slug, otherMonth.period.key)}
-            />
-          )}
-          {can.review && figures && <div className="desk-only"><ReportTable figures={figures} {...earliers} monthName={thisMonth} flagged={checks.map((c) => c.field)} /></div>}
-          {showSheet && <SheetBeside viewer={viewer} kelompokId={kelompok.id} month={period} now={now} />}
-          {can.review && figures && checks.length > 0 && (
-            <ReviewChecks phone checks={checks} figures={figures} previous={previous} monthName={thisMonth} />
-          )}
-          {figures === null ? (
-            <p>{t("Isi laporan bisa dilihat setelah disetujui.", "You can read the report once it is approved.")}</p>
-          ) : can.fill ? (
-            <Items report={report} figures={figures} previous={previous} warned={checks.map((c) => c.item)} />
-          ) : (
-            <section className="phone-only">
-              <h2 className={styles.heading}>{t(`Isi laporan ${thisMonth}`, `The ${thisMonth} report`)}</h2>
-              {!previous && !can.review && <p className={styles.noPrevious}>{t(NO_PREVIOUS)}</p>}
-              <ReportContents figures={figures} {...earliers} />
-            </section>
-          )}
-          {figures && <ReportPhotos viewer={viewer} report={report} editable={can.fill} />}
-          {figures && <SummaryLine className={viewer.level === "kelompok" && !can.review ? "phone-only" : undefined} icon="file-text" name={t("Lihat lembar laporan", "See the report sheet")} value={report.status === "approved" ? "PDF" : t("Draf", "Draft")} href={routes.sheet(kelompok.slug, period.key)} />}
-          {trend && (
-            <section>
-              <h2 className={styles.heading}>{t("Perkembangan per bulan", "Month by month")}</h2>
-              <TrendGraphs trend={trend} t={t} />
-            </section>
-          )}
-          <ReportHistory events={events} timezone={kelompok.timezone} />
-          {isHome && <HomeLinks periods={routes.periods(kelompok.slug)} />}
-        </div>
-      </AppShell>
+      <SheetParts>
+        <AppShell
+          left={isHome ? kelompok.name : t("Beranda", "Home")}
+          back={isHome ? undefined : routes.home}
+          right={<MonthPicker current={period.key} months={monthChoices(all)} />}
+          account={account}
+          title={review?.title ?? reportTitle(report, viewer, t)}
+          lead={review?.lead ?? (passed ? t(`Diteruskan ${passedAt} waktu setempat, oleh ${passed.actorName}.`, `Passed on ${passedAt} local time, by ${passed.actorName}.`) : reportLead(report, now, t))}
+          leadIcon={isEditable(report.state) ? "calendar-clock" : report.state === "approved" ? "lock" : undefined}
+          hero={
+            isEditable(report.state) ? (
+              <ProgressDots id={`${kelompok.slug} ${period.key}`} progress={report.progress} />
+            ) : undefined
+          }
+          footer={footer}
+          list={viewer.level === "kelompok" && figures && !can.review && <ReportList name={name} figures={figures} previous={previous} warned={can.fill ? checks.map((c) => c.item) : []} draft={report.status !== "approved"} fill={can.fill} sheetBeside={showSheet} />}
+          side={can.review && figures && checks.length > 0 && <ReviewChecks checks={checks} figures={figures} previous={previous} monthName={thisMonth} />}
+        >
+          <div data-enter="each" className={styles.groups}>
+            {can.fill && figures && <UnsavedChanges name={name} report={{ figures, revision: report.revision, state: report.state }} />}
+            {reopened && (
+              <Warning title={reopened.title}>
+                <p>{reopened.text}</p>
+                {reopened.reason && <p>{t(`Alasan admin: ${reopened.reason}`, `Reason from admin: ${reopened.reason}`)}</p>}
+              </Warning>
+            )}
+            {report.returnNote && <Warning title={returnedBy === "wakil_ki" ? t("Catatan Wakil KI", "Note from the Wakil KI") : t("Catatan KI", "Note from the KI")}>{report.returnNote}</Warning>}
+            {showsLine && (
+              <ApprovalSteps line={line} since={passedAt ?? null}>
+                {can.passOn && line.next && (
+                  <PassOnButton
+                    name={name}
+                    about={about}
+                    next={line.next}
+                    holder={line.current ? `${line.current.name} (${t(ROLE_LABEL.wakil_ki)})` : kiName && `${kiName} (${t(ROLE_LABEL.ki)})`}
+                    ki={kiName}
+                    notTold={await whyNotTold(getDb(), viewer, kelompok.id, "passed_on", line.next.id)}
+                  />
+                )}
+              </ApprovalSteps>
+            )}
+            {otherMonth && (
+              <SummaryLine
+                icon="calendar-clock"
+                name={t(`${monthLabel(otherMonth.period, t)} sudah bisa diisi`, `${monthLabel(otherMonth.period, t)} can already be filled in`)}
+                value={`${otherMonth.progress.done}/${otherMonth.progress.total}`}
+                href={routes.report(kelompok.slug, otherMonth.period.key)}
+              />
+            )}
+            {can.review && figures && <div className="desk-only"><ReportTable figures={figures} {...earliers} monthName={thisMonth} flagged={checks.map((c) => c.field)} /></div>}
+            {showSheet && <SheetBeside viewer={viewer} kelompokId={kelompok.id} month={period} now={now} />}
+            {can.review && figures && checks.length > 0 && (
+              <ReviewChecks phone checks={checks} figures={figures} previous={previous} monthName={thisMonth} />
+            )}
+            {figures === null ? (
+              <p>{t("Isi laporan bisa dilihat setelah disetujui.", "You can read the report once it is approved.")}</p>
+            ) : can.fill ? (
+              <Items report={report} figures={figures} previous={previous} warned={checks.map((c) => c.item)} />
+            ) : (
+              <section className="phone-only">
+                <h2 className={styles.heading}>{t(`Isi laporan ${thisMonth}`, `The ${thisMonth} report`)}</h2>
+                {!previous && !can.review && <p className={styles.noPrevious}>{t(NO_PREVIOUS)}</p>}
+                <ReportContents figures={figures} {...earliers} />
+              </section>
+            )}
+            {figures && <ReportPhotos viewer={viewer} report={report} editable={can.fill} />}
+            {figures && <SummaryLine className={viewer.level === "kelompok" && !can.review ? "phone-only" : undefined} icon="file-text" name={t("Lihat lembar laporan", "See the report sheet")} value={report.status === "approved" ? "PDF" : t("Draf", "Draft")} href={routes.sheet(kelompok.slug, period.key)} />}
+            {trend && (
+              <section>
+                <h2 className={styles.heading}>{t("Perkembangan per bulan", "Month by month")}</h2>
+                <TrendGraphs trend={trend} t={t} />
+              </section>
+            )}
+            <ReportHistory events={events} timezone={kelompok.timezone} />
+            {isHome && <HomeLinks periods={routes.periods(kelompok.slug)} />}
+          </div>
+        </AppShell>
+      </SheetParts>
     </PageBehind>
   );
 }

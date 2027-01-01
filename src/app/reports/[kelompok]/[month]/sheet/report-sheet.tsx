@@ -53,7 +53,7 @@ export function AbsensiBars({ people, percent, before, unit = "orang" }: { peopl
   );
 }
 
-/** Everything one kelompok reported, on one page. It opens the way the client drew his own report, like the desa sheet. */
+/** Everything one kelompok reported, on one page. It opens the way the client drew his own report, like the desa sheet. `data-part` is where the list beside it points. */
 export function ReportSheet({ sheet, figures, draft }: { sheet: SheetView; figures: ReportFigures; draft: boolean }) {
   const { report, signed, lastMonth, lastYear } = sheet;
   const a = absensi(figures);
@@ -87,7 +87,7 @@ export function ReportSheet({ sheet, figures, draft }: { sheet: SheetView; figur
       <Halves
         figures={
           <>
-            <section className={styles.figures}>
+            <section data-part="sensus" className={styles.figures}>
               <PaperHeading icon={ITEM_ICON.sensus}>Jumlah jamaah</PaperHeading>
               {totals.sensus ? <People split sensus={totals.sensus} changes={earlierPeople} /> : <Missing />}
               {figures.sensusRemarks && <Remark>{figures.sensusRemarks}</Remark>}
@@ -97,7 +97,7 @@ export function ReportSheet({ sheet, figures, draft }: { sheet: SheetView; figur
               <KelancaranFigures totals={totals} />
             </div>
 
-            <section className={styles.figures}>
+            <section data-part="absensi" className={styles.figures}>
               <div className={styles.headingRow}>
                 <PaperHeading icon={ITEM_ICON.absensi}>
                   {a ? `Absensi, total ${formatNumber(a.total)} jamaah` : ITEM_LABEL.absensi.id}
@@ -127,7 +127,7 @@ export function ReportSheet({ sheet, figures, draft }: { sheet: SheetView; figur
               )}
             </section>
 
-            <section className={styles.figures}>
+            <section data-part="infaq" className={styles.figures}>
               <PaperHeading icon={ITEM_ICON.infaq}>{i ? `Infaq, ${formatNumber(i.wajib)} orang wajib infaq` : ITEM_LABEL.infaq.id}</PaperHeading>
               {i ? (
                 <div className={styles.lines}>
@@ -149,13 +149,13 @@ export function ReportSheet({ sheet, figures, draft }: { sheet: SheetView; figur
         points={
           <>
             {BULLET_SECTIONS.map((section) => (
-              <section key={section}>
+              <section key={section} data-part={section}>
                 <PaperHeading icon={ITEM_ICON[section]}>{ITEM_LABEL[section].id}</PaperHeading>
                 <Points item={figures[section]} />
               </section>
             ))}
             {figures[EXTRA_ITEM].points.length > 0 && (
-              <section>
+              <section data-part={EXTRA_ITEM}>
                 <PaperHeading icon={ITEM_ICON[EXTRA_ITEM]}>{ITEM_LABEL[EXTRA_ITEM].id}</PaperHeading>
                 <Points item={figures[EXTRA_ITEM]} />
               </section>
