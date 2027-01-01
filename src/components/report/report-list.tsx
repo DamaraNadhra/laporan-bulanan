@@ -10,6 +10,7 @@ import { stepQuery } from "@/lib/report/steps";
 import { EXTRA_ITEM, ITEMS, type ItemKey, type ReportFigures } from "@/lib/report/types";
 import { routes } from "@/lib/routes";
 import { monthName, parseMonthKey } from "@/lib/time";
+import { PartButton, type SheetPart } from "./sheet-parts";
 import styles from "./report-list.module.css";
 
 const isEmptyExtra = (r: ReportFigures) => r[EXTRA_ITEM].points.length === 0;
@@ -29,6 +30,7 @@ export function ReportList({
   here,
   draft = true,
   fill = true,
+  sheetBeside = false,
   onPick,
 }: {
   name: { kelompok: string; month: string };
@@ -39,14 +41,16 @@ export function ReportList({
   /** What is open now. */
   here?: ItemKey | "sheet";
   draft?: boolean;
-  /** The items lead to the form. Without it they only say what is in the report. */
+  /** The items lead to the form. Without it they show where they are on the sheet beside the list. */
   fill?: boolean;
+  /** The sheet stands beside the list, so its line lights it up and has the link to its own page at the end. */
+  sheetBeside?: boolean;
   /** Opens an item without leaving the page, in the form. */
   onPick?: (item: ItemKey) => void;
 }) {
   const t = useT();
   const { missing, complete } = progress(figures);
-  const line = (key: string, icon: IconName, name: string, href: string | null, end: ReactNode, state?: { item?: ItemKey; todo?: boolean; here?: boolean }) => {
+  const line = (key: string, icon: IconName, name: string, to: { href: string } | { part: SheetPart }, end: ReactNode, state?: { item?: ItemKey; todo?: boolean; here?: boolean }) => {
     const { item } = state ?? {};
     const pick = item && onPick && ((e: MouseEvent) => {
       if (e.metaKey || e.ctrlKey || e.shiftKey || e.button) return;
@@ -63,12 +67,14 @@ export function ReportList({
     );
     return (
       <li key={key}>
-        {href ? (
-          <Link className={className} href={href} aria-current={state?.here ? "step" : undefined} onClick={pick || undefined}>
+        {"href" in to ? (
+          <Link className={className} href={to.href} aria-current={state?.here ? "step" : undefined} onClick={pick || undefined}>
             {inside}
           </Link>
         ) : (
-          <div className={className}>{inside}</div>
+          <PartButton part={to.part} className={className}>
+            {inside}
+          </PartButton>
         )}
       </li>
     );
@@ -81,7 +87,7 @@ export function ReportList({
       key,
       ITEM_ICON[key],
       t(ITEM_LABEL[key]),
-      fill ? routes.fill(kelompok, month) + stepQuery(key) : null,
+      fill ? { href: routes.fill(kelompok, month) + stepQuery(key) } : { part: key },
       todo ? (
         <strong>{t("Belum diisi", "Not filled in yet")}</strong>
       ) : (
@@ -113,8 +119,21 @@ export function ReportList({
         <h2 className={styles.heading}>{t("Kalau ada", "If there are any")}</h2>
         <ul>
           {(fill || !isEmptyExtra(figures)) && item(EXTRA_ITEM)}
-          {fill && line("foto", "camera", t("Foto", "Photos"), `${routes.report(kelompok, month)}#${PHOTOS_ID}`, null)}
-          {line("lembar", "file-text", t("Lembar laporan", "Report sheet"), routes.sheet(kelompok, month), <strong>{draft ? t("Draf", "Draft") : "PDF"}</strong>, { here: here === "sheet" })}
+          {fill && line("foto", "camera", t("Foto", "Photos"), { href: `${routes.report(kelompok, month)}#${PHOTOS_ID}` }, null)}
+          {sheetBeside ? (
+            <li className={styles.sheet}>
+              <PartButton part="sheet" className={styles.line}>
+                <Icon name="file-text" size={20} />
+                <span className={styles.name}>{t("Lembar laporan", "Report sheet")}</span>
+              </PartButton>
+              <Link className={styles.open} href={routes.sheet(kelompok, month)}>
+                {draft ? t("Buka draf", "Open draft") : t("Buka PDF", "Open PDF")}
+                <Icon name="chevron-right" size={18} />
+              </Link>
+            </li>
+          ) : (
+            line("lembar", "file-text", t("Lembar laporan", "Report sheet"), { href: routes.sheet(kelompok, month) }, <strong>{draft ? t("Draf", "Draft") : "PDF"}</strong>, { here: here === "sheet" })
+          )}
         </ul>
       </section>
     </nav>

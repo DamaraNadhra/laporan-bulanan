@@ -32,6 +32,35 @@
   transition: background-color 160ms ease;
 }
 
+button.line {
+  width: 100%;
+  text-align: left;
+  transition: var(--respond);
+}
+
+button.line:active {
+  transform: scale(0.97);
+}
+
+.sheet {
+  display: flex;
+  gap: 4px;
+}
+
+.open {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 2px;
+  padding: 0 8px 0 12px;
+  border-radius: var(--radius-control);
+  color: var(--deep);
+  font-size: var(--text-small);
+  font-weight: 700;
+  text-decoration: none;
+  transition: background-color 160ms ease;
+}
+
 .line svg {
   color: var(--deep);
 }
@@ -87,7 +116,8 @@
 }
 
 @media (hover: hover) and (pointer: fine) {
-  a.line:hover:not(.here, .todo) {
+  .line:hover:not(.here, .todo),
+  .open:hover {
     background: var(--tint);
   }
 
