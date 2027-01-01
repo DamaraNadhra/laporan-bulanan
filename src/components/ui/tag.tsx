@@ -2,7 +2,8 @@ import clsx from "clsx";
 import type { ReportState } from "@/lib/report/state";
 import styles from "./tag.module.css";
 
-export type TagTone = "belum" | "cek" | "ok" | "tunggu";
+/** `mati`: something that is off, or not there yet, and need not be on. */
+export type TagTone = "belum" | "cek" | "ok" | "tunggu" | "mati";
 
 export const STATE_TONE: Record<ReportState, TagTone> = {
   upcoming: "tunggu",

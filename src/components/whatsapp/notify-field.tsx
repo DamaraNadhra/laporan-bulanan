@@ -14,7 +14,7 @@ export function NotifyField({ notTold, detail, fix, ...props }: { notTold: NotTo
   const t = useT();
   if (notTold === null) return <Switch label={t("Beri tahu penerobos lewat WhatsApp", "Tell the penerobos by WhatsApp")} detail={detail} {...props} />;
   const why: Record<NotTold, ReactNode> = {
-    sending_off: t("Pengiriman WhatsApp sedang mati.", "Sending by WhatsApp is off."),
+    sending_off: t("Notifikasi WhatsApp sedang mati.", "WhatsApp notifications are off."),
     muted: t("Admin mematikan pesan ini.", "Admin has turned this message off."),
     no_phone: t("Belum ada nomor HP di akun penerobos.", "The account of the penerobos has no phone number yet."),
   };

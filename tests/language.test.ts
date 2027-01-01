@@ -113,7 +113,7 @@ describe("admin's history in English", () => {
     const lines = await read();
     expect(lines).toEqual([
       ["added a question and answer", "Sampai kapan."],
-      ["turned on sending by WhatsApp", null],
+      ["turned on WhatsApp notifications", null],
       ["locked the system", "Untuk rapat."],
       [expect.stringMatching(/^blocked the account ku-dua/), "Belongs to Nama Lain."],
       [`changed the account ${made.username}`, expect.stringMatching(/^Name is now Nama Lain\. Role is now KU Dua, user ID ku-dua\S*\. Phone number changed\.$/)],

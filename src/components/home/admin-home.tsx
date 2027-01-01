@@ -134,7 +134,7 @@ export async function AdminHome({ viewer }: { viewer: Viewer }) {
                 )}
                 {cutOff && (
                   <Row
-                    href={routes.admin.whatsapp}
+                    href={routes.admin.whatsappNumber}
                     icon="link"
                     tone="danger"
                     name={t("WhatsApp tidak tersambung", "WhatsApp is not connected")}
@@ -191,14 +191,14 @@ export async function AdminHome({ viewer }: { viewer: Viewer }) {
             <Row href={routes.admin.months} icon="calendar-clock" name={t("Bulan", "Months")} detail={t("Batas kirim, tutup, dan buka lagi", "Deadline, close and reopen")} />
             <Row href={routes.notulen} icon="file-text" name={t("Notulen", "Notulen")} detail={t("Baca dan unggah PDF", "Read and upload PDFs")} />
             <Row href={routes.admin.faq} icon="circle-question" name={t("Tanya jawab (FAQ)", "Questions and answers (FAQ)")} detail={t("Tulis, urutkan, dan sembunyikan", "Write, sort and hide")} />
-            <Row href={routes.admin.whatsapp} icon="send" name="WhatsApp" detail={t("Nomor pengirim, pesan uji, dan catatan pesan", "Sending number, test message and message log")} />
+            <Row href={routes.admin.whatsapp} icon="send" name="WhatsApp" detail={t(`Notifikasi ${settings.whatsappSending ? "menyala" : "mati"}, bot ${settings.botOn ? "menyala" : "mati"}`, `Notifications ${settings.whatsappSending ? "on" : "off"}, bot ${settings.botOn ? "on" : "off"}`)} />
             <Row href={routes.admin.photos} icon="image" name={t("Foto", "Photos")} detail={t("Yang ditahan, diterima, dan ditolak", "Held, accepted and refused")} />
             <Row href={routes.admin.history} icon="history" name={t("Riwayat", "History")} detail={t("Siapa melakukan apa", "Who did what")} />
             <Row
               href={routes.admin.settings}
               icon="settings"
               name={t("Pengaturan", "Settings")}
-              detail={t(`Kunci sistem, ${settings.defaultPasswordPattern ? "pola kata sandi terisi" : "pola kata sandi belum diisi"}, WhatsApp ${settings.whatsappSending ? "menyala" : "mati"}`, `System lock, ${settings.defaultPasswordPattern ? "password pattern set" : "no password pattern yet"}, WhatsApp ${settings.whatsappSending ? "on" : "off"}`)}
+              detail={t(`Kunci sistem, ${settings.defaultPasswordPattern ? "pola kata sandi terisi" : "pola kata sandi belum diisi"}`, `System lock, ${settings.defaultPasswordPattern ? "password pattern set" : "no password pattern yet"}`)}
             />
           </Rows>
         </section>

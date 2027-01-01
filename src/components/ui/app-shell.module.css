@@ -543,6 +543,12 @@ html:has(.pinned) {
       grid-area: 4 / 2 / auto / -1;
     }
 
+    & .detail .title:not(.question) {
+      color: var(--deep);
+      font-size: var(--text-question);
+      line-height: 1.2;
+    }
+
     & .detail .titles {
       grid-area: 2 / 2;
       padding-block: 26px 14px;

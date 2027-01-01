@@ -140,7 +140,7 @@ export async function ownResult(db: Db, viewer: Viewer, id: number, now = new Da
       return { ok: false, title: t("Belum pasti terkirim", "Not certain that it was sent"), text: t("Cek WhatsApp Anda dulu. Kalau PDF-nya belum ada, coba lagi 10 menit lagi.", "Check your WhatsApp first. If the PDF is not there, try again in 10 minutes.") };
     case "logged":
       if ((row.lastError as OutboxNote | null) === "muted") return { ok: false, title: t("PDF belum dikirim", "The PDF has not been sent"), text: t(OFF) };
-      return { ok: false, title: t("PDF belum dikirim", "The PDF has not been sent"), text: t("Pengiriman WhatsApp belum dinyalakan admin. Untuk sekarang, unduh PDF-nya.", "Admin has not turned on sending by WhatsApp yet. For now, download the PDF.") };
+      return { ok: false, title: t("PDF belum dikirim", "The PDF has not been sent"), text: t("Notifikasi WhatsApp belum dinyalakan admin. Untuk sekarang, unduh PDF-nya.", "Admin has not turned on WhatsApp notifications yet. For now, download the PDF.") };
     case "obsolete":
       return { ok: false, title: t("PDF tidak dikirim", "The PDF was not sent"), text: t("Laporannya baru saja berubah. Muat ulang halaman ini.", "The report has just changed. Reload this page.") };
     default:

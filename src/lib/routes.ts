@@ -59,9 +59,14 @@ export const routes = {
     report: (kelompokSlug: string, month: string) => `/admin/months/${month}/${kelompokSlug}`,
     history: "/admin/history",
     settings: "/admin/settings",
-    /** Which WhatsApp messages go out, and to whom. */
-    notices: "/admin/settings/notifications",
     whatsapp: "/admin/whatsapp",
+    /** The linked number. */
+    whatsappNumber: "/admin/whatsapp/number",
+    /** Which WhatsApp messages go out, and to whom. */
+    notices: "/admin/whatsapp/notifications",
+    bot: "/admin/whatsapp/bot",
+    testMessage: "/admin/whatsapp/test",
+    messageLog: "/admin/whatsapp/log",
     photos: "/admin/photos",
     faq: "/admin/faq",
     newFaq: "/admin/faq/new",

@@ -84,7 +84,7 @@ Indonesian is the default. The flag button (`LanguageButton`) stores the choice 
 | Languages | `src/lib/language/`, the button in `src/components/ui/language-button.tsx`, its action in `src/app/language/` |
 | Photos | `src/lib/photos/`, `src/lib/data/photos.ts`, `src/components/photos/`. Limits and results in docs/foto.md |
 | Server, deploys, backups | `deploy/`, `docker-compose.prod.yml` and `src/start.ts`. Explained in docs/deploy.md, tested by `deploy/test/run.sh`. A new place for files or data must be added to `backup` and `restore` in `deploy/laporan` |
-| WhatsApp and reminders | `src/lib/whatsapp/`. `changeReport` queues the notice itself, in the same transaction. Nothing else sends. Which messages admin can turn off is `SWITCHES` in `switches.ts`, shown at `src/app/admin/settings/notifications/`. Which PDF goes out, and whether it may, is `attachment.ts`. Setup in docs/whatsapp.md |
+| WhatsApp and reminders | `src/lib/whatsapp/`. `changeReport` queues the notice itself, in the same transaction. Nothing else sends. Which messages admin can turn off is `SWITCHES` in `switches.ts`, shown at `src/app/admin/whatsapp/notifications/`. Which PDF goes out, and whether it may, is `attachment.ts`. Setup in docs/whatsapp.md |
 
 ## Shared files
 

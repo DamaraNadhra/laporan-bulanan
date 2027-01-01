@@ -8,12 +8,12 @@ import { SubmitButton } from "@/components/ui/submit-button";
 import { Warning } from "@/components/ui/warning";
 import { Icon } from "@/components/ui/icons";
 import { randomId } from "@/lib/random-id";
-import { testAction, type TestState } from "./actions";
-import styles from "./whatsapp.module.css";
+import { testAction, type TestState } from "../actions";
+import styles from "../whatsapp.module.css";
 
 const START: TestState = { phone: "", error: null, result: null };
 
-export function TestForm() {
+export function TestForm({ sending }: { sending: boolean }) {
   const t = useT();
   const [state, action] = useActionState(testAction, START);
   // One id per answer: pressing twice before the answer comes is still one message.
@@ -42,6 +42,7 @@ export function TestForm() {
         key={state.phone}
         required
       />
+      {!sending && !state.result && <p className={styles.intro}>{t("Notifikasi sedang mati, jadi pesan uji hanya dicatat dan tidak dikirim.", "Notifications are off, so a test message is only recorded and not sent.")}</p>}
       {state.result &&
         (state.result.ok ? (
           <p className={styles.good} role="status">

@@ -170,6 +170,11 @@
   border-top: 1px solid var(--line);
 }
 
+.inserts {
+  display: grid;
+  gap: 10px;
+}
+
 .chips {
   display: flex;
   flex-wrap: wrap;

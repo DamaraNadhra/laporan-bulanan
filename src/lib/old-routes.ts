@@ -1,8 +1,8 @@
 import { ITEM_PARAM, NOTULEN_PARAM, RETURN_PARAM, safePath } from "./routes";
 
 /**
- * Addresses were Indonesian until December 2026. They are in WhatsApp messages, bookmarks and pages that are still open, so
- * they keep leading to the new ones. `*` is one part that stays as it is. The first line that fits counts.
+ * Addresses were Indonesian until December 2026, and a page may have moved since. The old ones are in WhatsApp messages,
+ * bookmarks and pages that are still open, so they keep leading to the new ones. `*` is one part that stays as it is. The first line that fits counts.
  */
 const PATHS: [old: string, now: string][] = [
   ["/masuk", "/login"],
@@ -40,6 +40,7 @@ const PATHS: [old: string, now: string][] = [
   ["/admin/bulan/*/*", "/admin/months/*/*"],
   ["/admin/riwayat", "/admin/history"],
   ["/admin/pengaturan", "/admin/settings"],
+  ["/admin/settings/notifications", "/admin/whatsapp/notifications"],
   ["/admin/whatsapp/sambungan", "/admin/whatsapp/connection"],
   ["/admin/foto", "/admin/photos"],
   ["/admin/faq/baru", "/admin/faq/new"],
