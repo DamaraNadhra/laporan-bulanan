@@ -81,12 +81,12 @@ export function BlockAccount({ id, name }: { id: number; name: string }) {
 }
 
 /**
- * On a desktop the panel goes back to its top when someone was blocked: that is where it says so. Elsewhere `main` does
- * not scroll, so nothing moves.
+ * On a desktop the panel goes back to its top when someone was blocked: that is where it says so. Elsewhere nothing
+ * in `main` scrolls, so nothing moves.
  */
 export function PanelTop() {
   useEffect(() => {
-    document.querySelector("main")?.scrollTo(0, 0);
+    for (const part of document.querySelectorAll("main, main > *")) part.scrollTo(0, 0);
   }, []);
   return null;
 }

@@ -4,7 +4,39 @@
   gap: 8px;
 }
 
-/* Desktop only. The whole line leads to the account. */
+/* Desktop only. On a page that stands still only the rows scroll, up to the edges of their part of it. */
+.rows:focus-visible {
+  outline-offset: -3px;
+}
+
+@media screen and (min-width: 1200px) and (min-height: 520px) {
+  .rows {
+    position: relative;
+    flex: 1 1 0;
+    min-height: 220px;
+    margin-inline: calc(-1 * var(--gutter));
+    padding: 0 0 24px var(--gutter);
+    overflow-y: auto;
+    scrollbar-gutter: stable;
+    scrollbar-width: thin;
+    scrollbar-color: var(--line) transparent;
+    scroll-padding-block: 57px 12px;
+  }
+
+  /* As wide as the search above it: a scrollbar stands beside the table and takes nothing from it. */
+  .rows > .table {
+    width: 100cqi;
+  }
+
+  .rows thead th {
+    position: sticky;
+    top: 0;
+    z-index: 1;
+    background: var(--paper);
+  }
+}
+
+/* The whole line leads to the account. */
 .table {
   width: 100%;
   border-spacing: 0;
@@ -37,6 +69,10 @@
   color: var(--muted);
   font-size: 0.875rem;
   font-weight: 700;
+}
+
+.table thead button:focus-visible {
+  outline-offset: -3px;
 }
 
 .table thead svg {

@@ -28,6 +28,7 @@ export default async function AccountsPage({ searchParams }: PageProps<"/admin/a
       back={routes.home}
       account={await getAccount(db, viewer)}
       title={t(`${active} akun terdaftar`, `${plural(active, "account")} in use`)}
+      still
       actions={<NewAccountButtons />}
       lead={
         <>
