@@ -5,7 +5,8 @@
 }
 
 .heading {
-  margin-bottom: 8px;
+  --below: 8px;
+  margin-bottom: var(--below);
   color: var(--deep);
   font-size: 1.25rem;
   font-weight: 800;
