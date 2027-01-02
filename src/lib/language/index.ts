@@ -25,10 +25,11 @@ function translator(lang: Lang): Translate {
   return Object.assign(pick, { lang });
 }
 
-/** For what is always in Indonesian: the report itself and WhatsApp messages. */
+/** For what is always in Indonesian: the report itself and its PDF. */
 export const indonesian = translator("id");
 export const english = translator("en");
-export const translate = (lang: Lang) => (lang === "en" ? english : indonesian);
+/** Null is someone who never chose. */
+export const translate = (lang: Lang | null | undefined) => ((lang ?? DEFAULT_LANG) === "en" ? english : indonesian);
 
 export const both = (id: string, en: string): Text => ({ id, en });
 

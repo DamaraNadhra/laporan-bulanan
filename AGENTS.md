@@ -63,8 +63,9 @@ Indonesian is the default. The flag button (`LanguageButton`) stores the choice 
 - In a component: `const t = useT()` from `#use-t`, for server and client components alike. In a page or action that waits: `const t = await getT()` from `src/lib/language/server.ts`. Then `t("Belum diisi", "Not filled in yet")`. The name of a page: `titled(both("Masuk", "Log in"))`.
 - Outside a component, or for something that may still be on screen when the language changes (an error, a label, the answer of an action): `both("...", "...")` gives a `Text`, and whoever shows it calls `t(text)`. Every `RuleError` takes one.
 - Write a whole sentence in each language, with its values in it. Do not build one from translated pieces: the order of words differs. `plural(3, "photo")` is for English.
-- Functions that make sentences, dates or numbers take `t` as their last argument, and speak Indonesian without it. Pass it on for the interface. Leave it out for the report and WhatsApp.
-- Always in Indonesian: the report itself (everything inside `Papers`), its PDF, and WhatsApp messages. The files are listed in `tests/loose-texts.ts`. A single text like that elsewhere is `onlyIndonesian("...")`.
+- Functions that make sentences, dates or numbers take `t` as their last argument, and speak Indonesian without it. Pass it on for the interface. Leave it out for the report.
+- A WhatsApp message is in the language of whoever gets it: `messages(translate(person.language))`, and `texts(translate(viewer.language))` for what the bot says. So make it per person, also when several get the same news. Nobody has chosen, or the number is unknown: Indonesian.
+- Always in Indonesian: the report itself (everything inside `Papers`) and its PDF. The files are listed in `tests/loose-texts.ts`. A single text like that elsewhere is `onlyIndonesian("...")`.
 - What people type is never translated. User IDs and addresses do not change.
 - Kelompok, desa, daerah, penerobos, KI, Wakil KI, KU, PKU, infaq, notulen and musyawarah stay as they are in English. They are explained in `src/lib/words.ts`. Use the words English already has for the rest: attendance, census, problems, suggestions.
 - A line in admin's history is one of the `LINES` in `src/lib/history-lines.ts`. It is stored in Indonesian and translated when shown, so never change the Indonesian of an existing one.

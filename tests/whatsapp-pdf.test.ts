@@ -3,6 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { startFakeWaha, type FakeWaha } from "../scripts/fake-waha";
 import { PRINT_COOKIE, readPrintPass, withPrintPass } from "@/lib/auth/print-pass";
 import { setAccountBlocked } from "@/lib/data/accounts";
+import { setLanguage } from "@/lib/data/account";
 import { createDesa } from "@/lib/data/desa-list";
 import { createKelompok } from "@/lib/data/kelompok";
 import { changeReport, saveReport, type ReportRef } from "@/lib/data/reports";
@@ -383,6 +384,35 @@ describe("asking for a PDF", () => {
     expect(messages).toMatchObject([{ kind: "own_report", to: "KU Satu", state: "sent" }]);
     expect(JSON.stringify(await outbox())).not.toContain("%PDF");
   });
+});
+
+it("says in the language of the person asking what the PDF is, and makes the same PDF", async () => {
+  await turnOn();
+  await approve();
+  const range = { from: { year: 2027, month: 1 }, to: month };
+  const asked = async (at: Date) => {
+    await askForReport(w.db, w.desa, ref, at);
+    await askForPeriod(w.db, w.desa, { kelompokId: w.satu.id, range }, at);
+    await askForDesa(w.db, w.desa, month, at);
+    await askForDesaPeriod(w.db, w.desa, range, at);
+    printed = [];
+    const before = waha.sent.length;
+    await run(at);
+    return { said: waha.sent.slice(before).filter((m) => m.chatId === to(PHONES.desa)).map((m) => m.text.split("\n\n")[1]), files: pdfs().slice(-4).map((m) => m.file?.name), pages: printed.map((p) => p.path) };
+  };
+  await run(now);
+  const id = await asked(now);
+  await setLanguage(w.db, w.desa, "en");
+  const en = await asked(new Date(now.getTime() + ASK_AGAIN_AFTER_MS + 60_000));
+  expect(id.said[0]).toBe("Ini PDF laporan Maret 2027 kelompok Satu yang Anda minta.");
+  expect(en.said).toEqual([
+    "Here is the PDF you asked for: the March 2027 report of kelompok Satu.",
+    expect.stringMatching(/^Here is the PDF you asked for: the January–March 2027 report of kelompok Satu\./),
+    expect.stringMatching(/^Here is the PDF you asked for: the March 2027 report of Desa Timur\./),
+    expect.stringMatching(/^Here is the PDF you asked for: the January–March 2027 report of Desa Timur\./),
+  ]);
+  expect(en.pages).toHaveLength(4);
+  expect([en.pages, en.files]).toEqual([id.pages, id.files]);
 });
 
 describe("asking for a PDF over several months", () => {

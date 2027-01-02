@@ -2,7 +2,7 @@ import fs from "node:fs";
 import path from "node:path";
 import ts from "typescript";
 
-/** Made of these, a page is in Indonesian for everyone: the report, its PDF, and WhatsApp messages. */
+/** Made of these, a page is in Indonesian for everyone: the report and its PDF. */
 const INDONESIAN_ONLY = [
   "src/components/paper/",
   "src/components/desa/desa-table.tsx",
@@ -13,8 +13,6 @@ const INDONESIAN_ONLY = [
   "src/app/desa/[month]/report/desa-sheet.tsx",
   "src/app/desa/[month]/report/desa-report.tsx",
   "src/app/desa/period/[range]/desa-period-sheet.tsx",
-  "src/lib/whatsapp/messages.ts",
-  "src/lib/bot/texts.ts",
   "src/lib/report/sheet-text.ts",
 ];
 /** Hold both languages in tables of their own, or no text of the app at all. */

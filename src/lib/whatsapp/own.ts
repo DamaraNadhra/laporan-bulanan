@@ -1,4 +1,4 @@
-import { both, indonesian, type Translate } from "@/lib/language";
+import { both, indonesian, translate, type Translate } from "@/lib/language";
 import { and, asc, desc, eq, sql } from "drizzle-orm";
 import { getDesaMonth } from "@/lib/data/desa";
 import { chosenDesa, openDesa } from "@/lib/data/desa-list";
@@ -8,10 +8,10 @@ import { kelompok, messageOutbox, reportEvents, users } from "@/lib/db/schema";
 import type { Db } from "@/lib/db/types";
 import { NotFoundError, RuleError } from "@/lib/errors";
 import type { Viewer } from "@/lib/permissions";
-import { rangeKey, rangeLabel, type MonthRange } from "@/lib/report/range";
+import { rangeKey, type MonthRange } from "@/lib/report/range";
 import { routes } from "@/lib/routes";
 import { getSettings } from "@/lib/settings";
-import { formatTime, monthLabel, SYDNEY, type Month } from "@/lib/time";
+import { formatTime, SYDNEY, type Month } from "@/lib/time";
 import type { OutboxNote } from "./dispatch";
 import { stateOf } from "./log";
 import { messages } from "./messages";
@@ -24,7 +24,8 @@ export const ASK_AGAIN_AFTER_MS = 10 * 60_000;
 interface Wish {
   kind: "own_report" | "own_desa" | "own_period" | "own_desa_period";
   about: string;
-  body: string;
+  /** In the language of whoever asks. */
+  body: (say: ReturnType<typeof messages>) => string;
   reportId?: number;
   periodId?: number;
 }
@@ -36,7 +37,7 @@ async function ask(db: Db, viewer: Viewer, wish: Wish, now: Date): Promise<numbe
   const chosen = await getSettings(db);
   if (!chosen[switchKey("own_pdf")]) throw new RuleError("muted", OFF);
   if (chosen.systemLocked) throw new RuleError("system_locked", both("Sistem sedang dikunci, jadi WhatsApp belum mengirim apa pun. Untuk sekarang, unduh PDF-nya.", "The system is locked, so WhatsApp sends nothing for now. Download the PDF instead."));
-  const [user] = await db.select({ phone: users.phone }).from(users).where(eq(users.id, viewer.id));
+  const [user] = await db.select({ phone: users.phone, language: users.language }).from(users).where(eq(users.id, viewer.id));
   if (!user?.phone) throw new RuleError("no_phone", both("Nomor WhatsApp Anda belum terdaftar. Minta admin mengisinya di akun Anda.", "Your WhatsApp number is not registered yet. Ask admin to add it to your account."));
   const { about: subject, ...values } = wish;
   const prefix = `${wish.kind}:${subject}:user-${viewer.id}:`;
@@ -53,7 +54,7 @@ async function ask(db: Db, viewer: Viewer, wish: Wish, now: Date): Promise<numbe
   const key = `${prefix}ask-${earlier.length + 1}`;
   await db
     .insert(messageOutbox)
-    .values({ ...values, key, toUserId: viewer.id, toPhone: user.phone, sendAfter: now, createdAt: now })
+    .values({ ...values, body: wish.body(messages(translate(user.language))), key, toUserId: viewer.id, toPhone: user.phone, sendAfter: now, createdAt: now })
     .onConflictDoNothing({ target: messageOutbox.key });
   const [row] = await db.select({ id: messageOutbox.id }).from(messageOutbox).where(eq(messageOutbox.key, key));
   if (!row) throw new Error("The message could not be queued");
@@ -72,7 +73,7 @@ export async function askForReport(db: Db, viewer: Viewer, ref: ReportRef, now =
     .where(eq(reportEvents.reportId, report.id))
     .orderBy(desc(reportEvents.id))
     .limit(1);
-  const wish = { kind: "own_report", about: `event-${latest?.id}`, body: messages.own_report(about(report.kelompok, ref.month)), reportId: report.id, periodId: report.period.id } as const;
+  const wish: Wish = { kind: "own_report", about: `event-${latest?.id}`, body: (say) => say.own_report(about(report.kelompok, ref.month)), reportId: report.id, periodId: report.period.id };
   return ask(db, viewer, wish, now);
 }
 
@@ -82,7 +83,7 @@ export async function askForDesa(db: Db, viewer: Viewer, month: Month, now = new
   const { approved, period } = await getDesaMonth(db, viewer, month, now, desa.id);
   if (!approved) throw new RuleError("not_approved", both("Belum ada laporan yang disetujui KI, jadi belum bisa dikirim.", "The KI has not approved any report yet, so it cannot be sent."));
   const link = appUrl() + routes.desaReport(period.key, await chosenDesa(db, viewer, desa));
-  return ask(db, viewer, { kind: "own_desa", about: `period-${period.id}:desa-${desa.id}`, body: messages.own_desa({ desa: desa.name, month: monthLabel(month), link }), periodId: period.id }, now);
+  return ask(db, viewer, { kind: "own_desa", about: `period-${period.id}:desa-${desa.id}`, body: (say) => say.own_desa({ desa: desa.name, month, link }), periodId: period.id }, now);
 }
 
 const NO_MONTHS = both("Belum ada bulan yang disetujui KI dalam periode ini, jadi belum bisa dikirim.", "The KI has not approved any month in this period yet, so it cannot be sent.");
@@ -92,8 +93,8 @@ export async function askForPeriod(db: Db, viewer: Viewer, ref: { kelompokId: nu
   const { kelompok: k, months } = await getKelompokPeriod(db, viewer, ref, now);
   if (!months.length) throw new RuleError("not_approved", NO_MONTHS);
   const key = rangeKey(ref.range);
-  const body = messages.own_period({ kelompok: k.name, period: rangeLabel(ref.range), link: appUrl() + routes.period(k.slug, key) });
-  return ask(db, viewer, { kind: "own_period", about: `kelompok-${k.id}:range-${key}`, body }, now);
+  const link = appUrl() + routes.period(k.slug, key);
+  return ask(db, viewer, { kind: "own_period", about: `kelompok-${k.id}:range-${key}`, body: (say) => say.own_period({ kelompok: k.name, range: ref.range, link }) }, now);
 }
 
 /** The desa over several months, for desa and admin. `slug` is the desa admin chose. */
@@ -102,8 +103,8 @@ export async function askForDesaPeriod(db: Db, viewer: Viewer, range: MonthRange
   const { sensus } = await getDesaPeriod(db, viewer, range, now, desa.id);
   if (!sensus) throw new RuleError("not_approved", NO_MONTHS);
   const key = rangeKey(range);
-  const body = messages.own_desa_period({ desa: desa.name, period: rangeLabel(range), link: appUrl() + routes.desaPeriod(key, await chosenDesa(db, viewer, desa)) });
-  return ask(db, viewer, { kind: "own_desa_period", about: `desa-${desa.id}:range-${key}`, body }, now);
+  const link = appUrl() + routes.desaPeriod(key, await chosenDesa(db, viewer, desa));
+  return ask(db, viewer, { kind: "own_desa_period", about: `desa-${desa.id}:range-${key}`, body: (say) => say.own_desa_period({ desa: desa.name, range, link }) }, now);
 }
 
 export interface OwnResult {

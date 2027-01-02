@@ -21,6 +21,10 @@ Aplikasi mengirim tautan, PDF laporan, dan pengingat dari satu nomor WhatsApp. P
 
 Selama notifikasi mati, pesan hanya dicatat. Pesan yang tercatat sebelum dinyalakan tidak dikirim belakangan.
 
+### Bahasa pesan
+
+Tiap pesan, juga jawaban bot, memakai bahasa yang dipilih penerimanya dengan tombol bendera di aplikasi. Yang belum pernah memilih, dan nomor yang tidak terdaftar, mendapat bahasa Indonesia. Di grup, bot memakai bahasa orang yang bertanya. Ganti bahasa berlaku untuk pesan yang dibuat setelahnya. Laporan dan PDF-nya selalu berbahasa Indonesia.
+
 ### Memilih pesan
 
 Di **WhatsApp**, **Notifikasi** ada satu sakelar untuk tiap pesan. Semuanya menyala sampai admin mematikannya.
@@ -147,6 +151,10 @@ Under **WhatsApp**, **Notifikasi** every message has a switch, on until admin tu
 - **Nyalakan notifikasi** (`whatsappSending`) wins over all of them, password codes included. Those codes and the notice that follows have no switch of their own.
 - **Buka lagi** (admin) and **Kembalikan** (KI) have a switch for that one time. Turned off, the message is written down as `not_wanted`. Where nobody would get it anyway, the page says why instead.
 - When the KI approves, every admin account in use with a number is asked to look at the report. The approval is final all the same. This message has no PDF.
+
+### Language
+
+Every message is in the language its receiver chose with the flag button (`users.language`), and the bot answers in the language of whoever asks, in a group too. Nobody chose, or the number is unknown: Indonesian. The text is made when a message is queued, so a later choice counts from the next message on. A password code keeps the language it was queued in. The report and its PDF are always in Indonesian.
 
 ### Who gets the KI's messages
 

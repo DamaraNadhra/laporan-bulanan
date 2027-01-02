@@ -3,9 +3,10 @@ import { listOpenPeriods } from "@/lib/data/periods";
 import { kelompok, messageOutbox, periods, reportEvents, reports, users, type Kelompok, type ReportEvent, type UserRole } from "@/lib/db/schema";
 import type { Db } from "@/lib/db/types";
 import { ROLE_LABEL } from "@/lib/labels";
+import { translate, type Lang } from "@/lib/language";
 import { routes } from "@/lib/routes";
 import { getSettings, type Settings } from "@/lib/settings";
-import { monthKey, monthLabel, SYDNEY, type Month } from "@/lib/time";
+import { monthKey, SYDNEY, type Month } from "@/lib/time";
 import { attachmentOf } from "./attachment";
 import type { OutboxNote } from "./dispatch";
 import { goesAtOnce, hasPdf, messages, type About, type NoticeKind } from "./messages";
@@ -23,18 +24,22 @@ export function appUrl() {
 export const hasAppUrl = () => Boolean(process.env.APP_URL);
 
 export function about(k: Pick<Kelompok, "name" | "slug">, month: Month): About {
-  return { kelompok: k.name, month: monthLabel(month), link: appUrl() + routes.report(k.slug, monthKey(month)) };
+  return { kelompok: k.name, month, link: appUrl() + routes.report(k.slug, monthKey(month)) };
 }
 
 interface Person {
   id: number;
   phone: string;
+  language: Lang | null;
 }
+
+/** The messages in this person's own language. */
+const to = (person: Person) => messages(translate(person.language));
 
 /** Accounts in use with a number: admin's, those with one of these roles in a kelompok, or one account. Two accounts with one number get one message. */
 export async function recipients(db: Db, who: "admin" | { kelompokId: number; roles: UserRole[] } | { userId: number }): Promise<Person[]> {
   const rows = await db
-    .select({ id: users.id, phone: users.phone })
+    .select({ id: users.id, phone: users.phone, language: users.language })
     .from(users)
     .where(
       and(
@@ -83,21 +88,18 @@ interface Notice {
  * The same notice for the same person is stored once, however often this runs and in however many copies of the app.
  * With `held` it is only written down, with the reason it does not go out.
  */
-async function queue(db: Db, to: Person[], notice: Notice, now: Date, held: OutboxNote | null = null) {
-  if (!to.length) return;
+async function queue(db: Db, user: Person, notice: Notice, now: Date, held: OutboxNote | null = null) {
   const { about: subject, ...values } = notice;
   await db
     .insert(messageOutbox)
-    .values(
-      to.map((user) => ({
-        ...values,
-        key: `${notice.kind}:${subject}:user-${user.id}`,
-        toUserId: user.id,
-        toPhone: user.phone,
-        createdAt: now,
-        ...(held && { status: "logged" as const, lastError: held }),
-      })),
-    )
+    .values({
+      ...values,
+      key: `${notice.kind}:${subject}:user-${user.id}`,
+      toUserId: user.id,
+      toPhone: user.phone,
+      createdAt: now,
+      ...(held && { status: "logged" as const, lastError: held }),
+    })
     .onConflictDoNothing({ target: messageOutbox.key });
 }
 
@@ -119,7 +121,7 @@ async function queueGroups(db: Db, chosen: Settings, groups: Group[], now: Date,
     for (const person of group.people) {
       if (reached.has(person.phone)) continue;
       reached.add(person.phone);
-      await queue(db, [person], { ...group.notice, body: await group.body(person) }, now, !isOn(group) ? "muted" : notify ? null : "not_wanted");
+      await queue(db, person, { ...group.notice, body: await group.body(person) }, now, !isOn(group) ? "muted" : notify ? null : "not_wanted");
     }
   }
 }
@@ -145,7 +147,7 @@ export async function queueReportNotice(tx: Db, event: ReportEvent, { notify = t
   const [actor] = await tx.select({ role: users.role }).from(users).where(eq(users.id, event.actorId));
   const by = ROLE_LABEL[actor?.role === "wakil_ki" ? "wakil_ki" : "ki"].id;
   if (event.type === "approved") {
-    const withPdf = async ({ phone }: Person) => messages.approved(topic, { replaces: await hasEarlierPdf(tx, report.id, phone), by });
+    const withPdf = async (person: Person) => to(person).approved(topic, { replaces: await hasEarlierPdf(tx, report.id, person.phone), by });
     const link = appUrl() + routes.admin.report(row.kelompok.slug, monthKey(period));
     await queueGroups(
       tx,
@@ -157,7 +159,7 @@ export async function queueReportNotice(tx: Db, event: ReportEvent, { notify = t
           name: "approved_admin",
           people: await recipients(tx, "admin"),
           notice: { ...notice, kind: "approved_admin", sendAfter: nextSendTime(event.createdAt, SYDNEY) },
-          body: () => messages.approved_admin({ ...topic, link }, by),
+          body: (person) => to(person).approved_admin({ ...topic, link }, by),
         },
       ],
       event.createdAt,
@@ -165,15 +167,15 @@ export async function queueReportNotice(tx: Db, event: ReportEvent, { notify = t
     return;
   }
   const body = {
-    submitted: () => messages.submitted(topic),
-    passed_on: () => messages.passed_on(topic),
-    returned: () => messages.returned(topic, event.note ?? "", by),
-    reopened: () => messages.reopened(topic, event.note),
+    submitted: (person: Person) => to(person).submitted(topic),
+    passed_on: (person: Person) => to(person).passed_on(topic),
+    returned: (person: Person) => to(person).returned(topic, event.note ?? "", by),
+    reopened: (person: Person) => to(person).reopened(topic, event.note),
   }[event.type];
   const people = event.type === "submitted" || event.type === "passed_on" ? await whoHasIt(tx, report) : await recipients(tx, penerobos);
   await queueGroups(tx, chosen, [{ name: event.type, people, notice: { ...notice, kind: event.type }, body }], event.createdAt, notify);
   if (event.type === "returned" && actor?.role === "wakil_ki") {
-    const toKi: Group = { name: "returned_ki", people: await recipients(tx, ki), notice: { ...notice, kind: "returned_ki" }, body: () => messages.returned_ki(topic, event.note ?? "") };
+    const toKi: Group = { name: "returned_ki", people: await recipients(tx, ki), notice: { ...notice, kind: "returned_ki" }, body: (person) => to(person).returned_ki(topic, event.note ?? "") };
     await queueGroups(tx, chosen, [toKi], event.createdAt);
   }
 }
@@ -210,7 +212,7 @@ async function remindPenerobos(db: Db, chosen: Settings, now: Date) {
             name: "remind_penerobos",
             people: await recipients(db, { kelompokId: k.id, roles: ["penerobos"] }),
             notice: { ...notice, kind: "remind_penerobos" },
-            body: () => messages.remind_penerobos(about(k, period), period.deadlineAt),
+            body: (person) => to(person).remind_penerobos(about(k, period), period.deadlineAt),
           },
         ];
         if (days === COPY_KI_DAYS_BEFORE) {
@@ -218,7 +220,7 @@ async function remindPenerobos(db: Db, chosen: Settings, now: Date) {
             name: "remind_ki_copy",
             people: await recipients(db, { kelompokId: k.id, roles: ["ki"] }),
             notice: { ...notice, kind: "remind_ki_copy" },
-            body: () => messages.remind_ki_copy(about(k, period), period.deadlineAt),
+            body: (person) => to(person).remind_ki_copy(about(k, period), period.deadlineAt),
           });
         }
         await queueGroups(db, chosen, groups, now);
@@ -245,11 +247,11 @@ async function remindKi(db: Db, chosen: Settings, now: Date) {
 
     const onDeadline = reminderTime(period.deadlineAt, 0, k.timezone);
     const afterWaiting = nextSendTime(new Date(event.createdAt.getTime() + KI_WAIT_HOURS * 3_600_000), k.timezone);
-    const due: { kind: "remind_ki_waiting" | "remind_ki_deadline"; at: Date; body: string }[] = [];
+    const due: { kind: "remind_ki_waiting" | "remind_ki_deadline"; at: Date; body: Group["body"] }[] = [];
     if (event.createdAt < onDeadline && onDeadline < period.deadlineAt && now < endOfSending(onDeadline, k.timezone)) {
-      due.push({ kind: "remind_ki_deadline", at: onDeadline, body: messages.remind_ki_deadline(about(k, period), period.deadlineAt) });
+      due.push({ kind: "remind_ki_deadline", at: onDeadline, body: (person) => to(person).remind_ki_deadline(about(k, period), period.deadlineAt) });
     }
-    due.push({ kind: "remind_ki_waiting", at: afterWaiting, body: messages.remind_ki_waiting(about(k, period)) });
+    due.push({ kind: "remind_ki_waiting", at: afterWaiting, body: (person) => to(person).remind_ki_waiting(about(k, period)) });
 
     for (const { kind, at, body } of due.filter((d) => d.at <= now).sort((a, b) => a.at.getTime() - b.at.getTime())) {
       // One message a day about the same waiting report is enough.
@@ -270,7 +272,7 @@ async function remindKi(db: Db, chosen: Settings, now: Date) {
       if (sameDay) continue;
       const people = await whoHasIt(db, report);
       const notice = { kind, about: `event-${event.id}`, sendAfter: at, reportId: report.id, periodId: period.id };
-      await queueGroups(db, chosen, [{ name: kind, people, notice, body: () => body }], now);
+      await queueGroups(db, chosen, [{ name: kind, people, notice, body }], now);
     }
   }
 }

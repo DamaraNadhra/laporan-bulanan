@@ -4,11 +4,11 @@ import { alias } from "drizzle-orm/pg-core";
 import { desa, kelompok, messageOutbox, passwordResets, users } from "@/lib/db/schema";
 import type { Db } from "@/lib/db/types";
 import { RuleError } from "@/lib/errors";
-import { both, type Translate } from "@/lib/language";
+import { both, translate, type Translate } from "@/lib/language";
 import { roleLabel } from "@/lib/labels";
 import { canResetByCode } from "@/lib/permissions";
 import { looksLikePhone, phoneCandidates } from "@/lib/phone";
-import { HIDDEN_CODE, messages } from "@/lib/whatsapp/messages";
+import { asRead, HIDDEN_CODE, messages } from "@/lib/whatsapp/messages";
 import { checkNewPassword } from "./account";
 import { clearFailures, disguised, matchesLogin, readLogin } from "./login";
 import { hashPassword, verifyPassword } from "./password";
@@ -111,7 +111,7 @@ export async function sendCode(db: Db, id: number, login: string, now = new Date
     const typed = readLogin(login);
     const accounts = (
       await tx
-        .select({ id: users.id, level: users.level, active: users.active, blockedAt: users.blockedAt, phone: users.phone })
+        .select({ id: users.id, level: users.level, active: users.active, blockedAt: users.blockedAt, phone: users.phone, language: users.language })
         .from(users)
         .where(matchesLogin(typed))
         .orderBy(asc(users.id))
@@ -142,7 +142,7 @@ export async function sendCode(db: Db, id: number, login: string, now = new Date
       kind: "reset_code",
       toUserId: first.id,
       toPhone: phone,
-      body: messages.reset_code(HIDDEN_CODE, RESET_LIMITS.minutes),
+      body: messages(translate(first.language)).reset_code(HIDDEN_CODE, RESET_LIMITS.minutes),
       sendAfter: now,
       createdAt: now,
     });
@@ -159,10 +159,10 @@ const minutesLeft = (askedAt: Date, now: Date) => Math.round((askedAt.getTime() 
 export const tooLateToSend = (askedAt: Date, now: Date) => minutesLeft(askedAt, now) < 1;
 
 /**
- * The text of a queued code message, with a code made just now. The code exists only in what this returns: the database has
- * its hash. Null when it may not go out any more, because a newer one was asked for or the number has changed.
+ * The text of a queued code message, in the language it was queued in, with a code made just now. The code exists only in
+ * what this returns: the database has its hash. Null when it may not go out any more, because a newer one was asked for or the number has changed.
  */
-export async function writeCodeMessage(db: Db, row: { key: string; toPhone: string }, now: Date): Promise<string | null> {
+export async function writeCodeMessage(db: Db, row: { key: string; toPhone: string; body: string }, now: Date): Promise<string | null> {
   const id = Number(/^reset_code:reset-(\d+)$/.exec(row.key)?.[1]);
   if (!id) return null;
   const code = String(randomInt(1_000_000)).padStart(6, "0");
@@ -180,7 +180,7 @@ export async function writeCodeMessage(db: Db, row: { key: string; toPhone: stri
     )
     .returning({ createdAt: passwordResets.createdAt });
   if (!reset || tooLateToSend(reset.createdAt, now)) return null;
-  return messages.reset_code(`*${code}*`, minutesLeft(reset.createdAt, now));
+  return messages(translate(asRead(row.body).lang)).reset_code(`*${code}*`, minutesLeft(reset.createdAt, now));
 }
 
 type Reset = typeof passwordResets.$inferSelect;
@@ -298,7 +298,7 @@ export async function finishReset(
       kind: "password_changed",
       toUserId: user.id,
       toPhone: mine.phone,
-      body: messages.password_changed(user.username, now),
+      body: messages(translate(user.language)).password_changed(user.username, now),
       sendAfter: now,
       createdAt: now,
     });

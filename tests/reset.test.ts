@@ -5,6 +5,7 @@ import { logIn } from "@/lib/auth/login";
 import { hashPassword } from "@/lib/auth/password";
 import { askForCode, checkCode, finishReset, getResetStep, PER_APP, RESET_LIMITS, roomAgainAt, sendCode } from "@/lib/auth/reset";
 import { createSession, readSession } from "@/lib/auth/session";
+import { setLanguage } from "@/lib/data/account";
 import { setAccountActive, setAccountBlocked } from "@/lib/data/accounts";
 import { changeReport, saveReport } from "@/lib/data/reports";
 import { messageOutbox, passwordResets, settings, users } from "@/lib/db/schema";
@@ -120,6 +121,16 @@ describe("the whole way", () => {
     expect(text).toMatch(/^Assalamualaikum\.\n\n\*\d{6}\* adalah kode untuk membuat kata sandi baru di Laporan Bulanan\./);
     expect(text).toContain("Berlaku 10 menit");
     expect(text).toContain("Jangan berikan kode ini kepada siapa pun");
+  });
+
+  it("writes the code and the news in the language of the account", async () => {
+    await setLanguage(w.db, w.penerobos, "en");
+    const t = await verified("penerobos-satu");
+    expect(waha.sent[0]?.text).toMatch(/^Assalamualaikum\.\n\n\*\d{6}\* is your code to make a new password in Laporan Bulanan\.\n\nIt works for 10 minutes and only once\. Do not give this code to anyone/);
+    await finish(t);
+    await run(now);
+    expect(waha.sent[1]?.text).toMatch(/The password of the account penerobos-satu .* on Friday 2 April, 23:00 Sydney time\.\n\nIf it was not you, tell admin straight away\./);
+    expect((await outbox())[0]?.body).toContain("•••••• is your code");
   });
 
   it("asks which account only after the code was right, when a number has several", async () => {

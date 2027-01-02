@@ -3,9 +3,9 @@ import styles from "./message-bubble.module.css";
 
 /** A message as the receiver reads it. */
 export function MessageBubble({ body }: { body: string }) {
-  const { text, closing } = asRead(body);
+  const { text, closing, lang } = asRead(body);
   return (
-    <p className={styles.bubble} lang="id">
+    <p className={styles.bubble} lang={lang}>
       {text}
       {closing && (
         <>
