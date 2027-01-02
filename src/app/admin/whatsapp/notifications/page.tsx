@@ -24,7 +24,7 @@ export default async function NoticesPage() {
   const { viewer, settings, notices } = await getOverview();
   const { sending, on, people, reach, locked } = notices;
   const month = wallClock(new Date(), SYDNEY);
-  const examples = exampleMessages(month, defaultDeadline(month, settings));
+  const examples = exampleMessages(month, defaultDeadline(month, settings), t);
   const told = reached(reach, t);
   const [ki, wakil, penerobos, admin] = [people.ki.without.length, people.wakil_ki.without.length, people.penerobos.without.length, people.admin.without.length];
   const without = ki + wakil + penerobos + admin;

@@ -4,11 +4,12 @@ import { readCurrentPeriod } from "@/lib/data/periods";
 import { lastEvent, listApproved, listAskable, listProgress } from "@/lib/data/statuses";
 import { users } from "@/lib/db/schema";
 import type { Db } from "@/lib/db/types";
+import { translate } from "@/lib/language";
 import { canViewKelompok, type Viewer } from "@/lib/permissions";
 import { MAX_MONTHS, monthCount, monthsOf, rangeKey, type MonthRange } from "@/lib/report/range";
 import { routes } from "@/lib/routes";
 import { getSettings } from "@/lib/settings";
-import { addMonths, compareMonths, currentMonth, monthLabel, parseMonthKey, type Month } from "@/lib/time";
+import { addMonths, compareMonths, currentMonth, parseMonthKey, type Month } from "@/lib/time";
 import { makePdf, type PdfOrder, type Print } from "@/lib/whatsapp/attachment";
 import { appUrl } from "@/lib/whatsapp/notices";
 import { NotSentError, type OutgoingFile, type WhatsApp } from "@/lib/whatsapp/types";
@@ -16,7 +17,7 @@ import type { Incoming } from "./incoming";
 import { mayApologise, mayGetPdf, mayTellStranger, settle, take, type Outcome, type Taken } from "./log";
 import { monthsMeant } from "./months";
 import { smallTalk } from "./smalltalk";
-import { missingMonths, monthsAsked, texts } from "./texts";
+import { STRANGER, texts } from "./texts";
 import type { RequestKind, Understand, Understood } from "./understand";
 
 /** After time without the app or WhatsApp, old questions come in all at once. Nobody waits for those any more. */
@@ -42,6 +43,8 @@ interface Answer {
 }
 
 const home = () => appUrl() + routes.home;
+/** What the bot says to this person, in their own language, in a group too. */
+const repliesTo = (viewer: Viewer) => texts(translate(viewer.language));
 
 /** Takes up one message: nothing when it is not for the bot, otherwise at most one answer, in the chat it came from. */
 export async function answerMessage(db: Db, message: Incoming, tools: BotTools) {
@@ -84,13 +87,14 @@ async function decide(db: Db, message: Incoming, taken: Taken, { locked, greetin
   if (!viewer) {
     const say = taken.limit === "ok" && (await mayTellStranger(db, taken, now()));
     if (!say) await settle(db, taken.id, { outcome: "declined" });
-    return say ? { text: texts.stranger(), outcome: "stranger" } : null;
+    return say ? { text: STRANGER, outcome: "stranger" } : null;
   }
+  const reply = repliesTo(viewer);
   await settle(db, taken.id, { userId: viewer.id });
   await quietly(whatsapp.seen(message.chatId, { id: message.id, sender: message.inGroup ? message.sender : null }));
-  if (taken.limit === "say") return { text: texts.tooMany(), outcome: "too_many" };
-  if (locked) return { text: texts.locked(), outcome: "locked" };
-  if (greeting) return { text: texts.help(), outcome: "answered", request: "other" };
+  if (taken.limit === "say") return { text: reply.tooMany(), outcome: "too_many" };
+  if (locked) return { text: reply.locked(), outcome: "locked" };
+  if (greeting) return { text: reply.help(), outcome: "answered", request: "other" };
 
   await quietly(whatsapp.typing(message.chatId, true));
   const askable = await listAskable(db, viewer);
@@ -99,15 +103,15 @@ async function decide(db: Db, message: Incoming, taken: Taken, { locked, greetin
     asked = await understand(message.text, { kelompok: askable, now: now() });
   } catch (error) {
     console.error(`Bot: question ${taken.id} was not understood.`, String(error));
-    if (await mayApologise(db, taken, now())) return { text: texts.failed(home()), outcome: "ai_failed" };
+    if (await mayApologise(db, taken, now())) return { text: reply.failed(home()), outcome: "ai_failed" };
     await settle(db, taken.id, { outcome: "ai_failed" });
     await quietly(whatsapp.typing(message.chatId, false));
     return null;
   }
   const { request } = asked;
-  if (request === "content") return { text: texts.content(home()), outcome: "declined", request };
-  if (request === "other") return { text: texts.help(), outcome: "answered", request };
-  if (!askable.length || asked.unlisted) return { text: texts.unlisted(askable.map((k) => k.name)), outcome: "declined", request };
+  if (request === "content") return { text: reply.content(home()), outcome: "declined", request };
+  if (request === "other") return { text: reply.help(), outcome: "answered", request };
+  if (!askable.length || asked.unlisted) return { text: reply.unlisted(askable.map((k) => k.name)), outcome: "declined", request };
   return request === "pdf" ? pdf(db, viewer, asked, askable, taken, tools) : progress(db, viewer, asked, now());
 }
 
@@ -135,20 +139,21 @@ async function progress(db: Db, viewer: Viewer, { request, kelompok, period }: U
   const first = parseMonthKey((await getSettings(db)).firstMonth) ?? today;
   const open = await readCurrentPeriod(db, now);
   const meant = monthsMeant(period, now);
+  const reply = repliesTo(viewer);
   const say = (text: string): Answer => ({ text, outcome: "answered", request });
-  if (meant && compareMonths(meant.from, today) > 0) return say(texts.notBegun(meant));
+  if (meant && compareMonths(meant.from, today) > 0) return say(reply.notBegun(meant));
   const begun = meant && { from: meant.from, to: earlier(meant.to, today) };
   // Early in a month people also say "bulan ini" about the report that is due now, which is last month's.
   const months: Month[] = !begun ? (open ? [open] : []) : [...(period.type === "this" && open && compareMonths(open, begun.from) < 0 ? [open] : []), ...newest(begun, few ? MONTHS_OF_ONE : MONTHS_OF_ALL)];
   const known = months.filter((m) => compareMonths(m, first) >= 0);
-  if (!known.length) return say(compareMonths(first, today) > 0 ? texts.notBegun({ from: first, to: first }) : texts.noMonth(monthLabel(first)));
-  const later = meant && compareMonths(meant.to, today) > 0 ? `\n\n${texts.notBegun({ from: addMonths(today, 1), to: meant.to })}` : "";
+  if (!known.length) return say(compareMonths(first, today) > 0 ? reply.notBegun({ from: first, to: first }) : reply.noMonth(first));
+  const later = meant && compareMonths(meant.to, today) > 0 ? `\n\n${reply.notBegun({ from: addMonths(today, 1), to: meant.to })}` : "";
 
   const found = [];
   for (const month of known) found.push(await listProgress(db, viewer, month, now));
-  if (!few) return say(found.map((f) => texts.submitted(f.period, f.rows, now)).join("\n\n") + later);
+  if (!few) return say(found.map((f) => reply.submitted(f.period, f.rows, now)).join("\n\n") + later);
   const wanted = found.map(({ period: p, rows }) => ({ period: p, rows: rows.filter((r) => (own ? r.kelompok.id === own : kelompok.includes(r.kelompok.slug))) }));
-  return say(texts.status(wanted, now) + later);
+  return say(reply.status(wanted, now) + later);
 }
 
 const earlier = (a: Month, b: Month) => (compareMonths(a, b) < 0 ? a : b);
@@ -158,13 +163,14 @@ const newest = (range: MonthRange, count: number) => monthsOf({ from: monthCount
 /** One kelompok's approved months, in one file. Whether this person may have it is asked here, and by `makePdf` before and after the file is made. */
 async function pdf(db: Db, viewer: Viewer, { kelompok, period }: Understood, askable: Awaited<ReturnType<typeof listAskable>>, taken: Taken, { print, now = () => new Date() }: BotTools): Promise<Answer> {
   const request = "pdf";
+  const reply = repliesTo(viewer);
   const say = (text: string, outcome: Outcome = "answered"): Answer => ({ text, outcome, request });
   const named = askable.filter((k) => (kelompok.length ? kelompok.includes(k.slug) : k.id === viewer.kelompokId));
   const refused = named.find((k) => !canViewKelompok(viewer, k));
-  if (refused) return say(texts.notYours(refused.name), "declined");
-  if (named.length > 1) return say(texts.oneAtATime());
+  if (refused) return say(reply.notYours(refused.name), "declined");
+  if (named.length > 1) return say(reply.oneAtATime());
   const [k] = named;
-  if (!k) return say(texts.whichKelompok(askable.map((a) => a.name)));
+  if (!k) return say(reply.whichKelompok(askable.map((a) => a.name)));
 
   const at = now();
   const today = currentMonth(at);
@@ -172,8 +178,8 @@ async function pdf(db: Db, viewer: Viewer, { kelompok, period }: Understood, ask
   const approved = (await listApproved(db, viewer, k)).filter((m) => compareMonths(m, first) >= 0);
   const latest = approved.at(-1) ?? (await readCurrentPeriod(db, at));
   const meant = monthsMeant(period, at, approved) ?? (latest && { from: latest, to: latest });
-  if (meant && compareMonths(meant.from, today) > 0) return say(texts.notBegun(meant));
-  if (!meant || compareMonths(meant.to, first) < 0) return say(texts.noMonth(monthLabel(first)));
+  if (meant && compareMonths(meant.from, today) > 0) return say(reply.notBegun(meant));
+  if (!meant || compareMonths(meant.to, first) < 0) return say(reply.noMonth(first));
   const asked = monthCount(meant) > MAX_MONTHS ? { from: addMonths(meant.to, 1 - MAX_MONTHS), to: meant.to } : meant;
 
   const reportOf = (m: Month) => approved.find((r) => compareMonths(r, m) === 0);
@@ -185,8 +191,8 @@ async function pdf(db: Db, viewer: Viewer, { kelompok, period }: Understood, ask
     else missing.push({ month, why: (await listProgress(db, viewer, month, at)).rows.find((r) => r.kelompok.id === k.id)?.state ?? ("unknown" as const) });
   }
   const [from, to] = [has[0], has.at(-1)];
-  if (!from || !to) return say(texts.noPdf(k.name, monthsAsked(asked), missingMonths(asked, missing)));
-  if (!(await mayGetPdf(db, taken, at))) return say(texts.tooManyPdfs(), "too_many");
+  if (!from || !to) return say(reply.noPdf(k.name, asked, reply.missing(asked, missing)));
+  if (!(await mayGetPdf(db, taken, at))) return say(reply.tooManyPdfs(), "too_many");
 
   const range = { from, to };
   const reportId = has.length === 1 ? (reportOf(from)?.reportId ?? null) : null;
@@ -195,11 +201,11 @@ async function pdf(db: Db, viewer: Viewer, { kelompok, period }: Understood, ask
   const order: PdfOrder = { kind: reportId ? "own_report" : "own_period", key: `${about}:user-${viewer.id}:bot`, toUserId: viewer.id, toPhone: account?.phone ?? "", reportId, periodId: null };
   try {
     const file = await makePdf(db, order, print);
-    return { text: texts.pdf(k.name, range, missingMonths(asked, missing)), file, outcome: "pdf", request };
+    return { text: reply.pdf(k.name, range, reply.missing(asked, missing)), file, outcome: "pdf", request };
   } catch (error) {
     if (!(error instanceof NotSentError)) throw error;
     console.error(`Bot: no PDF for question ${taken.id} (${error.reason}).`, String(error));
-    if (error.reason === "locked") return say(texts.locked(), "locked");
-    return say(error.reason === "obsolete" ? texts.pdfChanged() : texts.pdfFailed(home()), "pdf_failed");
+    if (error.reason === "locked") return say(reply.locked(), "locked");
+    return say(error.reason === "obsolete" ? reply.pdfChanged() : reply.pdfFailed(home()), "pdf_failed");
   }
 }

@@ -501,7 +501,9 @@ it("accounts and signatures from before the Wakil KI and PKU stay as they are, a
   const faqBefore = (await pg.query("select * from faq order by id")).rows;
   await migrate(drizzle(pg), { migrationsFolder: all });
   expect(await people()).toEqual(before);
-  expect((await pg.query("select * from faq order by id")).rows.slice(0, faqBefore.length)).toEqual(faqBefore);
+  // One starting answer was corrected later: WhatsApp messages follow the language too.
+  const corrected = (f: (typeof faqBefore)[number]) => ((f as { question: string }).question === "Bagaimana mengganti bahasa aplikasi?" ? { ...(f as object), answer: expect.stringContaining("Pesan WhatsApp untuk Anda ikut memakai bahasa ini") } : f);
+  expect((await pg.query("select * from faq order by id")).rows.slice(0, faqBefore.length)).toEqual(faqBefore.map(corrected));
 
   const db = drizzle(pg, { schema }) as unknown as Db;
   const imam = { id: 2, username: "imam-sydney-1", name: "b", level: "kelompok" as const, role: "ki" as const, kelompokId: 1, desaId: 1, mustChangePassword: false };

@@ -9,6 +9,7 @@ import { PDFS_PER_PERSON, PER_APP, PER_PERSON, STRANGERS_PER_APP } from "@/lib/b
 import { monthsMeant } from "@/lib/bot/months";
 import { smallTalk } from "@/lib/bot/smalltalk";
 import { understand, type Understand, type Understood } from "@/lib/bot/understand";
+import { setLanguage } from "@/lib/data/account";
 import { setAccountBlocked } from "@/lib/data/accounts";
 import { createDesa } from "@/lib/data/desa-list";
 import { createKelompok } from "@/lib/data/kelompok";
@@ -355,6 +356,105 @@ describe("a PDF", () => {
     const last = await ask(PHONES.penerobos, months(1), {}, minutes(times));
     expect(last[0]?.file).toBeUndefined();
     expect(printed).toHaveLength(times);
+  });
+});
+
+describe("the language of an answer", () => {
+  const period = { type: "range", from: "2027-03", to: "2027-03" } as const;
+  const INDONESIAN = /\b(yang|sudah|belum|untuk|laporan|Maret|Mei|Anda|ini|waktu|dari|Batas|Contoh|Maaf|kirim|hari|banyak|dulu)\b/i;
+  const ENGLISH = /\b(the|is|has|not|report|March|May|you|this|time|from|Deadline|Examples|Sorry|sent|today|questions)\b/i;
+  beforeEach(turnOn);
+
+  /** Everything it can be made to say, one after the other, by the penerobos of Satu. */
+  async function everything() {
+    const from = PHONES.penerobos;
+    const wakil = await addUser(w.db, "wakil-satu", { level: "kelompok", role: "wakil_ki", kelompokId: w.satu.id });
+    const said: Record<string, string> = {};
+    // So many questions are more than one person may ask in an hour.
+    const say = async (...args: Parameters<typeof ask> extends [string, ...infer Rest] ? Rest : never) => {
+      await w.db.delete(botQuestions);
+      return text(from, ...args);
+    };
+    const own = { request: "status", period } as const;
+    const pdf = { request: "pdf", period } as const;
+    said.help = await say({ request: "other" });
+    said.greeting = await say({}, { text: "halo" });
+    said.content = await say({ request: "content" });
+    said.unlisted = await say({ request: "status", unlisted: true });
+    said.noMonth = await say({ request: "status", period: { type: "range", from: "2026-05", to: "2026-05" } });
+    said.notBegun = await say({ request: "status", period: { type: "range", from: "2027-05", to: "2027-05" } });
+    said.notBegunYet = await say({ request: "status", period: { type: "range", from: "2027-05", to: "2027-08" } });
+    said.nobody = await say({ request: "submitted", period });
+    said.draft = await say(own);
+    said.late = await say(own, {}, new Date("2027-04-08T00:00:00Z"));
+    const sent = await submit(satu(), w.penerobos);
+    said.waiting = await say(own);
+    said.noPdf = await say(pdf);
+    await changeReport(w.db, w.penerobos, satu(), { type: "pass_on", to: wakil.id } as never, { now });
+    said.passedOn = await say(own);
+    await changeReport(w.db, w.ki, satu(), { type: "return", revision: sent.revision, note: "x" }, { now });
+    said.returned = await say(own);
+    await approve(satu(), w.penerobos, w.ki);
+    said.approved = await say(own);
+    said.some = await say({ request: "submitted", period });
+    said.notYours = await say({ ...pdf, kelompok: ["dua"] });
+    said.pdf = await say({ request: "pdf", period: { type: "range", from: "2027-02", to: "2027-03" } });
+    said.twoAtOnce = await say({ ...pdf, kelompok: ["satu", "dua"] });
+    said.failed = await say(new Error("down"));
+    duringPrint = () => Promise.reject(new Error("no browser"));
+    said.pdfFailed = await say(pdf);
+    duringPrint = () => changeReport(w.db, w.admin, satu(), { type: "reopen", note: "x" }, { now });
+    said.changed = await say(pdf);
+    await w.db.delete(botQuestions);
+    for (let i = 0; i < (PER_PERSON[0]?.times ?? 0); i++) await ask(from, {});
+    said.tooMany = await text(from, {});
+    await setSystemLocked(w.db, w.admin, true);
+    said.locked = await say({});
+    return said;
+  }
+
+  it.each([["en", ENGLISH, INDONESIAN], ["id", INDONESIAN, ENGLISH], [null, INDONESIAN, ENGLISH]] as const)("is that of the person asking, in every answer: %s", async (lang, is, isNot) => {
+    if (lang) await setLanguage(w.db, w.penerobos, lang);
+    for (const [what, answer] of Object.entries(await everything())) {
+      const words = answer.replace(/https?:\S+/g, "");
+      expect([what, words]).toEqual([what, expect.stringMatching(is)]);
+      expect([what, words]).toEqual([what, expect.not.stringMatching(isNot)]);
+    }
+  });
+
+  it("reads like this in English", async () => {
+    await setLanguage(w.db, w.penerobos, "en");
+    expect(await text(PHONES.penerobos, { request: "submitted", period })).toBe("*March 2027 report*\n\nNo kelompok has sent it yet (0 of 2).\n\nDeadline: Wednesday 7 April, 23:59 Sydney time.");
+    await approve(satu(), w.penerobos, w.ki);
+    expect(await text(PHONES.penerobos, { request: "submitted", period })).toBe("*March 2027 report*\n\nSent (1 of 2):\n- Satu: approved\n\nNot sent yet:\n- Dua\n\nDeadline: Wednesday 7 April, 23:59 Sydney time.");
+    expect(await text(PHONES.penerobos, { request: "status", period })).toBe("March 2027 report of kelompok Satu: approved by the KI (imam-satu), today, 11:00.");
+    const [message] = await ask(PHONES.penerobos, { request: "pdf", period: { type: "range", from: "2027-02", to: "2027-03" } });
+    expect(message?.text).toBe("PDF of the March 2027 report of kelompok Satu.\n\nMissing: February (not sent yet).");
+    expect(message?.file?.name).toBe("laporan-satu-2027-03.pdf");
+  });
+
+  it("is that of whoever asks in a group, one after the other", async () => {
+    await setLanguage(w.db, w.penerobos, "en");
+    const inGroup = { group: GROUP, tag: true };
+    const answers = [await text(PHONES.penerobos, {}, inGroup), await text(PHONES.ki, {}, inGroup), await text(PHONES.penerobos, {}, { ...inGroup, hidden: true })];
+    expect(answers.map((a) => /Examples:/.test(a))).toEqual([true, false, true]);
+    expect(answers[1]).toMatch(/Contoh:/);
+  });
+
+  it("changes with the next question", async () => {
+    expect(await text(PHONES.ki, {})).toMatch(/Contoh:/);
+    await setLanguage(w.db, w.ki, "en");
+    expect(await text(PHONES.ki, {})).toMatch(/Examples:/);
+    await setLanguage(w.db, w.ki, "id");
+    expect(await text(PHONES.ki, {})).toMatch(/Contoh:/);
+  });
+
+  it("is Indonesian for a number nobody has, and for someone blocked who chose English, so it does not tell them apart", async () => {
+    await setLanguage(w.db, w.ku, "en");
+    await setAccountBlocked(w.db, w.admin, w.ku.id, true);
+    const [unknown, blocked] = [await text(STRANGER, {}), await text(PHONES.ku, {})];
+    expect(unknown).toMatch(/^Maaf, nomor ini tidak terdaftar/);
+    expect(blocked).toBe(unknown);
   });
 });
 

@@ -92,6 +92,13 @@
       "when": 1798769595737,
       "tag": "0012_bot_questions",
       "breakpoints": true
+    },
+    {
+      "idx": 13,
+      "version": "7",
+      "when": 1798850690988,
+      "tag": "0013_whatsapp_ikut_bahasa",
+      "breakpoints": true
     }
   ]
 }

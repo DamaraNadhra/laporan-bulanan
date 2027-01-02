@@ -1,4 +1,4 @@
-import { both, indonesian, type Translate } from "@/lib/language";
+import { both, indonesian, translate, type Translate } from "@/lib/language";
 import { and, asc, count, desc, eq, inArray, isNull, lt, or, sql } from "drizzle-orm";
 import { desa, kelompok, messageOutbox, users } from "@/lib/db/schema";
 import type { Db } from "@/lib/db/types";
@@ -117,16 +117,17 @@ export async function listWithoutPhone(db: Db, viewer: Viewer, t: Translate = in
   return rows.map((r) => ({ id: r.id, label: roleLabel(r, r.kelompok, t) }));
 }
 
-/** Queues a test message. `requestId` comes with the form, so pressing twice is one message. */
+/** Queues a test message, in the language of whoever has this number. `requestId` comes with the form, so pressing twice is one message. */
 export async function queueTest(db: Db, viewer: Viewer, input: { phone: string; requestId: string }, now = new Date()) {
   assertAllowed(canManageWhatsApp(viewer));
   const phone = normalizePhone(input.phone);
   if (!phone) throw new RuleError("phone", both("Nomor ini belum benar. Tulis dengan kode negara, misalnya +61 400 000 000.", "This number is not right yet. Write it with the country code, such as +61 400 000 000."));
   if (!/^[\w-]{8,64}$/.test(input.requestId)) throw new RuleError("request", both("Muat ulang halaman, lalu coba lagi.", "Reload the page, then try again."));
   const key = `test:${input.requestId}`;
+  const [person] = await db.select({ language: users.language }).from(users).where(and(eq(users.phone, phone), eq(users.active, true))).orderBy(asc(users.id)).limit(1);
   await db
     .insert(messageOutbox)
-    .values({ key, kind: "test", toPhone: phone, body: messages.test(), sendAfter: now, createdAt: now })
+    .values({ key, kind: "test", toPhone: phone, body: messages(translate(person?.language)).test(), sendAfter: now, createdAt: now })
     .onConflictDoNothing({ target: messageOutbox.key });
   return key;
 }

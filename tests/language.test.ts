@@ -1,15 +1,16 @@
+import fs from "node:fs";
 import { beforeEach, describe, expect, it } from "vitest";
 import { createAccounts, setAccountBlocked, updateAccount } from "@/lib/data/accounts";
 import { getAccount, setLanguage } from "@/lib/data/account";
 import { getFaq, inEnglish, listAllFaq, listFaq, updateFaq, createFaq } from "@/lib/data/faq";
 import { listHistory, record } from "@/lib/data/history";
 import { setSystemLocked, setWhatsappSending } from "@/lib/data/settings";
-import { users } from "@/lib/db/schema";
+import { faq, users } from "@/lib/db/schema";
 import { messageFor, RuleError } from "@/lib/errors";
 import { fill, LINES, lineText, NOTES, noteText } from "@/lib/history-lines";
 import { both, english, inBoth, indonesian, plural } from "@/lib/language";
 import { deadlineText, formatDateTime, monthLabel } from "@/lib/time";
-import { eq } from "drizzle-orm";
+import { eq, sql } from "drizzle-orm";
 import { testWorld } from "./helpers";
 
 let w: Awaited<ReturnType<typeof testWorld>>;
@@ -73,6 +74,26 @@ describe("questions and answers", () => {
     await updateFaq(w.db, w.admin, f.id, { question: f.question, answer: f.answer, questionEn: ours.question, answerEn: ours.answer });
     expect(await getFaq(w.db, w.admin, f.id)).toEqual(f);
     expect((await listHistory(w.db, w.admin)).entries).toEqual([]);
+  });
+
+  it("say that WhatsApp follows the language, but not where admin wrote something else", async () => {
+    const question = "Bagaimana mengganti bahasa aplikasi?";
+    const migration = fs.readFileSync("drizzle/0013_whatsapp_ikut_bahasa.sql", "utf8");
+    const old = /AND "answer" = '([^']+)';/.exec(migration)?.[1] ?? "";
+    const now = async (t = indonesian) => (await listFaq(w.db, t)).find((f) => f.question === (t === english ? "How do I change the language of the app?" : question))?.answer;
+    const fixed = await now();
+    expect(fixed).toMatch(/Pesan WhatsApp untuk Anda ikut memakai bahasa ini/);
+    expect(await now(english)).toMatch(/WhatsApp messages to you use this language too/);
+
+    const after = async (values: Partial<typeof faq.$inferInsert>) => {
+      await w.db.update(faq).set(values).where(eq(faq.question, question));
+      await w.db.execute(sql.raw(migration));
+      return now();
+    };
+    expect(old).toMatch(/pesan WhatsApp tetap berbahasa Indonesia/);
+    expect(await after({ answer: old })).toBe(fixed);
+    expect(await after({ answer: `${old} Tanya admin.` })).toBe(`${old} Tanya admin.`);
+    expect(await after({ answer: old, questionEn: "Language?", answerEn: "Press the flag." })).toBe(old);
   });
 
   it("need both halves of the English, or neither", async () => {

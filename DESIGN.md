@@ -158,4 +158,4 @@ Shared motion is in `src/app/motion.css`, with one attribute per job, so a page 
 
 Plain Indonesian, "Anda". A button names what it does ("Kirim ke KI"). An error says what is wrong and what to do next.
 
-English says the same just as plainly, for young people who read it more easily: short sentences, "you", no word that needs a dictionary. Words of the community stay (kelompok, penerobos, KI, infaq). The report itself stays Indonesian, and says so above its pages.
+English says the same just as plainly, for young people who read it more easily: short sentences, "you", no word that needs a dictionary. Words of the community stay (kelompok, penerobos, KI, infaq). The report itself stays Indonesian, and says so above its pages. A WhatsApp message is in the language of whoever gets it.

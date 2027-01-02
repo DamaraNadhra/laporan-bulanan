@@ -1,15 +1,17 @@
 import { asc, eq } from "drizzle-orm";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { startFakeWaha, type FakeWaha } from "../scripts/fake-waha";
+import { setLanguage } from "@/lib/data/account";
 import { changeReport, getReport, saveReport, type ReportRef } from "@/lib/data/reports";
 import { setWhatsappSending } from "@/lib/data/settings";
 import { messageOutbox, periods, settings, users } from "@/lib/db/schema";
 import { ForbiddenError } from "@/lib/errors";
+import { english, indonesian, type Translate } from "@/lib/language";
 import { dispatch } from "@/lib/whatsapp/dispatch";
 import { countMessages, listMessages, listWithoutPhone, queueTest, sendAgain } from "@/lib/whatsapp/log";
 import { queueReminders } from "@/lib/whatsapp/notices";
 import { reviewLinkSent, reviewLinkWorks } from "@/lib/whatsapp/review-link";
-import { asRead, messages } from "@/lib/whatsapp/messages";
+import { asRead, messages, NOTICE_KINDS } from "@/lib/whatsapp/messages";
 import { nextSendTime, reminderTime } from "@/lib/whatsapp/schedule";
 import { WahaClient } from "@/lib/whatsapp/waha";
 import { COMPLETE, SIGNATURE, testWorld } from "./helpers";
@@ -380,6 +382,97 @@ describe("reminders", () => {
   });
 });
 
+describe("the language of a message", () => {
+  const link = "https://laporan.example/reports/satu/2027-03";
+  const about = { kelompok: "Satu", month, link };
+  const range = { from: { year: 2027, month: 1 }, to: month };
+  const deadline = new Date("2027-04-07T13:59:00Z");
+  const every = (t: Translate) => {
+    const say = messages(t);
+    return {
+      submitted: say.submitted(about),
+      passed_on: say.passed_on(about),
+      returned: say.returned(about, "x"),
+      returned_ki: say.returned_ki(about, "x"),
+      approved: say.approved(about, { replaces: true }),
+      approved_admin: say.approved_admin(about),
+      reopened: say.reopened(about, "x"),
+      own_report: say.own_report(about),
+      own_desa: say.own_desa({ desa: "Desa Timur", month, link }),
+      own_period: say.own_period({ kelompok: "Satu", range, link }),
+      own_desa_period: say.own_desa_period({ desa: "Desa Timur", range, link }),
+      remind_penerobos: say.remind_penerobos(about, deadline),
+      remind_ki_copy: say.remind_ki_copy(about, deadline),
+      remind_ki_waiting: say.remind_ki_waiting(about),
+      remind_ki_deadline: say.remind_ki_deadline(about, deadline),
+      reset_code: say.reset_code("*123456*", 10),
+      password_changed: say.password_changed("penerobos-satu", deadline),
+      test: say.test(),
+    } satisfies Record<(typeof NOTICE_KINDS)[number], string>;
+  };
+  const INDONESIAN = /\b(yang|sudah|belum|untuk|laporan(?! Bulanan)|Maret|Januari|Anda|ini|waktu|dari|Batas|Catatan)\b/;
+  const ENGLISH = /\b(the|is|has|report|March|January|you|your|this|time|from|Deadline|Note)\b/;
+
+  it.each(NOTICE_KINDS)("is one of the two from beginning to end: %s", (kind) => {
+    const [id, en] = [every(indonesian)[kind], every(english)[kind]];
+    const words = (body: string) => body.replaceAll(link, "");
+    expect(words(id)).toMatch(INDONESIAN);
+    expect(words(id)).not.toMatch(ENGLISH);
+    expect(words(en)).toMatch(ENGLISH);
+    expect(words(en)).not.toMatch(INDONESIAN);
+    expect([asRead(id).lang, asRead(en).lang]).toEqual(["id", "en"]);
+    expect(asRead(en).closing).toBe("Automatic message from Laporan Bulanan. No need to reply.");
+    expect(en.includes(link)).toBe(id.includes(link));
+  });
+
+  const bodies = async (kind: string) => Object.fromEntries((await outbox()).filter((r) => r.kind === kind).map((r) => [r.toPhone, asRead(r.body)]));
+
+  it("is each receiver's own when one event goes to several people", async () => {
+    await w.db.update(users).set({ phone: "61491570313" }).where(eq(users.id, w.admin.id));
+    await setLanguage(w.db, w.penerobos, "en");
+    await setLanguage(w.db, w.admin, "id");
+    const { revision } = await submit();
+    expect((await bodies("submitted"))[PHONES.ki]?.text).toMatch(/^Assalamualaikum\.\n\nLaporan Maret 2027 kelompok Satu sudah dikirim/);
+    await changeReport(w.db, w.ki, ref, { type: "approve", revision, signature: SIGNATURE }, { now });
+    const approved = await bodies("approved");
+    expect(approved[PHONES.penerobos]?.text).toMatch(/^Assalamualaikum\.\n\nThe March 2027 report of kelompok Satu has been approved by the KI/);
+    expect(approved[PHONES.ki]?.text).toMatch(/Laporan Maret 2027 kelompok Satu sudah disetujui KI/);
+    expect((await bodies("approved_admin"))["61491570313"]?.lang).toBe("id");
+  });
+
+  it("is each receiver's own in reminders, and leaves what people typed alone", async () => {
+    await setLanguage(w.db, w.ki, "en");
+    await queueReminders(w.db, new Date("2027-04-03T23:00:00Z"));
+    expect((await bodies("remind_penerobos"))[PHONES.penerobos]?.lang).toBe("id");
+    const copy = await bodies("remind_ki_copy");
+    expect(copy[PHONES.ki]?.text).toContain("Deadline: Wednesday 7 April, 23:59 Sydney time.");
+    expect(copy[PHONES.kiDua]?.text).toContain("Batas kirim: Rabu 7 April, 23.59 waktu Sydney.");
+
+    await setLanguage(w.db, w.penerobos, "en");
+    const { revision } = await submit();
+    await changeReport(w.db, w.ki, ref, { type: "return", revision, note: "Cek jumlah balita." }, { now });
+    expect((await bodies("returned"))[PHONES.penerobos]?.text).toContain("Note from the KI:\nCek jumlah balita.");
+  });
+
+  it("changes for messages made after the choice, and not for one that waits", async () => {
+    await turnOn(hours(-1));
+    const night = new Date("2027-04-02T12:00:00Z");
+    await submit(night);
+    await setLanguage(w.db, w.ki, "en");
+    await run(new Date("2027-04-02T22:00:00Z"));
+    expect(waha.sent[0]?.text).toMatch(/menunggu persetujuan Anda/);
+    await queueReminders(w.db, new Date("2027-04-03T23:30:00Z"));
+    await run(new Date("2027-04-03T23:30:00Z"));
+    expect(waha.sent.filter((m) => m.chatId === `${PHONES.ki}@c.us`)[1]?.text).toMatch(/still waiting for your approval/);
+  });
+
+  it("of a test is that of whoever has the number, and Indonesian for a number nobody has", async () => {
+    await setLanguage(w.db, w.ki, "en");
+    for (const [i, phone] of [PHONES.ki, PHONES.penerobos, "61491570737"].entries()) await queueTest(w.db, w.admin, { phone: `+${phone}`, requestId: `permintaan-${i}` }, now);
+    expect((await outbox()).map((r) => asRead(r.body).lang)).toEqual(["en", "id", "id"]);
+  });
+});
+
 describe("the admin page", () => {
   it("is for admin only", async () => {
     for (const viewer of [w.penerobos, w.ki, w.ku, w.desa]) {
@@ -400,12 +493,12 @@ describe("the admin page", () => {
   });
 
   it("shows the closing line without its marks, and leaves other underscores alone", () => {
-    const sent = messages.returned({ kelompok: "Satu", month: "Maret 2027", link: "http://localhost/laporan" }, "Lihat _berkas_satu_");
+    const sent = messages(indonesian).returned({ kelompok: "Satu", month, link: "http://localhost/laporan" }, "Lihat _berkas_satu_");
     const { text, closing } = asRead(sent);
     expect(closing).toBe("Pesan otomatis dari Laporan Bulanan. Tidak perlu dibalas.");
     expect(sent).toBe(`${text}\n\n_${closing}_`);
     expect(text).toContain("Lihat _berkas_satu_");
-    expect(asRead("Tanpa penutup")).toEqual({ text: "Tanpa penutup", closing: null });
+    expect(asRead("Tanpa penutup")).toEqual({ text: "Tanpa penutup", closing: null, lang: "id" });
   });
 });
 
